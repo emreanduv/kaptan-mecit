@@ -85,8 +85,10 @@ public static class Derle
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(sahneYolu, true) };
 
         // yazı ve gökyüzü gölgelendiricileri derlemeye girsin
-        var gs = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>("ProjectSettings/GraphicsSettings.asset");
-        var so = new SerializedObject(gs); var dizi = so.FindProperty("m_AlwaysIncludedShaders");
+        var gsl = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset");
+        var so = gsl != null && gsl.Length > 0 ? new SerializedObject(gsl[0]) : null; var dizi = so?.FindProperty("m_AlwaysIncludedShaders");
+        if (dizi != null)
+        {
         foreach (var ad in new[] { "GUI/Text Shader", "Skybox/Procedural", "Standard" })
         {
             var sh = Shader.Find(ad); bool var_ = false;
@@ -94,6 +96,7 @@ public static class Derle
             if (!var_ && sh != null) { dizi.InsertArrayElementAtIndex(dizi.arraySize); dizi.GetArrayElementAtIndex(dizi.arraySize - 1).objectReferenceValue = sh; }
         }
         so.ApplyModifiedPropertiesWithoutUndo();
+        }
 
         // oyuncu ayarları
         PlayerSettings.companyName = "Mr. Anduv!";
