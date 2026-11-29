@@ -1,0 +1,32 @@
+{
+ "app": "Yokuş Yolu",
+ "surumler": [
+  [
+   "1.0.2",
+   "READY_FOR_SALE",
+   "IOS"
+  ],
+  [
+   "1.0.1",
+   "READY_FOR_SALE",
+   "IOS"
+  ],
+  [
+   "1.0.0",
+   "READY_FOR_SALE",
+   "IOS"
+  ]
+ ],
+ "hazirlanan": [
+  "1.0.3",
+  "PREPARE_FOR_SUBMISSION"
+ ],
+ "diller": [
+  "tr",
+  "en-US"
+ ],
+ "derleme": "9",
+ "hatalar": [
+  "PATCH v1/builds/fcc45d0b-a7ee-4023-8dd8-a29d9917883d -> 409 {\n  \"errors\" : [ {\n    \"id\" : \"bf6e3127-519f-479d-971f-3bcec3735c40\",\n    \"status\" : \"409\",\n    \"code\" : \"ENTITY_ERROR.ATTRIBUTE.INVALID\",\n    \"title\" : \"The provided entity includes an attribute with an invalid value\",\n    \"detail\" : \"You cannot update when the value is already set.\",\n    \"source\" : {\n      \"pointer\" : \"/data/attributes/usesNonExemptEncryption\"\n    }\n  } ]\n}"
+ ]
+}
