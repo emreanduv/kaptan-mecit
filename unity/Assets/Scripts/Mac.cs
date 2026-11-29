@@ -20,7 +20,7 @@ public class Top
 {
     public Vector3 yer, hiz;          // x, y düzlem; z yükseklik
     public Vector3 oncekiYer;
-    public Oyuncu sahip, sonDokunan;
+    public Oyuncu sahip, sonDokunan, alici;   // alici: pasın gönderildiği oyuncu (topa koşar)
     public float sahipsiz;            // son vuruştan beri (aynı oyuncu hemen geri almasın)
     public Vector2 yer2 { get { return new Vector2(yer.x, yer.y); } }
 }
@@ -70,10 +70,15 @@ public class Mac
         float yon = Yon(o.takim);
         float x = (o.ev.x - .5f) * W * .86f * yon;
         if (o.kaleci) return new Vector2(0, -yon * (L / 2 - 1.2f));
-        float topIlerleme = santra ? 0 : Mathf.Clamp(top.yer.y * yon / (L / 2), -1, 1); // -1 kendi kale, +1 rakip kale
-        float derin = santra ? Mathf.Lerp(-L / 2 + 6, -1.5f, o.ev.y / .62f) * 1f
-                             : Mathf.Lerp(-L / 2 + 10, L / 2 - 14, Mathf.Clamp01(o.ev.y * .78f + .1f + topIlerleme * .28f));
-        if (santra) derin = Mathf.Min(derin, -1.2f);
+        float derin;
+        if (santra) derin = Mathf.Min(Mathf.Lerp(-L / 2 + 6, -1.5f, o.ev.y / .62f), -1.2f);
+        else
+        {
+            float by = top.yer.y * yon;                       // topun bizim gözümüzden ilerlemesi (-52.5 kendi kalemiz)
+            bool hucum = top.sahip != null ? top.sahip.takim == o.takim : (top.sonDokunan != null && top.sonDokunan.takim == o.takim);
+            if (hucum) derin = Mathf.Clamp(by + (o.ev.y - .42f) * 52, -42, 41);
+            else derin = Mathf.Clamp(Mathf.Lerp(-L / 2 + 7, by - 2.5f, Mathf.Clamp01(o.ev.y * 1.15f)), -46, 36);
+        }
         // topun yanına kay
         if (!santra) x = Mathf.Lerp(x, top.yer.x, .28f);
         return new Vector2(Mathf.Clamp(x, -W / 2 + 1.5f, W / 2 - 1.5f), derin * yon);
@@ -110,7 +115,7 @@ public class Mac
         foreach (var o in O) o.oncekiYer = o.yer;
         top.oncekiYer = top.yer;
         float dt = ADIM;
-        durumSure += dt;
+        durumSure += dt; kaleciKacti = Mathf.Max(0, kaleciKacti - dt);
         foreach (var o in O)
         {
             o.vurus = Mathf.Max(0, o.vurus - dt); o.kafa = Mathf.Max(0, o.kafa - dt); o.kayma = Mathf.Max(0, o.kayma - dt);
@@ -190,8 +195,9 @@ public class Mac
             if (o.kaleci) { Kaleci(o, dt); continue; }
             if (o == kontrol && !gosteri) { Insan(o, dt); continue; }
             if (top.sahip == o) { TopluYZ(o, dt); continue; }
-            bool baski = kovalayan[o.takim] == o || (top.sahip != null && top.sahip.takim != o.takim && IkinciBaski(o));
-            if (baski) { Kos(o, TopaKesis(o), 7.6f * (.85f + o.guc * .2f), dt); MudahaleYZ(o); }
+            if (top.sahip == null && top.alici == o) { Kos(o, TopaKesis(o), 7.8f, dt); continue; }
+            bool baski = (kovalayan[o.takim] == o && !(top.sahip == null && top.alici != null && top.alici.takim == o.takim)) || (top.sahip != null && top.sahip.takim != o.takim && IkinciBaski(o));
+            if (baski) { Kos(o, TopaKesis(o), 7.3f * (.85f + o.guc * .2f), dt); MudahaleYZ(o); }
             else Kos(o, Destek(o), 6.2f, dt);
         }
         TopFizik(dt);
@@ -303,9 +309,9 @@ public class Mac
         Oyuncu rakip = EnYakinRakip(o); float rd = rakip != null ? (rakip.yer - o.yer).magnitude : 99;
         // şut
         float aci = Mathf.Abs(o.yer.x) / Mathf.Max(1, Mathf.Abs(kale.y - o.yer.y));
-        if (o.bekle <= 0 && kaleUzak < 24 && aci < 1.1f && (rd < 4 || kaleUzak < 17 || Rnd(0, 1) < dt * 1.5f)) { Sut(o, Rnd(.65f, 1f), Rnd(-1, 1)); return; }
+        if (o.bekle <= 0 && kaleUzak < 28 && aci < 1.2f && (rd < 3 || kaleUzak < 18 || Rnd(0, 1) < dt * 1.2f)) { Sut(o, Rnd(.65f, 1f), Rnd(-1, 1)); return; }
         // baskı altında ya da arada bir pas
-        if (o.bekle <= 0 && (rd < 2.6f || Rnd(0, 1) < dt * .55f))
+        if (o.bekle <= 0 && ((rd < 1.9f && Rnd(0, 1) < dt * 6) || Rnd(0, 1) < dt * .35f))
         {
             var h = Takimdas(o, false);
             if (h != null) { Pas(o, h); return; }
@@ -318,7 +324,7 @@ public class Mac
             yonV = (yonV * 1.2f + kac * (6 - rd) / 6 * 1.1f).normalized;
         }
         if (Mathf.Abs(o.yer.x) > W / 2 - 5) yonV.x -= Mathf.Sign(o.yer.x) * .6f;
-        Kos(o, o.yer + yonV.normalized * 6, 6.9f * (.88f + o.guc * .15f), dt);
+        Kos(o, o.yer + yonV.normalized * 6, 7.2f * (.9f + o.guc * .15f), dt);
     }
 
     Oyuncu EnYakinRakip(Oyuncu o)
@@ -393,9 +399,10 @@ public class Mac
             float t = 2 * vy / 9.81f * .92f;
             v = new Vector3(d.x / m, d.y / m, 0) * (m / t * 1.05f); v.z = vy;
         }
-        else v = new Vector3(d.x / m, d.y / m, 0) * Mathf.Clamp(m * 1.25f + 5, 9, 24);
+        else v = new Vector3(d.x / m, d.y / m, 0) * Mathf.Clamp(m * .85f + 6, 8, 20);
         o.bakis = d / m;
         TopuVur(o, v, "pas");
+        top.alici = hedef;
         if (o.takim == 0) kontrol = hedef;
     }
 
@@ -423,7 +430,7 @@ public class Mac
     void TopuVur(Oyuncu o, Vector3 v, string tur)
     {
         o.vurus = .35f;
-        top.sahip = null; top.sonDokunan = o; top.sahipsiz = 0;
+        top.sahip = null; top.sonDokunan = o; top.sahipsiz = 0; top.alici = null;
         top.yer = new Vector3(o.yer.x + o.bakis.x * .5f, o.yer.y + o.bakis.y * .5f, Mathf.Max(top.yer.z, .11f));
         top.hiz = v;
         olay?.Invoke(tur, top.yer);
@@ -470,17 +477,18 @@ public class Mac
         {
             if (o.sersem > 0 || o.vurus > .15f) continue;
             if (o == top.sonDokunan && top.sahipsiz < .3f) continue;
+            if (o.kaleci && kaleciKacti > 0) continue;
             float d = (o.yer - top.yer2).magnitude;
-            float erim = o.kaleci ? 1.3f : .95f;
-            if (d < erim && top.yer.z < (o.kaleci ? 2.4f : 1.25f) && d < ed) { ed = d; en = o; }
+            float erim = o.kaleci ? 1.3f : (o == top.alici ? 1.4f : 1.1f);
+            if (d < erim && top.yer.z < (o.kaleci ? 2.4f : 1.4f) && d < ed) { ed = d; en = o; }
             // kafa: havadan gelen topa yetişen sıçrar
             if (!o.kaleci && d < 1.1f && top.yer.z > 1.25f && top.yer.z < 2.4f && o.kafa <= 0 && top.hiz.z < 0) { Kafa(o); return; }
         }
         if (en == null) return;
         float hiz = top.hiz.magnitude;
         if (en.kaleci && hiz > 8) { olay?.Invoke("kurtaris", top.yer); }
-        top.sahip = en; top.sonDokunan = en;
-        if (en.takim == 0) kontrol = en;
+        top.sahip = en; top.sonDokunan = en; top.alici = null;
+        if (en.takim == 0 && !gosteri) kontrol = en;
     }
 
     void Kafa(Oyuncu o)
@@ -533,18 +541,24 @@ public class Mac
         o.bakis = Vector2.Lerp(o.bakis, (top.yer2 - o.yer).normalized, .15f);
     }
 
+    float kaleciKacti;   // kaleci bu şuta yetişemedi: aynı top için yeniden denemez
     void KaleciYakala(Oyuncu o, float dt)
     {
-        if (top.sahip != null) return;
+        if (top.sahip != null || kaleciKacti > 0) return;
         Vector3 el = new Vector3(o.yer.x, o.yer.y, o.ucus > 0 ? .7f : 1.1f);
         float d = (top.yer - el).magnitude;
-        float erim = o.ucus > 0 ? 1.55f : 1.25f;
-        if (d < erim)
-        {
-            float hiz = top.hiz.magnitude;
-            if (hiz > 26 && Rnd(0, 1) < .45f) { top.hiz = new Vector3(-top.hiz.x * .3f + Rnd(-6, 6), -top.hiz.y * .25f, Rnd(2, 5)); top.sonDokunan = o; top.sahipsiz = 0; olay?.Invoke("kurtaris", top.yer); return; }
-            top.sahip = o; top.sonDokunan = o; o.bekle = 1.2f; olay?.Invoke("kurtaris", top.yer);
+        float erim = o.ucus > 0 ? 1.6f : 1.2f;
+        if (d >= erim) return;
+        float hiz = top.hiz.magnitude;
+        // kurtarış olasılığı: hızlı, köşeye yakın ve yüksek şut zor
+        float olas = Mathf.Clamp(1.15f - hiz / 32f - d / erim * .55f - Mathf.Max(0, top.yer.z - 1.6f) * .3f, .12f, .93f);
+        if (Rnd(0, 1) > olas) { kaleciKacti = .6f; return; }
+        if (hiz > 20 && Rnd(0, 1) < .5f)
+        {   // çeler: top kenara/öne seker, korner olabilir
+            top.hiz = new Vector3(Mathf.Sign(top.yer.x - o.yer.x + .01f) * Rnd(4, 9), -top.hiz.y * Rnd(.15f, .3f), Rnd(1.5f, 4.5f));
+            top.sonDokunan = o; top.sahipsiz = 0; top.alici = null; kaleciKacti = .4f; olay?.Invoke("kurtaris", top.yer); return;
         }
+        top.sahip = o; top.sonDokunan = o; top.alici = null; o.bekle = 1.2f; olay?.Invoke("kurtaris", top.yer);
     }
 
     // ---------------- çizgiler, gol ----------------

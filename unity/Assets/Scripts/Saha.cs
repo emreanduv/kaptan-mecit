@@ -194,7 +194,7 @@ public class Saha : MonoBehaviour
             panoZemin.Add(g.GetComponent<Renderer>());
             var t = new GameObject("yazi"); t.transform.SetParent(g.transform, false);
             t.transform.localPosition = new Vector3(0, 0, -.52f); t.transform.localScale = new Vector3(1f / gen, 1f / yuk, 1);
-            var tm = t.AddComponent<TextMesh>(); tm.font = yazi; tm.fontSize = 48; tm.characterSize = .045f; tm.anchor = TextAnchor.MiddleCenter; tm.fontStyle = FontStyle.Bold;
+            var tm = t.AddComponent<TextMesh>(); tm.font = yazi; tm.fontSize = 64; tm.characterSize = .05f; tm.anchor = TextAnchor.MiddleCenter; tm.fontStyle = FontStyle.Bold;
             var mr = t.GetComponent<MeshRenderer>(); mr.sharedMaterial = yaziMat != null ? yaziMat : yazi.material; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             panoYazi.Add(tm);
         }
@@ -213,7 +213,7 @@ public class Saha : MonoBehaviour
             { panoZemin[i].sharedMaterial.EnableKeyword("_EMISSION"); }
             if (panoZemin[i].sharedMaterial.HasProperty("_EmissionColor")) panoZemin[i].sharedMaterial.SetColor("_EmissionColor", Veri.Renk(b.z, Color.black) * .35f);
             panoYazi[i].text = b.t; panoYazi[i].color = Veri.Renk(b.y, Color.white);
-            float olc = Mathf.Min(.045f, .045f * 18f / Mathf.Max(8, b.t.Length));
+            float olc = Mathf.Min(.09f, .09f * 13f / Mathf.Max(6, b.t.Length));
             panoYazi[i].characterSize = olc;
         }
     }
@@ -229,7 +229,7 @@ public class Saha : MonoBehaviour
     void Tribunler(TakimVeri ev, TakimVeri dep)
     {
         var seyirci = SeyirciDokusu(ev, dep);
-        var beton = Boya(opak, new Color(.55f, .56f, .6f), null, .1f);
+        var beton = Boya(opak, new Color(.3f, .31f, .35f), null, .1f);
         var cati = Boya(opak, new Color(.82f, .84f, .88f), null, .4f);
         float bas = PAY + 3.5f;
         // dört kenar: uzun kenarlar daha büyük
@@ -252,7 +252,7 @@ public class Saha : MonoBehaviour
             int b = v.Count;
             // dik yüz (seyirci gövdeleri görünsün diye dokulu)
             v.Add(new Vector3(-gen / 2, y0, z0)); v.Add(new Vector3(gen / 2, y0, z0)); v.Add(new Vector3(gen / 2, y1, z0)); v.Add(new Vector3(-gen / 2, y1, z0));
-            float u = gen / 4f, vv0 = i / (float)sira, vv1 = (i + .5f) / sira;
+            float u = gen / 16f, vv0 = i / (float)sira, vv1 = (i + .5f) / sira;
             uv.Add(new Vector2(0, vv0)); uv.Add(new Vector2(u, vv0)); uv.Add(new Vector2(u, vv1)); uv.Add(new Vector2(0, vv1));
             t.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3 });
             b = v.Count;
@@ -269,7 +269,6 @@ public class Saha : MonoBehaviour
         float derin = sira * d, tepe = 1.2f + sira * h;
         Kutu("onduvar", new Vector3(0, .6f, .1f), new Vector3(gen, 1.2f, .2f), beton, kok.transform);
         Kutu("arka", new Vector3(0, tepe / 2 + 2, -derin - .3f), new Vector3(gen + 1, tepe + 4, .6f), beton, kok.transform);
-        Kutu("altyapi", new Vector3(0, tepe / 2 - .4f, -derin / 2 - .5f), new Vector3(gen, tepe - .8f, derin - .6f), beton, kok.transform, false);
         // çatı: arkadan öne eğik, ince
         var c = Kutu("cati", new Vector3(0, tepe + 5.5f, -derin * .45f), new Vector3(gen + 2, .35f, derin * 1.05f), cati, kok.transform);
         c.transform.localRotation = Quaternion.Euler(-7, 0, 0);

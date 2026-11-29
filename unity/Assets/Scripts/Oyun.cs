@@ -14,7 +14,7 @@ public class Oyun : MonoBehaviour
     enum Ekran { Dil, Menu, Mac, Son }
     Ekran ekran = Ekran.Dil;
     bool en;           // İngilizce mi
-    int evSec = 0, depSec = 1, kameraKip = 0;
+    int evSec = 0, depSec = 1, kameraKip = 1;
     Mac M; Saha saha; Camera kam;
     readonly List<Futbolcu> F = new List<Futbolcu>();
     Transform topG, isaret;
@@ -441,8 +441,8 @@ public class Oyun : MonoBehaviour
         Kutu(new Rect(r.x + 10 * o, r.y, 6 * o, r.height), Veri.Renk(tk[sec].c2, Color.white));
         var s = new GUIStyle(sYazi) { alignment = TextAnchor.MiddleCenter };
         GUI.Label(new Rect(r.x + r.height, r.y, r.width - 2 * r.height, r.height), baslik + ":  " + tk[sec].ad, s);
-        if (Dugme(new Rect(r.x + 18 * o, r.y + 4 * o, r.height - 8 * o, r.height - 8 * o), "‹", new Color(.2f, .22f, .3f))) sec = (sec + tk.Count - 1) % tk.Count;
-        if (Dugme(new Rect(r.xMax - r.height + 4 * o, r.y + 4 * o, r.height - 8 * o, r.height - 8 * o), "›", new Color(.2f, .22f, .3f))) sec = (sec + 1) % tk.Count;
+        if (Dugme(new Rect(r.x + 18 * o, r.y + 4 * o, r.height - 8 * o, r.height - 8 * o), "<", new Color(.2f, .22f, .3f))) sec = (sec + tk.Count - 1) % tk.Count;
+        if (Dugme(new Rect(r.xMax - r.height + 4 * o, r.y + 4 * o, r.height - 8 * o, r.height - 8 * o), ">", new Color(.2f, .22f, .3f))) sec = (sec + 1) % tk.Count;
     }
 
     void Kaydet() { try { PlayerPrefs.SetInt("km.dil", en ? 1 : 0); PlayerPrefs.Save(); } catch { } }
