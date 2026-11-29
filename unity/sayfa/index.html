@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Kaptan Mecit · Unity</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d1a12; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+  #oyun { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; background: #0d1a12; }
+  #yukle { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    color: #f5e7b0; font: 600 18px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center; padding: 24px;
+    background: radial-gradient(ellipse at 50% 40%, #1f5a32, #0d1a12 70%); }
+  #yukle h1 { margin: 0; font-size: 40px; letter-spacing: .02em; color: #ffd84a; text-shadow: 0 3px 0 #7a1a12; }
+  #cubuk { width: min(320px, 70vw); height: 10px; border-radius: 6px; background: rgba(255,255,255,.15); overflow: hidden; }
+  #dolu { height: 100%; width: 0; background: linear-gradient(90deg, #ffd84a, #ff7a3a); transition: width .2s; }
+  #imza { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; color: rgba(255,255,255,.75); font: 500 14px system-ui, sans-serif; }
+  #hata { color: #ffb4a8; max-width: 520px; display: none; }
+</style>
+</head>
+<body>
+<canvas id="oyun" tabindex="-1"></canvas>
+<div id="yukle">
+  <h1>Kaptan Mecit</h1>
+  <div>Unity deneme sürümü · Unity prototype</div>
+  <div id="cubuk"><div id="dolu"></div></div>
+  <div id="yuzde">0%</div>
+  <div id="hata"></div>
+  <div id="imza">Bir Mr. Anduv! yapımıdır.</div>
+</div>
+<script>
+(function () {
+  var c = document.getElementById('oyun');
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var s = document.createElement('script');
+  s.src = 'Build/km.loader.js';
+  s.onload = function () {
+    createUnityInstance(c, {
+      dataUrl: 'Build/km.data', frameworkUrl: 'Build/km.framework.js', codeUrl: 'Build/km.wasm',
+      streamingAssetsUrl: 'StreamingAssets', companyName: 'Mr. Anduv!', productName: 'Kaptan Mecit', productVersion: '0.1',
+      devicePixelRatio: dpr, matchWebGLToCanvasSize: true
+    }, function (p) {
+      document.getElementById('dolu').style.width = Math.round(p * 100) + '%';
+      document.getElementById('yuzde').textContent = Math.round(p * 100) + '%';
+    }).then(function () {
+      document.getElementById('yukle').style.display = 'none';
+    }).catch(function (e) {
+      var h = document.getElementById('hata'); h.style.display = 'block'; h.textContent = 'Açılamadı: ' + e;
+    });
+  };
+  document.body.appendChild(s);
+  // ekran uyanık kalsın
+  var kilit = null;
+  function uyan() { try { if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(function (k) { kilit = k; }).catch(function () {}); } catch (e) {} }
+  document.addEventListener('visibilitychange', uyan); addEventListener('pointerdown', uyan, { once: true }); uyan();
+})();
+</script>
+</body>
+</html>

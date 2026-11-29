@@ -1,0 +1,11 @@
+Library/
+Temp/
+Logs/
+obj/
+derleme/
+UserSettings/
+Build/
+*.csproj
+*.sln
+Assets/Uretilen/
+Assets/Uretilen.meta

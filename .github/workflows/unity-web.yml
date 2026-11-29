@@ -1,0 +1,58 @@
+# Kaptan Mecit — Unity karşılaştırma prototipi: WebGL derlemesi (game-ci). Lisans: Emre'nin ücretsiz Unity Personal hesabı
+# (UNITY_LICENSE = Unity_lic.ulf içeriği, UNITY_EMAIL, UNITY_PASSWORD; GitHub Secrets). Çıktı: "unity-web" yapıtı;
+# vitrin kopyası emreanduv.github.io/kaptan-mecit-unity/ (yayımlama ayrı adım).
+name: unity-web
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["unity/**", ".github/workflows/unity-web.yml"]
+concurrency: { group: unity-web, cancel-in-progress: true }
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Lisans var mı
+        env: { L: "${{ secrets.UNITY_LICENSE }}", E: "${{ secrets.UNITY_EMAIL }}", P: "${{ secrets.UNITY_PASSWORD }}" }
+        run: |
+          eksik=""; [ -z "$L" ] && eksik="$eksik UNITY_LICENSE"; [ -z "$E" ] && eksik="$eksik UNITY_EMAIL"; [ -z "$P" ] && eksik="$eksik UNITY_PASSWORD"
+          if [ -n "$eksik" ]; then echo "::error::Eksik GitHub Secrets:$eksik"; exit 1; fi
+          echo "Lisans anahtarları tamam (UNITY_LICENSE ${#L} karakter)"
+      - name: Disk aç
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost || true
+          df -h /
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - uses: actions/cache@v4
+        with:
+          path: unity/Library
+          key: unity-lib-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-${{ hashFiles('unity/Assets/**') }}
+          restore-keys: |
+            unity-lib-${{ hashFiles('unity/Packages/manifest.json', 'unity/ProjectSettings/ProjectVersion.txt') }}-
+            unity-lib-
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: unity
+          unityVersion: 6000.0.60f1
+          targetPlatform: WebGL
+          buildMethod: Derle.WebGL
+          buildName: km
+          allowDirtyBuild: true
+      - name: Sayfa
+        run: |
+          set -euo pipefail
+          d=$(dirname "$(find build -name 'km.loader.js' | head -1)")
+          k=$(dirname "$d")
+          echo "Derleme klasörü: $k"; ls -la "$k" "$d"
+          mkdir -p cikti/Build
+          cp "$d"/* cikti/Build/
+          cp unity/sayfa/index.html cikti/index.html
+          du -sh cikti
+      - uses: actions/upload-artifact@v4
+        with: { name: unity-web, path: cikti, retention-days: 14 }
