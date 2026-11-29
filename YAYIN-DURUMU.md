@@ -1,5 +1,7 @@
 # Kaptan Mecit — Yayın durumu (6 Kasım 2026)
 
+## 29 Kas akşam: CBM 4.24.2 (124, iCloud eşitleme + kulüpten bildirimler) App Store incelemesine gönderildi. KM3 Quest 0.10.20 (kod 9, lig modu) imzalandı: Mac Belgeler/Kaptan-Mecit/imza-anahtari/kaptan-mecit-3-0.10.20-9-imzali.apk; Meta Production (LIVE, taslak) yüklemesi dosya seçimi bekliyor (Meta sayfası dışarıdan dosya almıyor).
+
 ## 29 Kas: Meta Horizon Store — KM3 v1 (0.7.5, kod 8) YAYINDA (29 Kas 2026 18:42, Emre'nin isteğiyle "Release now"). Sıradaki: lig modlu güncel KM3'ü Production'a yeni sürüm olarak göndermek.
 
 ## 28 Kas (günlük görev): KM3 0.10.19 — Takım morali
