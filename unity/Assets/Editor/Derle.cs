@@ -84,19 +84,8 @@ public static class Derle
         EditorSceneManager.SaveScene(sahne, sahneYolu);
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(sahneYolu, true) };
 
-        // yazı ve gökyüzü gölgelendiricileri derlemeye girsin
-        var gsl = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset");
-        var so = gsl != null && gsl.Length > 0 ? new SerializedObject(gsl[0]) : null; var dizi = so?.FindProperty("m_AlwaysIncludedShaders");
-        if (dizi != null)
-        {
-        foreach (var ad in new[] { "GUI/Text Shader", "Skybox/Procedural", "Standard" })
-        {
-            var sh = Shader.Find(ad); bool var_ = false;
-            for (int i = 0; i < dizi.arraySize; i++) if (dizi.GetArrayElementAtIndex(i).objectReferenceValue == sh) var_ = true;
-            if (!var_ && sh != null) { dizi.InsertArrayElementAtIndex(dizi.arraySize); dizi.GetArrayElementAtIndex(dizi.arraySize - 1).objectReferenceValue = sh; }
-        }
-        so.ApplyModifiedPropertiesWithoutUndo();
-        }
+        // gölgelendiriciler sahnedeki malzeme varlıkları üzerinden derlemeye girer (Always Included listesine dokunulmaz:
+        // Unity 6'da "unity_builtin_extra" yazılamadı hatası veriyordu)
 
         // oyuncu ayarları
         PlayerSettings.companyName = "Mr. Anduv!";
