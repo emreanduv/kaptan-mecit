@@ -109,6 +109,8 @@ var T: Array = []          # [{t, kit:{c1,c2}, score, human, str, spd, skill}]
 var P: Array = []          # Oy
 var ball := Top.new()
 var demo := false
+var moral := -1          # lig: kullanıcı takımının morali (0.10.20); 3B maçta hız ve isabete küçük etki, raporda satır
+const MORAL_3B := [[.02, .025], [.01, .012], [0.0, 0.0], [-.01, -.012], [-.02, -.025]]   # [hız, beceri] Lig.moral_seviye sırasıyla
 var kul_dep := false      # lig: kullanıcı (T[0]) deplasmanda — ev sahibi T[1]; forma önceliği ve tabela sırası ona göre
 var diff := 1
 var clock := 0.0
@@ -252,10 +254,14 @@ func _init(ev: Dictionary, dep: Dictionary, sure_dk: float, zorluk: int, gosteri
 			p.dy = -1.0 if ti == 0 else 1.0
 			P.append(p)
 	for ti in 2: B[ti] = (T[ti].t.get("yedek", []) as Array).duplicate()
+	if ev.has("moral") and not demo:
+		moral = int(ev.moral)
+		var me: Array = MORAL_3B[Lig.moral_seviye(moral)]
+		T[0].spd += me[0]; T[0].skill = clampf(T[0].skill + me[1], .3, .98)
 	for q: Oy in P: oy_k(q)
 	kickoff(0)
 	var e: int = 1 if kul_dep else 0
-	olay("banner", T[e].t.kisa + " - " + T[1 - e].t.kisa, "BAŞLAMA VURUŞU")
+	olay("banner", T[e].t.kisa + " - " + T[1 - e].t.kisa, "BAŞLAMA VURUŞU" + (("  ·  Takım morali: " + Lig.moral_adi(moral)) if moral >= 0 else ""))
 	olay("duduk", 1)
 
 func olay(ad: String, a = null, b = null) -> void:
@@ -1796,6 +1802,7 @@ static func kariyer(lig: String, kulup: String, no: int) -> String:
 func rapor_metni(ev := 0) -> String:
 	var R := rapor(); var dep := 1 - ev
 	var t := "MAÇ RAPORU\n%s  %d - %d  %s\n" % [T[ev].t.ad, R.sc[ev], R.sc[dep], T[dep].t.ad]
+	if moral >= 0: t += "Takım morali (%s):  %s\n" % [T[0].t.kisa, Lig.moral_adi(moral)]
 	if R.yildiz != null: t += "\nMAÇIN YILDIZI:  %s  (%s)  ·  %.1f\n" % [R.yildiz.n, T[R.yildiz.team].t.kisa, R.yildiz.not_]
 	if R.yildiz != null and T[R.yildiz.team].t.has("lig"):
 		var kr := kariyer(str(T[R.yildiz.team].t.lig), str(T[R.yildiz.team].t.id), int(R.yildiz.no))

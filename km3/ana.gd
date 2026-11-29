@@ -1222,6 +1222,7 @@ func lig_mac_basla() -> void:
 	# maç motorunda kullanıcı her zaman T[0]; sonuç Lig'de doğru ev/deplasman tarafına yazılır
 	var ev := Taktik.kadro_kur(lg.takimlar[biz], lg.id, dz)
 	ev["zih"] = _zih()
+	ev["moral"] = lig.moral()
 	var dep := Taktik.kadro_kur(lg.takimlar[rk], lg.id, "")
 	lig_acik = false; lig_maci = true; _lig_bitis = 0.0
 	menu_goster(false)

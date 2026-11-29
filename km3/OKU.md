@@ -165,3 +165,8 @@ Taktik: Champion Battle Manager'ın 34 dizilişi ve teknik direktör asistanı (
 - Kulüp raporundaki manşet ve camia panelindeki 📰 / 🏛 işaretleri kaldırıldı (web yazısında kutu çıkıyordu).
 - Kod: `Lig.moral()`, `moral_seviye()`, `moral_adi()`, `moral_etki()`, `_guc_m()`; `olasiliklar(e, dp, moralli)`, `beklenen_puan(…, moralli)`. Ekran görüntüsü için `--ligkulup`.
 - Deneme: `godot --headless --path km3 -s dene/moral_dene.gd` (başlangıç 60, seri sonrası yükselme/düşme, olasılığa etki, rapor satırları, haberler, sezon boyu aralık), `--ligsezon=12 --lig --ligkulup --ekran=x.png` (`--ligrakip`, `--dil=en`, `--vrsahte`, `--resolution 844x390`).
+
+## 0.10.20 — Moral 3B maçta
+- Lig maçında kullanıcı takımının morali 3B maça da girer (`ev["moral"] = lig.moral()`, `Mac.moral`, `Mac.MORAL_3B`): Çok yüksek hız +0,02 / beceri +0,025 … Çok düşük −0,02 / −0,025 (takım konuşmasıyla aynı ölçek, onun yarısı kadar). Normal moral, hızlı maç, kupa ve gösterim değişmez.
+- Başlama vuruşu afişinde "Takım morali: …", maç raporunda skorun altında "Takım morali (KISA): …" (TR/EN sözlükte var).
+- Deneme: `godot --headless --path km3 -s dene/moral3b_dene.gd`, `--ligsezon=5 --ligmac --dil=tr --ekran=x.png --resolution 390x844`.
