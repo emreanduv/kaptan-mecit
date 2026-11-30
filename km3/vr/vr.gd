@@ -307,7 +307,7 @@ func _lazer_guncelle() -> void:
 
 # ---------- 3B menü ----------
 const SATIRLAR := ["Lig", "Senin takımın", "Rakip", "Diziliş", "Süre", "Zorluk", "Koltuk", "Nasıl oynanır", "MAÇA BAŞLA", "LİG VE KUPALAR", "Dil / Language", "Maç saati"]
-const SURUM := "0.10.20"
+const SURUM := "0.11.0"
 var _bas: Label3D
 var _ipucu: Label3D
 var _mesaj: Label3D
@@ -460,6 +460,8 @@ func _lig_ciz() -> void:
 	_ipucu.text = "Çubuk yukarı/aşağı: satır  ·  sola/sağa: değiştir  ·  A ya da tetik: seç  ·  B: ana menü"
 	_mesaj.text = L.mesaj; _mesaj.font_size = 40
 	if L.var_mi() and L.bitti() and L.kip != "kupa" and L.mesaj.begins_with("Sezon bitti"): _mesaj.text = ""   # şampiyon, gol kralı ve yönetim sağdaki yazıda; alt satıra sığmıyordu
+	if L.mesaj == "" and L.tam_kilit():   # Tam Sürüm kilidi (hafta sonunda): kısa satır, panele sığsın
+		_mesaj.text = ("Kupalar Tam Sürüm'de" if L.kip == "kupa" else "Ligin devamı ve kupalar Tam Sürüm'de") + "  ·  " + "tek seferlik" + " " + TamSurum.fiyat; _mesaj.font_size = 34
 	if Dil.cevir(_bas.text).length() > 50: _bas.font_size = 50     # İngilizcede "Season over" başlığı panelden taşıyordu
 	if L.kip == "kupa": _kupa_ciz(L); return
 	# tablo
@@ -580,9 +582,10 @@ func _lig_eylemler(L: Lig) -> void:
 		if Dil.cevir(l.text).length() > 34 and l.text.count("  ·  ") >= 2:   # uzun kupa satırı (EN "PLAY THE MATCH · Group 2/3 · …") panelden taşmasın: tur adı sağdaki özette
 			var pr := l.text.split("  ·  "); l.text = pr[0] + "  ·  " + pr[pr.size() - 1]
 		if Dil.cevir(l.text).length() > 24: l.font_size = mini(l.font_size, 30)
+		if _lig_iki_sutun and i < ss and Dil.cevir(l.text).length() > 20: l.font_size = mini(l.font_size, 26)   # sol sütunda uzun satır (Satın alımı geri yükle) tabloya binmesin
 		if _lig_iki_sutun: l.position = Vector3(.26 if i < ss else .62, -.08 - (i % ss) * adim, .001)
 		else: l.position = Vector3(.45, -.08 - i * adim, .001)
-		l.modulate = Color("#f3d35a") if sec else (Color("#e5722f") if L.satirlar()[i] in ["MAÇA ÇIK", "SEZONA BAŞLA", "YENİ SEZON", "KUPAYA BAŞLA"] else Color.WHITE)
+		l.modulate = Color("#f3d35a") if sec else (Color("#e5722f") if L.satirlar()[i] in ["MAÇA ÇIK", "SEZONA BAŞLA", "YENİ SEZON", "KUPAYA BAŞLA", "TAM SÜRÜM"] else Color.WHITE)
 
 # kupa (lig ekranının kupa kipi): eşleşmeler tablo sütunlarında, özet altta
 func _kupa_ciz(L: Lig) -> void:

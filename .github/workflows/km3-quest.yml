@@ -12,6 +12,7 @@ permissions:
 env:
   GODOT: "4.3"
   VENDORS: "3.1.2-stable"
+  META_TOOLKIT: ""   # boş: son sürüm
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -39,6 +40,17 @@ jobs:
           A=$(find . -type d -name godotopenxrvendors -path "*addons*" | head -1); echo "eklenti: $A"
           mkdir -p "$GITHUB_WORKSPACE/km3/addons" && cp -r "$A" "$GITHUB_WORKSPACE/km3/addons/"
           ls "$GITHUB_WORKSPACE/km3/addons/godotopenxrvendors"
+      - name: Meta Toolkit (Platform SDK; Tam Sürüm uygulama içi satın alma)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          # İndirilemez ya da yüklenemezse oyun satın almasız derlenir: TamSurum.magaza "" kalır, kilit hiç görünmez.
+          mkdir -p /tmp/mt && cd /tmp/mt
+          if gh release download ${META_TOOLKIT:-} -R GodotVR/godot_meta_toolkit -p "*.zip"; then
+            ls -la | tee /tmp/mt.txt; for z in *.zip; do unzip -q -o "$z"; done
+            E=$(find . -name "*.gdextension" -path "*addons*" | grep -vi openxr | head -1); echo "gdextension: $E" | tee -a /tmp/mt.txt
+            if [ -n "$E" ]; then A=$(dirname "$E"); cp -r "$A" "$GITHUB_WORKSPACE/km3/addons/"; cat "$E" | head -30 | tee -a /tmp/mt.txt; fi
+            ls "$GITHUB_WORKSPACE/km3/addons" | tee -a /tmp/mt.txt
+          else echo "Meta Toolkit indirilemedi: satın almasız derlenir" | tee /tmp/mt.txt; fi
       - name: Android derleme şablonu, düzenleyici ayarları, sürüm
         run: |
           set -e
@@ -65,7 +77,8 @@ jobs:
         run: |
           set -o pipefail
           cd km3
-          ~/godot/godot --headless --path . --import 2>&1 | tail -20 | tee /tmp/gunluk.txt || true
+          cat /tmp/mt.txt > /tmp/gunluk.txt 2>/dev/null || true
+          ~/godot/godot --headless --path . --import 2>&1 | tail -20 | tee -a /tmp/gunluk.txt || true
           ~/godot/godot --headless --path . --import 2>&1 | tail -5 | tee -a /tmp/gunluk.txt || true
           mkdir -p ../build
           ~/godot/godot --headless --path . --export-release "Quest" ../build/km3-quest.apk 2>&1 | tee -a /tmp/gunluk.txt || true

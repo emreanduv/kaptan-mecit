@@ -74,13 +74,13 @@ func ciz() -> void:
 		var sec := i == satir
 		b.text = lig.satir_metni(i, sec)
 		if S[i] in ["Lig", "Takımın", "Kupa"]: b.text = b.text.trim_prefix("‹  ").trim_suffix("  ›")   # okları yandaki düğmeler gösterir
-		var ana_eylem: bool = S[i] in ["MAÇA ÇIK", "SEZONA BAŞLA", "YENİ SEZON"]
+		var ana_eylem: bool = S[i] in ["MAÇA ÇIK", "SEZONA BAŞLA", "YENİ SEZON", "TAM SÜRÜM", "KUPAYA BAŞLA"]
 		if ((S[i] == "Kadro" and lig.gorunum == "kadro") or (S[i] == "Fikstür" and lig.gorunum == "fikstur") or (S[i] == "Gol krallığı" and lig.gorunum == "goller") or (S[i] == "Tarihçe" and lig.gorunum == "tarih") or (S[i] == "Ödüller" and lig.gorunum == "odul") or (S[i] == "İstatistik" and lig.gorunum == "ist") or (S[i] == "Rakip raporu" and lig.gorunum == "rakip") or (S[i] == "Kulüp raporu" and lig.gorunum == "kulup") or (S[i] == "Sezon seyri" and lig.gorunum == "seyir") or (S[i] == "Haberler" and lig.gorunum == "haber")) and not sec:   # açık görünüm sekmesi
 			b.add_theme_stylebox_override("normal", _kutu(Color("#3d4a5c"), 6, 7)); b.add_theme_color_override("font_color", ALTIN); continue
 		var c := ALTIN if sec else (Color("#e5722f") if ana_eylem else SERIT)
 		b.add_theme_stylebox_override("normal", _kutu(c, 6, 7))
 		b.add_theme_color_override("font_color", Color("#1d2b2c") if sec else (Color.WHITE if ana_eylem else YAZI))
-	if _mesaj: _mesaj.text = lig.mesaj if lig.mesaj != "" else ("Kulübüne listeden dokun ya da ‹ › ile seç" if not lig.var_mi() else "Oklar: satır ve değer  ·  Enter: seç  ·  Esc: ana menü")
+	if _mesaj: _mesaj.text = lig.mesaj if lig.mesaj != "" else lig.kilit_metni() if lig.tam_kilit() else ("Kulübüne listeden dokun ya da ‹ › ile seç" if not lig.var_mi() else "Oklar: satır ve değer  ·  Enter: seç  ·  Esc: ana menü")
 
 var _mesaj: Label
 

@@ -105,6 +105,7 @@ func _ready() -> void:
 	else: Dil.kur()
 	veri = JSON.parse_string(FileAccess.get_file_as_string("res://veri/takimlar.json"))
 	Duzen.yukle(); Duzen.uygula(veri)     # oyuncunun düzenlemeleri / yüklediği paket (PES option file usulü)
+	TamSurum.baslat(str(_arg.get("magaza", "")))   # Quest'te Meta mağazası; web/masaüstünde satın alma yok → kilit görünmez
 	lig = Lig.new(veri)
 	_ortam()
 	dunya = Node3D.new(); add_child(dunya)
@@ -163,6 +164,7 @@ func _ready() -> void:
 	if _arg.has("ligseyir"): lig.gorunum = "seyir"
 	if _arg.has("lighaber"): lig.gorunum = "haber"
 	if _arg.has("ligkulup"): lig.gorunum = "kulup"
+	if _arg.has("ligkupa"): lig.kip = "kupa"   # deneme: kupa kipi (Tam Sürüm kilidi: --magaza=sahte)
 	if _arg.has("milli"):
 		# deneme: Milletler Kupası, katılım listesindeki takımla; n maçımızı simüle et (milli=21:2)
 		var mp := str(_arg.milli).split(":")
@@ -1208,9 +1210,19 @@ func lig_bas(i: int) -> void:
 	elif r == "menu": lig_goster(false)
 	elif r == "rapor": rapor_goster()
 	elif r == "kupa_mac": kupa_mac_basla()
+	elif r == "tam_al" or r == "tam_geri": _tam_islem(r == "tam_al")
 	else:
 		lig_ekran.satir = mini(lig_ekran.satir, lig.satirlar().size() - 1)
 		lig_ekran.yenile()
+
+# Tam Sürüm: satın al / geri yükle (Meta'da ödeme penceresi açılır; sonuç gelince lig ekranı ve VR paneli tazelenir)
+func _tam_islem(al: bool) -> void:
+	if TamSurum.mesgul: return
+	lig.mesaj = "Mağazaya bağlanılıyor…"; lig_ekran.yenile()
+	var m: String = (await TamSurum.satin_al()) if al else (await TamSurum.geri_yukle())
+	lig.mesaj = m
+	lig_ekran.satir = 0 if TamSurum.alindi else mini(lig_ekran.satir, lig.satirlar().size() - 1)
+	if lig_acik: lig_ekran.yenile()
 
 func lig_mac_basla() -> void:
 	var mc := lig.sonraki_mac()

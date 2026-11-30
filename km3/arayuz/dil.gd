@@ -100,6 +100,16 @@ const SOZLUK := {
 	"Kapat": "Close", "Rehberi baştan göster": "Show the tips again", "Verilerimi sil": "Delete my data",
 	"Emin misin? Silmek için bir kez daha bas": "Are you sure? Press once more to delete", "Cihazdaki verilerin silindi": "Your data on this device was deleted",
 	# lig
+	# Tam Sürüm (motor/tam_surum.gd)
+	"TAM SÜRÜM": "FULL VERSION", "Satın alımı geri yükle": "Restore purchase", "Tam Sürüm": "Full Version", "1,99 $": "$1.99",
+	"Kupalar ve Milletler Kupası Tam Sürüm'de.": "Cups and the Nations Cup are in the Full Version.", "İlk sezon bitti.": "The first season is over.",
+	"İlk yarı burada bitti.": "The first half of the season ends here.", "Ligin devamı, yeni sezonlar ve kupalar Tam Sürüm'de.": "The rest of the league, new seasons and cups are in the Full Version.",
+	"Tek seferlik": "One-time", "tek seferlik": "one-time", "kariyerin kayıtlı, kaldığın yerden sürer.": "your career is saved and continues where you left off.",
+	"Kupalar Tam Sürüm'de": "Cups are in the Full Version", "Ligin devamı ve kupalar Tam Sürüm'de": "League and cups continue in the Full Version",
+	"Mağazaya bağlanılıyor…": "Connecting to the store…", "Tam Sürüm zaten açık. Teşekkürler!": "The Full Version is already unlocked. Thank you!",
+	"Tam Sürüm açıldı. Teşekkürler!": "Full Version unlocked. Thank you!", "Mağazaya ulaşılamadı; internet bağlantını kontrol edip yeniden dene.": "Couldn't reach the store; check your connection and try again.",
+	"Satın alma tamamlanmadı.": "The purchase was not completed.", "Tam Sürüm geri yüklendi.": "Full Version restored.",
+	"Bu hesapta Tam Sürüm satın alımı bulunamadı.": "No Full Version purchase was found on this account.", "Tam Sürüm açık.": "The Full Version is unlocked.",
 	"Lig": "League", "LİG": "LEAGUE", "Ligi bırak": "Leave the league", "SEZONA BAŞLA": "START THE SEASON", "MAÇA ÇIK": "PLAY THE MATCH", "Maçı simüle et": "Simulate the match",
 	"YENİ SEZON": "NEW SEASON", "Yeni sezon: kulübünü seç": "New season: pick your club", "Yeni sezon": "New season", "Sezon bitti · Şampiyon:": "Season over · Champions:",
 	"Sezon bitti": "Season over", "SEZON SONU": "END OF SEASON", "ŞAMPİYON:": "CHAMPIONS:", "PUAN DURUMU": "TABLE", "Haftanın sonuçları": "This week's results",

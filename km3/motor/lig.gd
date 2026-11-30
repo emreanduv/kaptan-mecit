@@ -327,6 +327,22 @@ func sezon_adi() -> String:
 func satirlar() -> Array:
 	if kip == "kupa": return kupa_satirlari()
 	if not var_mi(): return ["Lig", "Takımın", "SEZONA BAŞLA", "Kupalar", "Ana menü"]
+	var r := _satirlar_lig()
+	if tam_kilit():   # Tam Sürüm: hafta sonunda kilit ekranı; maça çıkma / simülasyon / yeni sezon yerine satın alma satırları
+		for x in ["MAÇA ÇIK", "Maçı simüle et", "YENİ SEZON", "Rakip raporu"]: r.erase(x)
+		r.insert(0, "TAM SÜRÜM"); r.insert(1, "Satın alımı geri yükle")
+	return r
+
+# ---------- Tam Sürüm (motor/tam_surum.gd): ücretsiz kısım ilk sezonun ilk yarısı ----------
+func ucretsiz_hafta() -> int: return hafta_sayisi() / 2
+func tam_kilit() -> bool:
+	if kip == "kupa": return TamSurum.kilit_var()
+	return TamSurum.kilit_var() and var_mi() and (int(d.get("sezon", 1)) > 1 or int(d.hafta) >= ucretsiz_hafta())
+func kilit_metni() -> String:
+	var ilk := "Kupalar ve Milletler Kupası Tam Sürüm'de." if kip == "kupa" else ("İlk sezon bitti." if bitti() else "İlk yarı burada bitti.") + " " + "Ligin devamı, yeni sezonlar ve kupalar Tam Sürüm'de."
+	return ilk + " " + "Tek seferlik" + " " + TamSurum.fiyat + ("." if kip == "kupa" else "; " + "kariyerin kayıtlı, kaldığın yerden sürer.")
+
+func _satirlar_lig() -> Array:
 	var r: Array = ["YENİ SEZON", "Kulüp raporu", "Haberler", "Kadro", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"] if bitti() else ["MAÇA ÇIK", "Maçı simüle et", "Rakip raporu", "Kulüp raporu", "Haberler", "Kadro", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"]
 	if son_rapor != "": r.insert(r.find("Ana menü"), "Maç raporu")
 	r.insert(r.find("Ana menü"), "Kupalar")
@@ -356,6 +372,7 @@ func satir_metni(i: int, sec := false) -> String:
 		"Sezon seyri": return ok + ("Puan durumu" if gorunum == "seyir" else "Sezon seyri")
 		"Haberler": return ok + ("Puan durumu" if gorunum == "haber" else "Haberler")
 		"Kaptan": return ("‹  " if sec else "") + _hb("Kaptan:  ", "Captain:  ") + str(kaptan()[0]) + ("  ›" if sec else "")
+		"TAM SÜRÜM": return ok + "TAM SÜRÜM  ·  " + TamSurum.fiyat
 	return ok + s
 
 func kay(i: int, yon: int) -> void:
@@ -374,7 +391,10 @@ func kay(i: int, yon: int) -> void:
 func bas(i: int) -> String:
 	var s: String = satirlar()[i]
 	if kip == "kupa": return kupa_bas(s, i)
+	if s in ["MAÇA ÇIK", "Maçı simüle et", "YENİ SEZON"] and tam_kilit(): return ""
 	match s:
+		"TAM SÜRÜM": return "tam_al"
+		"Satın alımı geri yükle": return "tam_geri"
 		"Lig", "Takımın", "Kaptan": kay(i, 1)
 		"SEZONA BAŞLA": yeni_sezon(kur_lig, kur_takim)
 		"MAÇA ÇIK": return "mac"
@@ -1591,9 +1611,10 @@ func kupa_yukle() -> void:
 	if kupa_takim(kupa.ben).is_empty(): kupa = {}
 
 func kupa_satirlari() -> Array:
-	if not kupa_var(): return ["Kupa", "Takımın", "KUPAYA BAŞLA", "Lige dön", "Ana menü"]
+	if not kupa_var(): return ["Kupa", "Takımın", "TAM SÜRÜM", "Satın alımı geri yükle", "Lige dön", "Ana menü"] if TamSurum.kilit_var() else ["Kupa", "Takımın", "KUPAYA BAŞLA", "Lige dön", "Ana menü"]
 	var r: Array = []
-	if kupa_benim_mac() != null: r = ["MAÇA ÇIK", "Maçı simüle et"]
+	if TamSurum.kilit_var(): r = ["TAM SÜRÜM", "Satın alımı geri yükle"]
+	elif kupa_benim_mac() != null: r = ["MAÇA ÇIK", "Maçı simüle et"]
 	if son_rapor != "": r.append("Maç raporu")
 	r.append_array(["Yeni kupa" if (kupa.bitti or kupa.elendi) else "Kupayı bırak", "Lige dön", "Ana menü"])
 	return r
@@ -1610,10 +1631,14 @@ func kupa_satir_metni(s: String, sec: bool) -> String:
 			var m = kupa_benim_mac()
 			var rk: Dictionary = kupa_takim(m.b if _ayni(m.a, kupa.ben) else m.a)
 			return ok + "MAÇA ÇIK  ·  " + kupa_tur_adi(int(kupa.tur)) + "  ·  " + Dil.kisa(str(kupa_takim(kupa.ben).kisa)) + " - " + Dil.kisa(str(rk.kisa))
+		"TAM SÜRÜM": return ok + "TAM SÜRÜM  ·  " + TamSurum.fiyat
 	return ok + s
 
 func kupa_bas(s: String, i: int) -> String:
+	if s in ["KUPAYA BAŞLA", "MAÇA ÇIK", "Maçı simüle et"] and TamSurum.kilit_var(): return ""
 	match s:
+		"TAM SÜRÜM": return "tam_al"
+		"Satın alımı geri yükle": return "tam_geri"
 		"Kupa", "Takımın": kay(i, 1)
 		"KUPAYA BAŞLA":
 			var K: Array = kupa_katilim(KUPALAR[kur_kupa].id)
