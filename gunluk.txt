@@ -1,0 +1,81 @@
+1.0.3-stable	false	godotmetatoolkit-demo.zip,godotmetatoolkitaddon.zip
+1.0.2-stable	false	godotmetatoolkit-demo.zip,godotmetatoolkitaddon.zip
+1.0.1-stable	false	godotmetatoolkitaddon.zip
+1.0.0-stable	false	godotmetatoolkitaddon.zip
+seçilen: 1.0.3-stable
+total 216432
+drwxr-xr-x  2 runner runner      4096 Nov 30 11:01 .
+drwxrwxrwt 13 root   root        4096 Nov 30 11:01 ..
+-rw-r--r--  1 runner runner 212365523 Nov 30 11:01 godotmetatoolkit-demo.zip
+-rw-r--r--  1 runner runner   9246644 Nov 30 11:01 godotmetatoolkitaddon.zip
+gdextension: ./asset/addons/godot_meta_toolkit/toolkit.gdextension
+[configuration]
+
+entry_symbol = "toolkit_library_init"
+compatibility_minimum = "4.3"
+android_aar_plugin = true
+
+[libraries]
+
+android.debug.arm64 = "res://addons/godot_meta_toolkit/.bin/android/template_debug/arm64/libgodot_meta_toolkit.so"
+android.release.arm64 = "res://addons/godot_meta_toolkit/.bin/android/template_release/arm64/libgodot_meta_toolkit.so"
+macos.debug = "res://addons/godot_meta_toolkit/.bin/macos/template_debug/libgodot_meta_toolkit.macos.framework"
+macos.release = "res://addons/godot_meta_toolkit/.bin/macos/template_release/libgodot_meta_toolkit.macos.framework"
+windows.debug.x86_64 = "res://addons/godot_meta_toolkit/.bin/windows/template_debug/x86_64/libgodot_meta_toolkit.dll"
+windows.release.x86_64 = "res://addons/godot_meta_toolkit/.bin/windows/template_release/x86_64/libgodot_meta_toolkit.dll"
+linux.debug.x86_64 = "res://addons/godot_meta_toolkit/.bin/linux/template_debug/x86_64/libgodot_meta_toolkit.so"
+linux.release.x86_64 = "res://addons/godot_meta_toolkit/.bin/linux/template_release/x86_64/libgodot_meta_toolkit.so"
+godot_meta_toolkit
+godotopenxrvendors
+ERROR: Cannot get class 'OpenXRFbSpatialEntityExtensionWrapper'.
+   at: set_object_extension_instance (core/object/class_db.cpp:651)
+ERROR: Cannot get class 'OpenXRFbSpatialEntityQueryExtensionWrapper'.
+   at: set_object_extension_instance (core/object/class_db.cpp:651)
+ERROR: Cannot get class 'OpenXRFbSpatialEntityContainerExtensionWrapper'.
+   at: set_object_extension_instance (core/object/class_db.cpp:651)
+ERROR: Cannot get class 'OpenXRFbSceneExtensionWrapper'.
+   at: set_object_extension_instance (core/object/class_db.cpp:651)
+ERROR: Cannot get class 'OpenXRFbHandTrackingAimExtensionWrapper'.
+   at: set_object_extension_instance (core/object/class_db.cpp:651)
+ERROR: Cannot get class 'OpenXRFbHandTrackingCapsulesExtensionWrapper'.
+   at: set_object_extension_instance (core/object/class_db.cpp:651)
+ERROR: Cannot get class 'OpenXRFbCompositionLayerSettingsExtensionWrapper'.
+   at: set_object_extension_instance (core/object/class_db.cpp:651)
+ERROR: Cannot get class 'OpenXRHtcFacialTrackingExtensionWrapper'.
+   at: set_object_extension_instance (core/object/class_db.cpp:651)
+ERROR: Cannot get class 'OpenXRHtcPassthroughExtensionWrapper'.
+   at: set_object_extension_instance (core/object/class_db.cpp:651)
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2284)
+   at: remove_tracker (servers/xr_server.cpp:341)
+ERROR: Condition "p_tracker.is_null()" is true.
+   at: remove_tracker (servers/xr_server.cpp:341)
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2284)
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+Unicode parsing error: Invalid unicode codepoint (266b), cannot represent as ASCII/Latin-1
+Unicode parsing error: Invalid unicode codepoint (fe0e), cannot represent as ASCII/Latin-1
+Unicode parsing error: Invalid unicode codepoint (266b), cannot represent as ASCII/Latin-1
+Unicode parsing error: Invalid unicode codepoint (fe0e), cannot represent as ASCII/Latin-1
+Unicode parsing error, some characters were replaced with � (U+FFFD): Invalid UTF-8 leading byte (b7)
+Could not find version of build tools that matches Target SDK, using 34.0.0
+export: begin: Exporting for Android steps: 105
+0 param: --xr_mode_openxr
+1 param: --use_immersive
+export: end
+ERROR: Condition "p_tracker.is_null()" is true.
+   at: remove_tracker (servers/xr_server.cpp:341)
+ERROR: Condition "p_tracker.is_null()" is true.
+   at: remove_tracker (servers/xr_server.cpp:341)
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2284)
+total 36720
+drwxr-xr-x  2 runner runner     4096 Nov 30 11:03 .
+drwxr-xr-x 15 runner runner     4096 Nov 30 11:01 ..
+-rw-r--r--  1 runner runner 37591304 Nov 30 11:03 km3-quest.apk
+android/build/build/outputs/apk/release/android_release.apk
+--- APK içinde Meta Toolkit / Platform SDK:
+  2877264  1981-01-01 01:01   lib/arm64-v8a/libgodot_meta_toolkit.so
+   396144  1981-01-01 01:01   lib/arm64-v8a/libovrplatformloader.so
+     1057  1981-01-01 01:01   assets/addons/godot_meta_toolkit/toolkit.gdextension
