@@ -45,12 +45,17 @@ jobs:
         run: |
           # İndirilemez ya da yüklenemezse oyun satın almasız derlenir: TamSurum.magaza "" kalır, kilit hiç görünmez.
           mkdir -p /tmp/mt && cd /tmp/mt
-          if gh release download ${META_TOOLKIT:-} -R GodotVR/godot_meta_toolkit -p "*.zip"; then
-            ls -la | tee /tmp/mt.txt; for z in *.zip; do unzip -q -o "$z"; done
+          R=GodotVR/godot_meta_toolkit
+          gh api "repos/$R/releases?per_page=8" --jq '.[] | [.tag_name, .prerelease, (.assets|map(.name)|join(","))] | @tsv' > /tmp/mt.txt 2>&1 || echo "sürüm listesi alınamadı" >> /tmp/mt.txt
+          TAG=${META_TOOLKIT:-$(gh api "repos/$R/releases?per_page=8" --jq '[.[]|select(.assets|map(.name)|any(endswith(".zip")))][0].tag_name' 2>/dev/null || true)}
+          echo "seçilen: $TAG" >> /tmp/mt.txt
+          if [ -n "$TAG" ] && gh release download "$TAG" -R $R -p "*.zip" >> /tmp/mt.txt 2>&1; then
+            ls -la | tee -a /tmp/mt.txt; for z in *.zip; do unzip -q -o "$z"; done
             E=$(find . -name "*.gdextension" -path "*addons*" | grep -vi openxr | head -1); echo "gdextension: $E" | tee -a /tmp/mt.txt
             if [ -n "$E" ]; then A=$(dirname "$E"); cp -r "$A" "$GITHUB_WORKSPACE/km3/addons/"; cat "$E" | head -30 | tee -a /tmp/mt.txt; fi
             ls "$GITHUB_WORKSPACE/km3/addons" | tee -a /tmp/mt.txt
-          else echo "Meta Toolkit indirilemedi: satın almasız derlenir" | tee /tmp/mt.txt; fi
+          else echo "Meta Toolkit indirilemedi: satın almasız derlenir" | tee -a /tmp/mt.txt; fi
+          cat /tmp/mt.txt
       - name: Android derleme şablonu, düzenleyici ayarları, sürüm
         run: |
           set -e
