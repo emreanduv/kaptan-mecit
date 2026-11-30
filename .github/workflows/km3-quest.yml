@@ -89,6 +89,8 @@ jobs:
           ~/godot/godot --headless --path . --export-release "Quest" ../build/km3-quest.apk 2>&1 | tee -a /tmp/gunluk.txt || true
           ls -la ../build | tee -a /tmp/gunluk.txt
           find android/build/build/outputs -name "*.apk" 2>/dev/null | tee -a /tmp/gunluk.txt || true
+          echo "--- APK içinde Meta Toolkit / Platform SDK:" | tee -a /tmp/gunluk.txt
+          unzip -l ../build/km3-quest.apk | grep -iE "meta_toolkit|ovrplatform|platformsdk" | tee -a /tmp/gunluk.txt || echo "YOK: satın alma bu derlemede çalışmaz" | tee -a /tmp/gunluk.txt
           test -f ../build/km3-quest.apk
       - name: Günlüğü km3-gunluk dalına yaz
         if: always()
