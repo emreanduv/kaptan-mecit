@@ -45,7 +45,7 @@ jobs:
         run: |
           # İndirilemez ya da yüklenemezse oyun satın almasız derlenir: TamSurum.magaza "" kalır, kilit hiç görünmez.
           mkdir -p /tmp/mt && cd /tmp/mt
-          R=GodotVR/godot_meta_toolkit
+          R=godot-sdk-integrations/godot-meta-toolkit
           gh api "repos/$R/releases?per_page=8" --jq '.[] | [.tag_name, .prerelease, (.assets|map(.name)|join(","))] | @tsv' > /tmp/mt.txt 2>&1 || echo "sürüm listesi alınamadı" >> /tmp/mt.txt
           TAG=${META_TOOLKIT:-$(gh api "repos/$R/releases?per_page=8" --jq '[.[]|select(.assets|map(.name)|any(endswith(".zip")))][0].tag_name' 2>/dev/null || true)}
           echo "seçilen: $TAG" >> /tmp/mt.txt
