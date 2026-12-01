@@ -1232,7 +1232,7 @@ func lig_mac_basla() -> void:
 	var rk: int = int(mc[1]) if int(mc[0]) == biz else int(mc[0])
 	var dz: String = "" if sec_dz.selected <= 0 else sec_dz.metin()
 	# maç motorunda kullanıcı her zaman T[0]; sonuç Lig'de doğru ev/deplasman tarafına yazılır
-	var ev := Taktik.kadro_kur(lg.takimlar[biz], lg.id, dz)
+	var ev := Taktik.kadro_kur(lg.takimlar[biz], lg.id, dz, lig.cezalilar())   # cezalı oyuncular kadroda yok
 	ev["zih"] = _zih()
 	ev["moral"] = lig.moral()
 	var dep := Taktik.kadro_kur(lg.takimlar[rk], lg.id, "")
@@ -1319,7 +1319,7 @@ func _lig_bitir() -> void:
 		rapor_goster()
 		return
 	son_rapor = M.rapor_metni(1 if M.kul_dep else 0); lig.son_rapor = son_rapor
-	lig.kullanici_sonuc(M.T[0].score, M.T[1].score, M.events, M.rapor().oy.filter(func(o): return int(o.team) == 0))
+	lig.kullanici_sonuc(M.T[0].score, M.T[1].score, M.events, M.rapor().oy.filter(func(o): return int(o.team) == 0), M.kartlar.filter(func(k): return int(k[0]) == 0))
 	_gosterim_kur()
 	lig_goster(true)
 	rapor_goster()

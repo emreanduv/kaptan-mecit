@@ -8,7 +8,7 @@ func _init() -> void:
 		var w := 0
 		while not L.bitti():
 			var R := L.rakip_raporu()
-			if R.size() != 16: hata += 1; print("HATA boyut ", li, " ", R.size())
+			if R.size() != 18: hata += 1; print("HATA boyut ", li, " ", R.size())
 			var mc := L.sonraki_mac()
 			var ol := L.olasiliklar(int(mc[0]), int(mc[1]))
 			if absf(ol[0] + ol[1] + ol[2] - 1.0) > .01: hata += 1; print("HATA olasılık ", ol)

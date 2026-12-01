@@ -89,12 +89,15 @@ static func _renk(ad: String, k: int) -> String:
 	return TENLER[posmod(h, 5)] if k == 0 else SACLAR[posmod(h >> 5, 5)]
 
 # takım: takimlar.json'daki kulüp sözlüğü; lig: lig kimliği; dz: "" (otomatik) ya da diziliş adı
-static func kadro_kur(takim: Dictionary, lig: String, dz := "") -> Dictionary:
+# haric: kadroya alınmayacak oyuncuların adları (lig modunda cezalılar); kadro 14 kişinin altına inecekse yok sayılır
+static func kadro_kur(takim: Dictionary, lig: String, dz := "", haric: Array = []) -> Dictionary:
 	yukle()
 	var H: Array = V.havuz.get(lig + ":" + str(takim.id), [])
 	if H.is_empty(): return takim
 	var havuz: Array = []
-	for h in H: havuz.append({"no": int(h[0]), "n": h[1], "m": h[2], "y": (h[3] as String).split(",", false), "ca": float(h[4])})
+	for h in H:
+		if not haric.has(str(h[1])) or H.size() - haric.size() < 14:
+			havuz.append({"no": int(h[0]), "n": h[1], "m": h[2], "y": (h[3] as String).split(",", false), "ca": float(h[4])})
 	var en = null; var ed := dz if V.dizilis.has(dz) else ""
 	if ed != "": en = asistan_kur(havuz, ed)
 	else:

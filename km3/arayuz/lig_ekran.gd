@@ -205,6 +205,14 @@ func _kadro_panel() -> Control:
 		ks.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED     # oyuncu adı çevrilmez; metin dile göre Lig'de kurulur
 		ks.custom_minimum_size = Vector2(0, 22); ks.clip_text = true; ks.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		v.add_child(_ic(ks))
+	# disiplin (0.12.0): cezalılar kırmızı, kart sınırındakiler soluk
+	var dm := lig.disiplin_metni()
+	for j in 2:
+		if dm[j] == "": continue
+		var ds := _etiket(dm[j], 13, KIRMIZI if j == 0 else SOLUK)
+		ds.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED     # oyuncu adı çevrilmez; metin dile göre Lig'de kurulur
+		ds.custom_minimum_size = Vector2(0, 22); ds.clip_text = true; ds.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		v.add_child(_ic(ds))
 	v.add_child(_kadro_satir(["No", "Mevki", "Oyuncu", "Yetenek", "Apps" if Dil.en else "Maç", "Gol", "Ast" if Dil.en else "As", "Rtg" if Dil.en else "Not"], 0, true, 0))
 	var k := 0; var yedek_yazildi := false
 	for x in lig.kadro_satirlari():
