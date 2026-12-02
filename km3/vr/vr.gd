@@ -307,7 +307,7 @@ func _lazer_guncelle() -> void:
 
 # ---------- 3B menü ----------
 const SATIRLAR := ["Lig", "Senin takımın", "Rakip", "Diziliş", "Süre", "Zorluk", "Koltuk", "Nasıl oynanır", "MAÇA BAŞLA", "LİG VE KUPALAR", "Dil / Language", "Maç saati"]
-const SURUM := "0.12.0"
+const SURUM := "0.13.0"
 var _bas: Label3D
 var _ipucu: Label3D
 var _mesaj: Label3D
@@ -493,12 +493,13 @@ func _lig_ciz() -> void:
 	elif L.var_mi() and L.gorunum == "kadro":
 		if L.mesaj == "": _mesaj.text = "KADRO  ·  " + L.kadro_ozet()
 		sutun = ["No", "KADRO", "", "", "Apps" if Dil.en else "Maç", "Rtg" if Dil.en else "Not", "Yet.", "Gol"]
-		for x in L.kadro_satirlari().slice(0, 18):
+		var ek := int(L.disiplin_metni()[0] != "") + int(L.sakatlik_metni() != "")   # alttaki cezalı/sakat satırları panele sığsın
+		for x in L.kadro_satirlari().slice(0, 19 - maxi(1, ek)):
 			var v := [str(x[0]), Lig.mevki_adi(x[1]) + "  ·  " + x[2] + L.kaptan_isareti(x[2]) + ("" if x[5] else "  (yedek)"), "", "", str(x[6]), ("%.1f" % float(x[8])) if int(x[6]) > 0 else "–", str(x[3]), str(x[4])]
 			for j in v.size(): sutun[j] += "\n" + v[j]
-		var dm := L.disiplin_metni()     # cezalılar (0.12.0); kadro listesinde yoklar
-		if dm[0] != "":
-			var dt: String = dm[0] if dm[0].length() <= 58 else dm[0].left(57).strip_edges() + "…"
+		for dx in [L.disiplin_metni()[0], L.sakatlik_metni()]:     # cezalılar (0.12.0) ve sakatlar (0.13.0); kadro listesinde yoklar
+			if dx == "": continue
+			var dt: String = dx if dx.length() <= 58 else dx.left(57).strip_edges() + "…"
 			sutun[1] += "\n" + dt
 			for j in [0, 2, 3, 4, 5, 6, 7]: sutun[j] += "\n"
 	elif L.var_mi() and L.gorunum == "odul":

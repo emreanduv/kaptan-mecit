@@ -109,6 +109,10 @@ func _gol_yaz(ti: int, ad: String, n := 1) -> void:
 # simüle edilen maçta n golü kulübün oyuncularına paylarına göre dağıt
 func _gol_dagit(ti: int, n: int, rng: RandomNumberGenerator) -> void:
 	var G: Array = d.golcu[ti]
+	if ti == biz():   # cezalı ya da sakat oyuncumuz bu maçta oynamadı, gol atamaz
+		var Y := yoklar()
+		var G2: Array = G.filter(func(g): return not Y.has(str(g[0])))
+		if not G2.is_empty(): G = G2
 	if G.is_empty(): return
 	var top := 0.0
 	for g in G: top += float(g[1])
@@ -220,10 +224,12 @@ static func _poisson(l: float, rng: RandomNumberGenerator) -> int:
 # boşsa goller kadrolara simüle maçtaki gibi dağıtılır.
 # oyuncular: maç raporundaki bizim oyuncular [{"n", "not_", "a"}, ...] — oyuncu karnesine (maç, asist, not ortalaması) yazılır.
 # kartlar: maç motorunun bizim kartlarımız [[0, ad, "S"/"K"], ...] (boş olabilir); null ise (eski çağrı) simüle maçtaki gibi üretilir.
-func kullanici_sonuc(g_biz: int, g_rakip: int, golcuk: Array = [], oyuncular: Array = [], kartlar = null) -> void:
+# sakatlar: maç motorunda sakatlanan oyuncularımızın adları (0.13.0); motor sakatlık üretmediyse boş.
+func kullanici_sonuc(g_biz: int, g_rakip: int, golcuk: Array = [], oyuncular: Array = [], kartlar = null, sakatlar: Array = []) -> void:
 	var mc := sonraki_mac()
 	if mc.is_empty(): return
 	_mac_kartlari = kartlar
+	_mac_sakatlari = sakatlar
 	_karne_yaz(oyuncular)
 	_mo_yaz(oyuncular)
 	if int(mc[0]) == biz(): mc[2] = g_biz; mc[3] = g_rakip
@@ -249,6 +255,7 @@ func hafta_bitir() -> void:
 			_gol_dagit(int(mc[0]), s[0], rng); _gol_dagit(int(mc[1]), s[1], rng)
 	son_hafta = h
 	_disiplin_isle(rng)
+	_sakatlik_isle(rng)
 	_gk_yaz()
 	d.hafta = int(d.hafta) + 1
 	_camia_ses()
@@ -432,10 +439,10 @@ static func mevki_adi(m: String) -> String: return MEVKI_EN.get(m, m) if Dil.en 
 
 # [[no, mevki kodu, oyuncu, yetenek (0-100), lig golü, ilk 11 mi], ...] — ilk 11 mevki sırasıyla, sonra yedekler
 var _kadro_on := {}   # önbellek: asistanın 34 dizilişi denemesi her çizimde tekrarlanmasın
-var _kadro_tam := {}  # cezalılar dahil kadro (kaptanlık bandı cezayla el değiştirmesin; ceza etkisi)
+var _kadro_tam := {}  # cezalılar ve sakatlar dahil kadro (kaptanlık bandı cezayla el değiştirmesin; ceza etkisi)
 # cezasiz: cezalıları da sayan "tam" kadro; varsayılan: sıradaki maçın kadrosu (cezalılar yok)
 func _kadro(cezasiz := false) -> Dictionary:
-	var C: Array = [] if cezasiz else cezalilar()
+	var C: Array = [] if cezasiz else yoklar()
 	var anahtar := "%d|%d|%s|%s" % [int(d.lig), biz(), diz, ",".join(C)]
 	var on: Dictionary = _kadro_tam if cezasiz else _kadro_on
 	if on.get("a", "") != anahtar:
@@ -562,6 +569,116 @@ func disiplin_haberleri(w: int) -> Array:
 			"S": r.append(_hb("%s sezonun %d. sarı kartını gördü; bir sonraki maçta cezalı.", "%s picked up yellow card no. %d of the season and will miss the next match.") % [ad, n])
 			"K2": r.append(_hb("%s ikinci sarıdan kırmızı kart gördü; 1 maç ceza.", "%s was sent off for a second yellow; 1-match ban.") % ad)
 			"K": r.append(_hb("%s doğrudan kırmızı kart gördü; %d maç ceza.", "%s was shown a straight red card; %d-match ban.") % [ad, n])
+	return r
+
+# ---------- sakatlıklar (0.13.0): Champion Battle Manager'daki sağlık ekibi listesinin karşılığı ----------
+# Yalnız bizim kulüp, yalnız lig. Kullanıcının oynadığı maçta motorun sakatlıkları (Mac.sakatlar), simüle haftalarda
+# maç başına ortalama 0,25 sakatlık (sezonda ≈8; Avrupa liglerindeki kulüp ortalamasına yakın), kaleci daha az.
+# Tür ve süre gerçekçi aralıklardan: kas zorlanması 1–3 maç … çapraz bağ 24–32 maç (sezonun kalanı, yeni sezona taşar).
+# d.sak: ad → [kalan maç, tür], d.sakg: [[hafta, ad, "Y" yeni / "D" döndü / "E" sezona eksik başlıyor, tür, maç], ...]
+# Sakatlar sıradaki maçın kadrosunda (3B maç, Kadro, simüle gücü) yoktur; kaptanlık bandı el değiştirmez.
+# Yaz arası (≈6 hafta) süreden düşülür. Kayıt user://km3-lig.json içinde: Verilerimi sil onu da siler.
+const SAKATLIK := [["Darbe", "Knock", 1, 1, 20.0], ["Kas zorlanması", "Muscle strain", 1, 3, 30.0], ["Arka adale sakatlığı", "Hamstring injury", 2, 5, 22.0],
+	["Ayak bileği burkulması", "Sprained ankle", 1, 4, 18.0], ["Kasık sakatlığı", "Groin strain", 2, 4, 12.0], ["Diz bağı zorlanması", "Knee ligament strain", 3, 7, 6.0],
+	["Menisküs yırtığı", "Torn meniscus", 6, 10, 2.0], ["Çapraz bağ kopması", "Cruciate ligament rupture", 24, 32, .6]]
+const SAKAT_ORAN := .25
+const YAZ_ARASI := 6
+var _mac_sakatlari = null     # kullanıcının maçında sakatlanan oyuncularımız (kullanici_sonuc → hafta_bitir); null: simüle
+
+func sakatlar() -> Array:
+	if not var_mi(): return []
+	var r: Array = (d.get("sak", {}) as Dictionary).keys()
+	r.sort()
+	return r
+
+# sıradaki maçta oynayamayanlar: cezalılar + sakatlar
+func yoklar() -> Array:
+	var r := cezalilar()
+	for ad in sakatlar():
+		if not r.has(ad): r.append(ad)
+	r.sort()
+	return r
+
+func sakat_kalan(ad: String) -> int: return int(d.get("sak", {}).get(ad, [0, 0])[0]) if var_mi() else 0
+func sakatlik_adi(t: int) -> String: return str(SAKATLIK[clampi(t, 0, SAKATLIK.size() - 1)][1 if Dil.en else 0])
+
+func _sakatlik_tur(rng: RandomNumberGenerator) -> Array:   # [tür, maç]
+	var top := 0.0
+	for s in SAKATLIK: top += float(s[4])
+	var x := rng.randf() * top
+	for i in SAKATLIK.size():
+		x -= float(SAKATLIK[i][4])
+		if x <= 0.0: return [i, rng.randi_range(int(SAKATLIK[i][2]), int(SAKATLIK[i][3]))]
+	return [0, 1]
+
+func _sim_sakatlar(rng: RandomNumberGenerator) -> Array:
+	var oy: Array = _kadro().get("oy", [])
+	var r: Array = []
+	if oy.is_empty(): return r
+	for _i in _poisson(SAKAT_ORAN, rng):
+		var top := 0.0
+		for o in oy: top += .25 if str(o.get("mk", "")) == "KL" else 1.0
+		var x := rng.randf() * top
+		for o in oy:
+			x -= .25 if str(o.get("mk", "")) == "KL" else 1.0
+			if x <= 0.0:
+				if not r.has(str(o.n)): r.append(str(o.n))
+				break
+	return r
+
+func _sakatlik_isle(rng: RandomNumberGenerator) -> void:
+	var w := int(d.hafta) + 1
+	if not d.has("sak"): d.sak = {}
+	if not d.has("sakg"): d.sakg = []
+	var G: Array = d.sakg
+	# bu hafta sakat olanlar oynamadı: süreden bir maç düş
+	for ad in sakatlar():
+		var s: Array = d.sak[ad]
+		var k := int(s[0]) - 1
+		if k <= 0:
+			d.sak.erase(ad); G.append([w, ad, "D", int(s[1]), 0])
+		else: d.sak[ad] = [k, int(s[1])]
+	var Y: Array = _mac_sakatlari if _mac_sakatlari is Array else _sim_sakatlar(rng)
+	_mac_sakatlari = null
+	for ad in Y:
+		ad = str(ad)
+		if ad == "" or d.sak.has(ad): continue
+		var t := _sakatlik_tur(rng)
+		d.sak[ad] = [int(t[1]), int(t[0])]
+		G.append([w, ad, "Y", int(t[0]), int(t[1])])
+
+# yeni sezon: uzun sakatlıklar yaz arasından sonra da sürer
+func _sakatlik_devret(sak: Dictionary) -> void:
+	var yeni := {}; var G: Array = []
+	for ad in sak:
+		var k := int(sak[ad][0]) - YAZ_ARASI
+		if k > 0: yeni[ad] = [k, int(sak[ad][1])]; G.append([0, ad, "E", int(sak[ad][1]), k])
+	if yeni.is_empty(): return
+	d.sak = yeni; d.sakg = G
+	kaydet()
+
+func _mac_metni(n: int) -> String:
+	return _hb("%d maç", "%d %s") % ([n] if not Dil.en else [n, "match" if n == 1 else "matches"])
+
+# Kadro ekranı için: "Sakat: X (Kas zorlanması, 2 maç), ..." ya da ""
+func sakatlik_metni() -> String:
+	if not var_mi() or sakatlar().is_empty(): return ""
+	var c: Array = []
+	for ad in sakatlar(): c.append("%s (%s, %s)" % [ad, sakatlik_adi(int(d.sak[ad][1])).to_lower(), _mac_metni(sakat_kalan(ad))])
+	return _hb("Sakat: ", "Injured: ") + ", ".join(c)
+
+# haberler: w (1'den) haftasının sakatlık satırları; w == 0 sezon başı
+func sakatlik_haberleri(w: int) -> Array:
+	var r: Array = []
+	for g in d.get("sakg", []):
+		if int(g[0]) != w: continue
+		var ad := str(g[1]); var t := sakatlik_adi(int(g[3])).to_lower(); var n := int(g[4])
+		match str(g[2]):
+			"Y":
+				if n >= 20: r.append(_hb("Kötü haber: %s %s. Sağlık ekibi sezonu kapattığını söylüyor.", "Bad news: %s has suffered a %s and is ruled out for the rest of the season.") % [ad, t if Dil.en else t + " yaşadı"])
+				else: r.append(_hb("%s sakatlandı (%s); sağlık ekibine göre yaklaşık %s yok.", "%s is injured (%s) and will miss around %s.") % [ad, t, _mac_metni(n)])
+			"D": r.append(_hb("%s sakatlığını atlattı; yeniden seçilebilir.", "%s has recovered from injury and is available again.") % ad)
+			"E": r.append(_hb("%s sakatlığı nedeniyle sezona eksik başlıyor (%s, %s).", "%s starts the season injured (%s, %s).") % [ad, t, _mac_metni(n)])
 	return r
 
 # ---------- kaptan (0.10.18): menajer oyunlarındaki kaptan ve yardımcı kaptan ----------
@@ -808,7 +925,9 @@ func sonraki_sezon() -> void:
 	if not var_mi(): return
 	if bitti(): _tarihe_yaz()
 	var kap: Array = d.get("kap", [])
+	var sak: Dictionary = d.get("sak", {})
 	yeni_sezon(int(d.lig), int(d.takim), int(d.sezon) + 1, d.get("tarih", []))
+	_sakatlik_devret(sak)
 	if kap.size() == 2: d.kap = kap; d.kapg = [[0, str(kap[0])]]; kaydet()   # kaptan yeni sezonda da bantta (ilk 11'de değilse kaptan() yenisini seçer)
 
 # ---------- camia (Champion Battle Manager ile aynı başkan; derbi ülkeye göre) ----------
@@ -1187,6 +1306,8 @@ func rakip_raporu() -> Array:
 	r.append(["s", "Takım morali", "%s  ·  %s" % [moral_adi(mo), yuzde(mo)], true])
 	var cz := cezalilar()
 	r.append(["s", "Cezalı oyuncularımız", ", ".join(cz) if not cz.is_empty() else "—", true])
+	var sk := sakatlar()
+	r.append(["s", "Sakat oyuncularımız", ", ".join(sk) if not sk.is_empty() else "—", true])
 	var ol := olasiliklar(int(mc[0]), int(mc[1]), true)
 	var bg: float = ol[0] if ev else ol[2]; var bm: float = ol[2] if ev else ol[0]
 	r.append(["s", "Galibiyet · beraberlik · yenilgi", "%s  ·  %s  ·  %s" % [yuzde(roundi(100 * bg)), yuzde(roundi(100 * ol[1])), yuzde(roundi(100 * bm))], true])
@@ -1374,11 +1495,14 @@ func haber_haftalari() -> Array:   # [[hafta, [[metin, biz], ...]], ...] eskiden
 				var gt := (_hb(", %d gol", ", %d goals") % int(ma[2])) if int(ma[2]) > 1 else (_hb(", 1 gol", ", 1 goal") if int(ma[2]) == 1 else "")
 				H.append([_hb("Maçın adamı: %s (not %s%s).", "Player of the match: %s (rating %s%s).") % [str(ma[0]), ("%.1f" % float(ma[1])) if Dil.en else ("%.1f" % float(ma[1])).replace(".", ","), gt], true])
 			for dh in disiplin_haberleri(w + 1): H.append([dh, true])
+			for sh in sakatlik_haberleri(w + 1): H.append([sh, true])
 		# kaptanlık bandı (0.10.18): sezon başında kaptan, sonra her değişiklik
 		for kg in d.get("kapg", []):
 			var kh := int(kg[0])
 			if kh == 0 and w == 0: H.append([_hb("Sezonun kaptanı: %s.", "Club captain this season: %s.") % str(kg[1]), true])
 			elif kh > 0 and kh == w + 1: H.append([_hb("Kaptanlık bandı değişti. Yeni kaptan: %s.", "The armband changes hands. New captain: %s.") % str(kg[1]), true])
+		if w == 0:
+			for sh in sakatlik_haberleri(0): H.append([sh, true])   # sezona sakat başlayanlar (0.13.0)
 		# sıradaki yerimiz
 		if not Sp.is_empty():
 			var s := int(S[b]); var sp := int(Sp[b])

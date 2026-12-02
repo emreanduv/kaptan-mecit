@@ -151,6 +151,10 @@ func _ready() -> void:
 				var oy: Array = lig.kadro_satirlari().filter(func(x): return x[5]).map(func(x): return {"n": x[2], "not_": 5.5 + float(posmod(hash(x[2] + str(i)), 30)) / 10.0, "a": posmod(hash(str(i) + x[2]), 7) / 6})
 				lig._karne_yaz(oy); lig._mo_yaz(oy)
 			lig.haftayi_simule()
+	if _arg.has("ligsakat") and lig.var_mi():   # deneme: ilk 11'den iki oyuncu sakat (0.13.0)
+		var I: Array = lig.kadro_satirlari().filter(func(x): return x[5]).map(func(x): return str(x[2]))
+		if not lig.d.has("sak"): lig.d.sak = {}
+		lig.d.sak[I[3]] = [2, 2]; lig.d.sak[I[8]] = [27, 7]; lig.kaydet()
 	if _arg.has("molaac"): menu_goster.call_deferred(true)
 	if _arg.has("saat"): sec_saat.select(int(_arg.saat)); saat_uygula(int(_arg.saat))
 	if _arg.has("duzen") or (OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('duzen') || ''", true)) == "1"): duzen_ac.call_deferred()
@@ -1232,7 +1236,7 @@ func lig_mac_basla() -> void:
 	var rk: int = int(mc[1]) if int(mc[0]) == biz else int(mc[0])
 	var dz: String = "" if sec_dz.selected <= 0 else sec_dz.metin()
 	# maç motorunda kullanıcı her zaman T[0]; sonuç Lig'de doğru ev/deplasman tarafına yazılır
-	var ev := Taktik.kadro_kur(lg.takimlar[biz], lg.id, dz, lig.cezalilar())   # cezalı oyuncular kadroda yok
+	var ev := Taktik.kadro_kur(lg.takimlar[biz], lg.id, dz, lig.yoklar())   # cezalı ve sakat oyuncular kadroda yok
 	ev["zih"] = _zih()
 	ev["moral"] = lig.moral()
 	var dep := Taktik.kadro_kur(lg.takimlar[rk], lg.id, "")
@@ -1319,7 +1323,8 @@ func _lig_bitir() -> void:
 		rapor_goster()
 		return
 	son_rapor = M.rapor_metni(1 if M.kul_dep else 0); lig.son_rapor = son_rapor
-	lig.kullanici_sonuc(M.T[0].score, M.T[1].score, M.events, M.rapor().oy.filter(func(o): return int(o.team) == 0), M.kartlar.filter(func(k): return int(k[0]) == 0))
+	lig.kullanici_sonuc(M.T[0].score, M.T[1].score, M.events, M.rapor().oy.filter(func(o): return int(o.team) == 0), M.kartlar.filter(func(k): return int(k[0]) == 0),
+		M.sakatlar.filter(func(k): return int(k[0]) == 0).map(func(k): return str(k[1])))
 	_gosterim_kur()
 	lig_goster(true)
 	rapor_goster()

@@ -141,6 +141,7 @@ var korner := [0, 0]
 var faul := [0, 0]
 var ofsayt := [0, 0]
 var kartlar: Array = []   # [takım, ad, "S"/"K"]
+var sakatlar: Array = []  # [takım, ad] maçta sakatlananlar (lig sakatlık kaydı, 0.13.0)
 # maç raporu (Champion Battle Manager 4.5.1'deki gibi): istatistik + oyuncu başına
 var ist := {"sut": [0, 0], "isabet": [0, 0], "pas": [0, 0], "pas_ok": [0, 0], "top": [0.0, 0.0], "kurtar": [0, 0], "xg": [0.0, 0.0]}
 const XG_K := 2.4     # bu motorun gol oranına göre ayar (dene/xg_dene.gd ile ölçülür)
@@ -1602,6 +1603,7 @@ func kondisyon(dt: float) -> void:
 func sakatlan(p: Oy) -> void:
 	if p.inj or demo: return
 	p.inj = true; p.st = minf(p.st, .4)
+	sakatlar.append([p.team, p.n])
 	var ti := p.team
 	if degisebilir(ti):
 		var b = yedek_sec(ti, p.role, false, [])

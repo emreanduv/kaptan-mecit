@@ -207,9 +207,10 @@ func _kadro_panel() -> Control:
 		v.add_child(_ic(ks))
 	# disiplin (0.12.0): cezalılar kırmızı, kart sınırındakiler soluk
 	var dm := lig.disiplin_metni()
-	for j in 2:
+	dm = [dm[0], lig.sakatlik_metni(), dm[1]]     # sakatlar (0.13.0) cezalıların altında, kırmızı
+	for j in 3:
 		if dm[j] == "": continue
-		var ds := _etiket(dm[j], 13, KIRMIZI if j == 0 else SOLUK)
+		var ds := _etiket(dm[j], 13, KIRMIZI if j < 2 else SOLUK)
 		ds.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED     # oyuncu adı çevrilmez; metin dile göre Lig'de kurulur
 		ds.custom_minimum_size = Vector2(0, 22); ds.clip_text = true; ds.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		v.add_child(_ic(ds))
