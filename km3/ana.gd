@@ -155,6 +155,11 @@ func _ready() -> void:
 		var I: Array = lig.kadro_satirlari().filter(func(x): return x[5]).map(func(x): return str(x[2]))
 		if not lig.d.has("sak"): lig.d.sak = {}
 		lig.d.sak[I[3]] = [2, 2]; lig.d.sak[I[8]] = [27, 7]; lig.kaydet()
+	if _arg.has("ligant") and lig.var_mi():   # deneme: antrenman programı ve zindelik, ör. --ligant=3:52 (0.14.0)
+		var pa := str(_arg.ligant).split(":")
+		lig.d.ant = int(pa[0])
+		if pa.size() > 1: lig.d.zin = int(pa[1])
+		lig.kaydet()
 	if _arg.has("molaac"): menu_goster.call_deferred(true)
 	if _arg.has("saat"): sec_saat.select(int(_arg.saat)); saat_uygula(int(_arg.saat))
 	if _arg.has("duzen") or (OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('duzen') || ''", true)) == "1"): duzen_ac.call_deferred()
@@ -1239,6 +1244,7 @@ func lig_mac_basla() -> void:
 	var ev := Taktik.kadro_kur(lg.takimlar[biz], lg.id, dz, lig.yoklar())   # cezalı ve sakat oyuncular kadroda yok
 	ev["zih"] = _zih()
 	ev["moral"] = lig.moral()
+	ev["zin"] = lig.zindelik_3b()   # 0.14.0: antrenman zindeliği → oyuncularımızın başlangıç kondisyonu
 	var dep := Taktik.kadro_kur(lg.takimlar[rk], lg.id, "")
 	lig_acik = false; lig_maci = true; _lig_bitis = 0.0
 	menu_goster(false)

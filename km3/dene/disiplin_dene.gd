@@ -65,7 +65,7 @@ func _init() -> void:
 		if L2.cezalilar() != L.cezalilar() or int(L2.kart_sayisi(b)[0]) != int(L.kart_sayisi(b)[0]): hata += 1; print("HATA kayıt")
 		# ceza etkisi simüle güce girer
 		var g0 := L2._guc_m(L2.biz()) - Lig.moral_etki(L2.moral())
-		if L2.ceza_etki() < 0.0 and not is_equal_approx(g0, float(L2.d.guc[L2.biz()]) + L2.ceza_etki()): hata += 1; print("HATA güç")
+		if L2.ceza_etki() < 0.0 and not is_equal_approx(g0, float(L2.d.guc[L2.biz()]) + L2.ceza_etki() + L2.antrenman_etki()): hata += 1; print("HATA güç")
 		# simüle sezon: kartlar üretilir, ceza hep ≥ 0, cezalı hiç kadroda değil
 		var sarilar := 0
 		while not L2.bitti():

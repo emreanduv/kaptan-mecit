@@ -209,6 +209,9 @@ func sonraki_mac() -> Array:
 func sim_mac(e: int, dp: int, rng: RandomNumberGenerator) -> Array:
 	var ge: float = _guc_m(e); var gd: float = _guc_m(dp)
 	var le := 1.42 * exp(.016 * (ge - gd)); var ld := 1.12 * exp(.016 * (gd - ge))
+	var A: Array = ANTRENMAN[antrenman()]   # 0.14.0: antrenman odağı (yalnız bizim maçımızda)
+	if e == biz(): le *= float(A[4]); ld *= float(A[5])
+	elif dp == biz(): ld *= float(A[4]); le *= float(A[5])
 	return [_poisson(le, rng), _poisson(ld, rng)]
 
 static func _poisson(l: float, rng: RandomNumberGenerator) -> int:
@@ -256,6 +259,7 @@ func hafta_bitir() -> void:
 	son_hafta = h
 	_disiplin_isle(rng)
 	_sakatlik_isle(rng)
+	_antrenman_isle()
 	_gk_yaz()
 	d.hafta = int(d.hafta) + 1
 	_camia_ses()
@@ -353,7 +357,7 @@ func kilit_metni() -> String:
 	return ilk + " " + "Tek seferlik" + " " + TamSurum.fiyat + ("." if kip == "kupa" else "; " + "kariyerin kayıtlı, kaldığın yerden sürer.")
 
 func _satirlar_lig() -> Array:
-	var r: Array = ["YENİ SEZON", "Kulüp raporu", "Haberler", "Kadro", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"] if bitti() else ["MAÇA ÇIK", "Maçı simüle et", "Rakip raporu", "Kulüp raporu", "Haberler", "Kadro", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"]
+	var r: Array = ["YENİ SEZON", "Kulüp raporu", "Haberler", "Kadro", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"] if bitti() else ["MAÇA ÇIK", "Maçı simüle et", "Antrenman", "Rakip raporu", "Kulüp raporu", "Haberler", "Kadro", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"]
 	if son_rapor != "": r.insert(r.find("Ana menü"), "Maç raporu")
 	r.insert(r.find("Ana menü"), "Kupalar")
 	if gorunum == "kadro" and not kaptan().is_empty(): r.insert(r.find("Kadro") + 1, "Kaptan")   # 0.10.18: bandı kime verelim
@@ -382,6 +386,7 @@ func satir_metni(i: int, sec := false) -> String:
 		"Sezon seyri": return ok + ("Puan durumu" if gorunum == "seyir" else "Sezon seyri")
 		"Haberler": return ok + ("Puan durumu" if gorunum == "haber" else "Haberler")
 		"Kaptan": return ("‹  " if sec else "") + _hb("Kaptan:  ", "Captain:  ") + str(kaptan()[0]) + ("  ›" if sec else "")
+		"Antrenman": return ("‹  " if sec else "") + _hb("Antrenman:  ", "Training:  ") + antrenman_adi(antrenman()) + ("  ›" if sec else "")
 		"TAM SÜRÜM": return ok + "TAM SÜRÜM  ·  " + TamSurum.fiyat
 	return ok + s
 
@@ -396,6 +401,7 @@ func kay(i: int, yon: int) -> void:
 		if str(veri.ligler[kur_lig].id) == "mt": kur_lig = posmod(kur_lig + yon, veri.ligler.size())   # milli takımlar ligde değil, Milletler Kupası'nda
 	elif s == "Takımın": kur_takim = posmod(kur_takim + yon, veri.ligler[kur_lig].takimlar.size())
 	elif s == "Kaptan": kaptan_degistir(yon)
+	elif s == "Antrenman": antrenman_degistir(yon)
 
 # döndürür: "mac" (maça çık), "menu" (ana menüye dön) ya da ""
 func bas(i: int) -> String:
@@ -405,7 +411,7 @@ func bas(i: int) -> String:
 	match s:
 		"TAM SÜRÜM": return "tam_al"
 		"Satın alımı geri yükle": return "tam_geri"
-		"Lig", "Takımın", "Kaptan": kay(i, 1)
+		"Lig", "Takımın", "Kaptan", "Antrenman": kay(i, 1)
 		"SEZONA BAŞLA": yeni_sezon(kur_lig, kur_takim)
 		"MAÇA ÇIK": return "mac"
 		"Maçı simüle et": haftayi_simule()
@@ -615,7 +621,7 @@ func _sim_sakatlar(rng: RandomNumberGenerator) -> Array:
 	var oy: Array = _kadro().get("oy", [])
 	var r: Array = []
 	if oy.is_empty(): return r
-	for _i in _poisson(SAKAT_ORAN, rng):
+	for _i in _poisson(SAKAT_ORAN * sakat_carpan(), rng):
 		var top := 0.0
 		for o in oy: top += .25 if str(o.get("mk", "")) == "KL" else 1.0
 		var x := rng.randf() * top
@@ -679,6 +685,62 @@ func sakatlik_haberleri(w: int) -> Array:
 				else: r.append(_hb("%s sakatlandı (%s); sağlık ekibine göre yaklaşık %s yok.", "%s is injured (%s) and will miss around %s.") % [ad, t, _mac_metni(n)])
 			"D": r.append(_hb("%s sakatlığını atlattı; yeniden seçilebilir.", "%s has recovered from injury and is available again.") % ad)
 			"E": r.append(_hb("%s sakatlığı nedeniyle sezona eksik başlıyor (%s, %s).", "%s starts the season injured (%s, %s).") % [ad, t, _mac_metni(n)])
+	return r
+
+# ---------- antrenman (0.14.0): menajer oyunlarının haftalık antrenman odağı ve takımın zindeliği ----------
+# Champion Battle Manager'daki antrenman/kondisyon yönetiminin lig karşılığı. Her hafta bir program: Dengeli (varsayılan),
+# Hücum, Savunma, Yoğun, Dinlenme. Program haftanın sonunda zindeliği (%30–100) değiştirir; zindelik simüle gücünü,
+# sakatlık riskini ve 3B maçta oyuncularımızın başlangıç kondisyonunu belirler. Hücum: daha çok gol atar ama biraz daha çok yer;
+# Savunma tersi. Dengeli zindeliği ≈%88'de tutar. Yoğun: güç +1,5 ama zindelik hızla düşer ve sakatlık riski artar; Dinlenme: güç −1 ama zindelik toparlanır.
+# Yeni sezonda program kalır, zindelik hazırlık kampıyla %85'ten başlar. d.ant = program, d.zin = zindelik,
+# d.antg = [[hafta, program], ...] program değişiklikleri (haberler). Kayıt user://km3-lig.json: Verilerimi sil onu da siler.
+# [TR ad, EN ad, güç, zindelik değişimi/hafta, attığımız gol çarpanı, yediğimiz gol çarpanı, sakatlık çarpanı]
+const ANTRENMAN := [["Dengeli", "Balanced", 0.0, 2, 1.0, 1.0, 1.0], ["Hücum", "Attacking", 0.0, -2, 1.08, 1.04, 1.0],
+	["Savunma", "Defensive", 0.0, -1, .96, .92, 1.0], ["Yoğun", "Intensive", 1.5, -9, 1.0, 1.0, 1.15], ["Dinlenme", "Recovery", -1.0, 11, 1.0, 1.0, .8]]
+const ZIN_BASLA := 85
+func antrenman() -> int: return clampi(int(d.get("ant", 0)), 0, ANTRENMAN.size() - 1) if var_mi() else 0
+static func antrenman_adi(a: int) -> String: return str(ANTRENMAN[clampi(a, 0, ANTRENMAN.size() - 1)][1 if Dil.en else 0])
+func zindelik() -> int: return clampi(int(d.get("zin", ZIN_BASLA)), 30, 100) if var_mi() else ZIN_BASLA
+static func zindelik_adi(z: int) -> String:
+	if z >= 90: return _hb("Çok zinde", "Very sharp")
+	if z >= 75: return _hb("Zinde", "Fit")
+	if z >= 60: return _hb("Yorgun", "Tired")
+	return _hb("Bitkin", "Exhausted")
+func antrenman_etki() -> float: return float(ANTRENMAN[antrenman()][2]) + (zindelik() - ZIN_BASLA) * .06   # güce eklenen (biz); zindelik 100 → +0,9, 50 → −2,1
+func sakat_carpan() -> float: return (1.6 - zindelik() * .009) * float(ANTRENMAN[antrenman()][6])   # z 100 → .7, 75 → ≈.93, 30 → 1.33
+func zindelik_3b() -> float: return minf(1.0, .9 + zindelik() * .001)   # 3B maçta oyuncularımızın başlangıç kondisyonu çarpanı
+
+func antrenman_degistir(yon: int) -> void:
+	if not var_mi() or bitti(): return
+	var a := posmod(antrenman() + yon, ANTRENMAN.size())
+	d.ant = a
+	if not d.has("antg"): d.antg = []
+	var G: Array = d.antg
+	var w := int(d.hafta) + 1
+	if not G.is_empty() and int(G[-1][0]) == w: G[-1][1] = a
+	else: G.append([w, a])
+	var once: int = int(G[-2][1]) if G.size() >= 2 else 0   # bu haftadan önce geçerli program
+	if int(G[-1][1]) == once: G.pop_back()   # aynı haftada geri dönüldü: haber yok
+	kaydet()
+
+func _antrenman_isle() -> void:   # haftanın sonunda (hafta_bitir)
+	var z := zindelik()
+	if antrenman() == 0: z = mini(z + 2, 88) if z < 88 else z - 1   # Dengeli: ≈%88'de dengelenir; tam zindelik dinlenmeyle
+	else: z += int(ANTRENMAN[antrenman()][3])
+	d.zin = clampi(z, 30, 100)
+
+func antrenman_aciklama() -> String: return antrenman_aciklama_n(antrenman())
+func antrenman_aciklama_n(a: int) -> String:
+	return [_hb("Her şeyden biraz; zindelik yavaşça toparlanır.", "A bit of everything; fitness recovers slowly."),
+		_hb("Hücum çalışılıyor: daha çok gol, arkada biraz açık.", "Attacking drills: more goals, a little more exposed at the back."),
+		_hb("Savunma çalışılıyor: daha az gol yenir, hücum biraz söner.", "Defensive drills: fewer goals conceded, attack a little blunter."),
+		_hb("Yoğun program: takım güçlenir ama yorulur, sakatlık riski artar.", "Intensive: the team sharpens but tires; injury risk rises."),
+		_hb("Dinlenme: güç biraz düşer, zindelik hızla toparlanır.", "Recovery: a little less sharp, fitness recovers quickly.")][clampi(a, 0, ANTRENMAN.size() - 1)]
+
+func antrenman_haberleri(w: int) -> Array:
+	var r: Array = []
+	for g in d.get("antg", []):
+		if int(g[0]) == w: r.append(_hb("Antrenman programı değişti. ", "Training programme changed. ") + antrenman_aciklama_n(int(g[1])))
 	return r
 
 # ---------- kaptan (0.10.18): menajer oyunlarındaki kaptan ve yardımcı kaptan ----------
@@ -926,8 +988,10 @@ func sonraki_sezon() -> void:
 	if bitti(): _tarihe_yaz()
 	var kap: Array = d.get("kap", [])
 	var sak: Dictionary = d.get("sak", {})
+	var ant := antrenman()
 	yeni_sezon(int(d.lig), int(d.takim), int(d.sezon) + 1, d.get("tarih", []))
 	_sakatlik_devret(sak)
+	if ant != 0: d.ant = ant; kaydet()   # program yeni sezonda da sürer; zindelik hazırlık kampıyla ZIN_BASLA
 	if kap.size() == 2: d.kap = kap; d.kapg = [[0, str(kap[0])]]; kaydet()   # kaptan yeni sezonda da bantta (ilk 11'de değilse kaptan() yenisini seçer)
 
 # ---------- camia (Champion Battle Manager ile aynı başkan; derbi ülkeye göre) ----------
@@ -1020,7 +1084,7 @@ static func moral_seviye(m: int) -> int:
 	return 4
 static func moral_adi(m: int) -> String: return MORAL_ADI[moral_seviye(m)]
 static func moral_etki(m: int) -> float: return (m - 60) * .12   # güce eklenen
-func _guc_m(i: int) -> float: return float(d.guc[i]) + (moral_etki(moral()) + ceza_etki() if i == biz() else 0.0)
+func _guc_m(i: int) -> float: return float(d.guc[i]) + (moral_etki(moral()) + ceza_etki() + antrenman_etki() if i == biz() else 0.0)
 
 # ---------- yönetim beklentisi (FM'deki yönetim kurulu hedefi ve güveni) ----------
 # Sezon başında kulübün güç sırasına göre hedef konur; güven, oynanan maçlarda alınan puanın
@@ -1304,6 +1368,7 @@ func rakip_raporu() -> Array:
 	r.append(["s", "Güç (biz · rakip)", "%d  ·  %d" % [roundi(gb), roundi(gr)], true])
 	var mo := moral()
 	r.append(["s", "Takım morali", "%s  ·  %s" % [moral_adi(mo), yuzde(mo)], true])
+	r.append(["s", "Antrenman · zindelik", "%s  ·  %s %s" % [antrenman_adi(antrenman()), zindelik_adi(zindelik()), yuzde(zindelik())], true])
 	var cz := cezalilar()
 	r.append(["s", "Cezalı oyuncularımız", ", ".join(cz) if not cz.is_empty() else "—", true])
 	var sk := sakatlar()
@@ -1344,6 +1409,8 @@ func kulup_raporu() -> Array:
 		if int(x[3]) > ey: ey = int(x[3]); en_iyi = "%s · %s · %d" % [mevki_adi(str(x[1])), str(x[2]), int(x[3])]
 	var mo := moral()
 	r.append(["s", "Takım morali", "%s  ·  %s" % [moral_adi(mo), yuzde(mo)], true])
+	r.append(["s", "Antrenman · zindelik", "%s  ·  %s %s" % [antrenman_adi(antrenman()), zindelik_adi(zindelik()), yuzde(zindelik())], true])
+	r.append(["n", antrenman_aciklama(), "", true])
 	r.append(["s", "Diziliş · ilk 11", kadro_ozet() if kadro_ozet() != "" else "—", true])
 	r.append(["s", "Takımın yıldızı", en_iyi if en_iyi != "" else "—", true])
 	var gk := gol_krallari(999); var golcu := "—"
@@ -1360,6 +1427,7 @@ func kulup_raporu() -> Array:
 	var bek: Array = []
 	if int(d.hafta) >= 5 and sira > hs: bek.append(("We are %d places behind the target; the board expects a recovery." if Dil.en else "Hedefin %d sıra gerisindeyiz; yönetim toparlanma bekliyor.") % (sira - hs))
 	if g < 40: bek.append("Board confidence is low; the next matches are critical." if Dil.en else "Yönetimin güveni düşük; önümüzdeki maçlar kritik.")
+	if zindelik() < 60: bek.append("The squad is worn out; a recovery week would lower the injury risk." if Dil.en else "Takım yorgun düştü; bir dinlenme haftası sakatlık riskini düşürür.")
 	if mo < 35: bek.append("Morale in the dressing room is low; a win would lift the squad." if Dil.en else "Soyunma odasında moral düşük; bir galibiyet takımı ayağa kaldırır.")
 	if t < 40: bek.append("The fans are restless; a home win is a must." if Dil.en else "Taraftar huzursuz; iç sahada galibiyet şart.")
 	if not mc.is_empty() and derbi_mi(int(mc[0]), int(mc[1])): bek.append("The next match is a derby: the game of the season for the club." if Dil.en else "Sıradaki maç derbi: camia için sezonun maçı.")
@@ -1496,6 +1564,7 @@ func haber_haftalari() -> Array:   # [[hafta, [[metin, biz], ...]], ...] eskiden
 				H.append([_hb("Maçın adamı: %s (not %s%s).", "Player of the match: %s (rating %s%s).") % [str(ma[0]), ("%.1f" % float(ma[1])) if Dil.en else ("%.1f" % float(ma[1])).replace(".", ","), gt], true])
 			for dh in disiplin_haberleri(w + 1): H.append([dh, true])
 			for sh in sakatlik_haberleri(w + 1): H.append([sh, true])
+			for ah in antrenman_haberleri(w + 1): H.append([ah, true])
 		# kaptanlık bandı (0.10.18): sezon başında kaptan, sonra her değişiklik
 		for kg in d.get("kapg", []):
 			var kh := int(kg[0])

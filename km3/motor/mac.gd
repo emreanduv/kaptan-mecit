@@ -259,6 +259,9 @@ func _init(ev: Dictionary, dep: Dictionary, sure_dk: float, zorluk: int, gosteri
 		moral = int(ev.moral)
 		var me: Array = MORAL_3B[Lig.moral_seviye(moral)]
 		T[0].spd += me[0]; T[0].skill = clampf(T[0].skill + me[1], .3, .98)
+	if ev.has("zin") and not demo:   # lig: antrenman zindeliği (Lig.zindelik_3b, .93–1)
+		for q: Oy in P:
+			if q.team == 0: q.st = clampf(q.st * float(ev.zin), .3, 1.0)
 	for q: Oy in P: oy_k(q)
 	kickoff(0)
 	var e: int = 1 if kul_dep else 0

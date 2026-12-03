@@ -160,7 +160,7 @@ const SOZLUK := {
 	"YÖNETİM": "BOARD", "Yönetim": "Board", "Hedef:": "Target:", "hedef:": "target:", "Hedef": "Target", "şu an": "now",
 	"Şampiyonluk": "Title", "İlk üç": "Top three", "İlk altı": "Top six", "Orta sıra": "Mid-table", "Ligde kalmak": "Survival",
 	"Hedefin altında": "Below target", "hedef tuttu": "target met", "hedef aşıldı": "target beaten", "hedef tutmadı": "target missed", "ŞAMPİYON": "CHAMPIONS", "Beklentinin üstü": "Exceeded expectations", "Hedef tuttu": "Target met",
-	"Cezalı oyuncularımız": "Our suspended players", "Sakat oyuncularımız": "Our injured players", "Takım morali": "Team morale", "Çok yüksek": "Superb", "İyi": "Good", "Normal": "Okay", "Düşük": "Poor", "Çok düşük": "Very poor", "Çok memnun": "Delighted", "Memnun": "Pleased", "Kararsız": "Undecided", "Çok huzursuz": "Very unsettled", "Huzursuz": "Unsettled",
+	"Cezalı oyuncularımız": "Our suspended players", "Sakat oyuncularımız": "Our injured players", "Takım morali": "Team morale", "Antrenman · zindelik": "Training · fitness", "Antrenman": "Training", "Çok yüksek": "Superb", "İyi": "Good", "Normal": "Okay", "Düşük": "Poor", "Çok düşük": "Very poor", "Çok memnun": "Delighted", "Memnun": "Pleased", "Kararsız": "Undecided", "Çok huzursuz": "Very unsettled", "Huzursuz": "Unsettled",
 }
 
 const YARDIM_EN := """HOW TO PLAY
