@@ -332,13 +332,13 @@ const IPUCU={
   kumanda:['Klasik kumanda','Ayarlar → Klasik kumanda: ekranın altına (yan çevirince iki yanına) eski usul kumanda gelir. ◀︎ ▶︎ koş, ▲ ya da B zıpla, A vur, A ile B birlikte (ya da ▼) süper. MENÜ maçı durdurur. Bluetooth oyun kumandası ve klavye de çalışır.']
 };
 const RH_SIRA=['kontrol','super','yildiz','harita','mola','nazar','cay','simit','lokum','altin','bereket','final','kumanda'];
-/* Kaptan Mecit içinde "Kafa Topu" modu olarak açılınca (km=1): puan/paylaş Kaptan Mecit'e gider, ana ekranda Kaptan Mecit'e dönüş düğmesi, yatay ekran */
+/* Kaptan Mecit içinde "Efsane Kafalar" modu olarak açılınca (km=1): puan/paylaş Kaptan Mecit'e gider, ana ekranda Kaptan Mecit'e dönüş düğmesi, yatay ekran */
 const KM=/[?&]km=1/.test(location.search);
 if(KM){try{const so=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.ScreenOrientation;if(so)so.lock({orientation:'landscape'}).catch(()=>{});}catch(e){}}
 const PK=MrAnduvPaket({ad:KM?'Kaptan Mecit':'Legend Heads',surum:SURUM,onek:'legendheads-',androidId:KM?'com.anduv.kaptanmecit':'com.anduv.legendheads',iosId:KM?'6824240380':'',ipuclari:IPUCU,
   eskiMi:SAVE.stars.some(x=>x>0),
   temel:['kontrol','super','yildiz','harita','mola','nazar','cay','simit','lokum','altin'].concat(SAVE.stars[2]>0?['bereket']:[],SAVE.stars[4]>0?['final']:[]),
-  paylasMetni:KM?'Kaptan Mecit: futbol, lig ve Kafa Topu! Keloğlan, Zeus\'tan Tepegöz\'e efsanelere karşı kafa topu oynuyor. 11 efsane, 55 maç.':'Legend Heads: Keloğlan, Zeus\'tan Tepegöz\'e dünyanın ve yurdunun efsanelerine karşı kafa topu oynuyor! 11 efsane, 55 maç. Reklamsız, internetsiz.',
+  paylasMetni:KM?'Kaptan Mecit: futbol, lig ve Efsane Kafalar! Keloğlan, Zeus\'tan Tepegöz\'e efsanelere karşı kafa futbolu oynuyor. 11 efsane, 55 maç.':'Legend Heads: Keloğlan, Zeus\'tan Tepegöz\'e dünyanın ve yurdunun efsanelerine karşı kafa futbolu oynuyor! 11 efsane, 55 maç. Reklamsız, internetsiz.',
   ilerleme:()=>`${SAVE.stars.filter(x=>x>0).length}/55 maç · ★ ${SAVE.stars.reduce((a,b)=>a+b,0)}/165`,
   tost:m=>tost(m)});
 let tostT=0;
@@ -371,7 +371,7 @@ const OPP=[
   {id:'herkul',name:'Herkül',from:'Nemea',theme:'nemea',stad:'Nemea Arenası',sup:{style:'straight',speed:19,color:'#ff8a2b',name:'HERKÜL GÜCÜ',stun:75},
    fill:["Herkül on iki görevini bitirdi, bu on üçüncüsü.","Nemea aslanının postu omzunda, gözü kalede.","Herkül ısınırken taş kaldırıyor, top ona hafif gelir."]},
   {id:'poseidon',name:'Poseidon',from:'Atlantis',theme:'atlantis',stad:'Atlantis Sahası',sup:{style:'wave',speed:15,color:'#3fd2ff',name:'DEV DALGA',stun:55},
-   fill:["Su altında kafa topu, kabarcıklar tribünü doldurdu.","Poseidon üç dişli tacını düzeltti.","Atlantis'te gelgit başladı, top da dalgalanıyor."]},
+   fill:["Su altında kafa futbolu, kabarcıklar tribünü doldurdu.","Poseidon üç dişli tacını düzeltti.","Atlantis'te gelgit başladı, top da dalgalanıyor."]},
   {id:'anubis',name:'Anubis',from:'Ölüler Vadisi',theme:'vadi',stad:'Ölüler Vadisi',sup:{style:'lob',speed:0,color:'#b46bff',name:'LANET TOPU',stun:60},
    fill:["Anubis kalbi tartıyor, Keloğlan'ınki tüy gibi hafif.","Piramitlerin gölgesinde gece maçı.","Vadide rüzgâr fısıldıyor, Anubis kulak kabarttı."]},
   {id:'ra',name:'Ra',from:'Güneş Tapınağı',theme:'gunes',stad:'Güneş Tapınağı',sup:{style:'straight',speed:22,color:'#ff5a2b',name:'GÜNEŞ TOPU',stun:55},
