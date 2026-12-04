@@ -307,7 +307,7 @@ func _lazer_guncelle() -> void:
 
 # ---------- 3B menü ----------
 const SATIRLAR := ["Lig", "Senin takımın", "Rakip", "Diziliş", "Süre", "Zorluk", "Koltuk", "Nasıl oynanır", "MAÇA BAŞLA", "LİG VE KUPALAR", "Dil / Language", "Maç saati"]
-const SURUM := "0.14.0"
+const SURUM := "0.15.0"
 var _bas: Label3D
 var _ipucu: Label3D
 var _mesaj: Label3D
@@ -459,6 +459,7 @@ func _lig_ciz() -> void:
 	_bas.text = "LİG  ·  " + lg.ad + ("  ·  " + L.sezon_adi() + ("  ·  Sezon bitti" if L.bitti() else "  ·  Hafta %d/%d" % [int(L.d.hafta) + 1, L.hafta_sayisi()]) if L.var_mi() else "  ·  Yeni sezon")
 	_ipucu.text = "Çubuk yukarı/aşağı: satır  ·  sola/sağa: değiştir  ·  A ya da tetik: seç  ·  B: ana menü"
 	_mesaj.text = L.mesaj; _mesaj.font_size = 40
+	if L.mesaj.begins_with("Soru: ") or L.mesaj.begins_with("Question: "): _mesaj.text = Lig.basin_kisa(L.basin()); _mesaj.font_size = 34   # 0.15.0: basın; uzun soru panele sığmaz
 	if L.var_mi() and L.bitti() and L.kip != "kupa" and L.mesaj.begins_with("Sezon bitti"): _mesaj.text = ""   # şampiyon, gol kralı ve yönetim sağdaki yazıda; alt satıra sığmıyordu
 	if L.mesaj == "" and L.tam_kilit():   # Tam Sürüm kilidi (hafta sonunda): kısa satır, panele sığsın
 		_mesaj.text = ("Kupalar Tam Sürüm'de" if L.kip == "kupa" else "Ligin devamı ve kupalar Tam Sürüm'de") + "  ·  " + "tek seferlik" + " " + TamSurum.fiyat; _mesaj.font_size = 34

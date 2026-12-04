@@ -260,6 +260,7 @@ func hafta_bitir() -> void:
 	_disiplin_isle(rng)
 	_sakatlik_isle(rng)
 	_antrenman_isle()
+	_basin_isle()
 	_gk_yaz()
 	d.hafta = int(d.hafta) + 1
 	_camia_ses()
@@ -357,7 +358,7 @@ func kilit_metni() -> String:
 	return ilk + " " + "Tek seferlik" + " " + TamSurum.fiyat + ("." if kip == "kupa" else "; " + "kariyerin kayıtlı, kaldığın yerden sürer.")
 
 func _satirlar_lig() -> Array:
-	var r: Array = ["YENİ SEZON", "Kulüp raporu", "Haberler", "Kadro", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"] if bitti() else ["MAÇA ÇIK", "Maçı simüle et", "Antrenman", "Rakip raporu", "Kulüp raporu", "Haberler", "Kadro", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"]
+	var r: Array = ["YENİ SEZON", "Kulüp raporu", "Haberler", "Kadro", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"] if bitti() else ["MAÇA ÇIK", "Maçı simüle et", "Antrenman", "Basın", "Rakip raporu", "Kulüp raporu", "Haberler", "Kadro", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"]
 	if son_rapor != "": r.insert(r.find("Ana menü"), "Maç raporu")
 	r.insert(r.find("Ana menü"), "Kupalar")
 	if gorunum == "kadro" and not kaptan().is_empty(): r.insert(r.find("Kadro") + 1, "Kaptan")   # 0.10.18: bandı kime verelim
@@ -387,6 +388,7 @@ func satir_metni(i: int, sec := false) -> String:
 		"Haberler": return ok + ("Puan durumu" if gorunum == "haber" else "Haberler")
 		"Kaptan": return ("‹  " if sec else "") + _hb("Kaptan:  ", "Captain:  ") + str(kaptan()[0]) + ("  ›" if sec else "")
 		"Antrenman": return ("‹  " if sec else "") + _hb("Antrenman:  ", "Training:  ") + antrenman_adi(antrenman()) + ("  ›" if sec else "")
+		"Basın": return ("‹  " if sec else "") + _hb("Basın:  ", "Press:  ") + basin_adi(basin()) + ("  ›" if sec else "")
 		"TAM SÜRÜM": return ok + "TAM SÜRÜM  ·  " + TamSurum.fiyat
 	return ok + s
 
@@ -402,6 +404,7 @@ func kay(i: int, yon: int) -> void:
 	elif s == "Takımın": kur_takim = posmod(kur_takim + yon, veri.ligler[kur_lig].takimlar.size())
 	elif s == "Kaptan": kaptan_degistir(yon)
 	elif s == "Antrenman": antrenman_degistir(yon)
+	elif s == "Basın": basin_degistir(yon)
 
 # döndürür: "mac" (maça çık), "menu" (ana menüye dön) ya da ""
 func bas(i: int) -> String:
@@ -411,7 +414,7 @@ func bas(i: int) -> String:
 	match s:
 		"TAM SÜRÜM": return "tam_al"
 		"Satın alımı geri yükle": return "tam_geri"
-		"Lig", "Takımın", "Kaptan", "Antrenman": kay(i, 1)
+		"Lig", "Takımın", "Kaptan", "Antrenman", "Basın": kay(i, 1)
 		"SEZONA BAŞLA": yeni_sezon(kur_lig, kur_takim)
 		"MAÇA ÇIK": return "mac"
 		"Maçı simüle et": haftayi_simule()
@@ -743,6 +746,76 @@ func antrenman_haberleri(w: int) -> Array:
 		if int(g[0]) == w: r.append(_hb("Antrenman programı değişti. ", "Training programme changed. ") + antrenman_aciklama_n(int(g[1])))
 	return r
 
+# ---------- basın toplantısı (0.15.0): Champion Battle Manager'daki maç öncesi basın toplantısının karşılığı ----------
+# Varsayılan: basını yardımcın karşılar (diplomatik, etkisi yok; Champion'daki "Basın: yardımcım" gibi). Kullanıcı bir maç için
+# kendisi konuşabilir: İddialı / Temkinli / Takıma sahip çık. Söylenen, maçın sonucuyla birlikte moral, yönetim güveni ve
+# taraftar nabzına yansır (sözünün arkasında durursan kazanırsın, durmazsan geri teper). Her maçtan sonra söz yardımcına döner.
+# d.bas = sıradaki maç için seçim, d.basg = [[hafta (0'dan), seçim], ...] oynanan maçlarda söylenenler.
+# Kayıt user://km3-lig.json: Verilerimi sil / Ligi bırak siler; yeni sezonda boş başlar. Eski kayıtta yardımcı.
+# [TR ad, EN ad, moral [G, B, M], güven [G, B, M], taraftar [G, B, M]]
+const BASIN := [["Yardımcım", "My assistant", [0, 0, 0], [0, 0, 0], [0, 0, 0]],
+	["İddialı", "Confident", [4, -2, -5], [3, -1, -4], [3, 0, -3]],
+	["Temkinli", "Cautious", [0, 0, 0], [0, 1, 2], [-1, -2, -3]],
+	["Takıma sahip çık", "Back the players", [2, 2, 4], [0, 0, -2], [0, 0, 0]]]
+func basin() -> int: return clampi(int(d.get("bas", 0)), 0, BASIN.size() - 1) if var_mi() else 0
+static func basin_adi(b: int) -> String: return str(BASIN[clampi(b, 0, BASIN.size() - 1)][1 if Dil.en else 0])
+func basin_degistir(yon: int) -> void:
+	if not var_mi() or bitti(): return
+	d.bas = posmod(basin() + yon, BASIN.size())
+	mesaj = basin_soru() + " " + basin_cevap(basin())
+	kaydet()
+func _basin_g(w: int) -> int:   # o hafta (0'dan) maçtan önce söylenen; yoksa 0
+	for g in d.get("basg", []):
+		if int(g[0]) == w: return clampi(int(g[1]), 0, BASIN.size() - 1)
+	return 0
+func basin_etki(w: int, a: int, y: int) -> Array:   # [moral, güven, taraftar] o haftanın maçı için
+	var b := _basin_g(w)
+	if b == 0: return [0, 0, 0]
+	var k := 0 if a > y else (1 if a == y else 2)
+	return [int(BASIN[b][2][k]), int(BASIN[b][3][k]), int(BASIN[b][4][k])]
+func _basin_isle() -> void:   # haftanın sonunda (hafta_bitir): bu haftaki maçımız için söyleneni yaz, sözü yardımcıya ver
+	var b := basin()
+	d.bas = 0
+	if b == 0: return
+	var w := int(d.hafta)
+	for mc in d.fikstur[w]:
+		if int(mc[0]) == biz() or int(mc[1]) == biz():
+			if not d.has("basg"): d.basg = []
+			(d.basg as Array).append([w, b]); return
+func basin_soru() -> String:   # sıradaki maçın bağlamına göre gazetecinin sorusu
+	var mc := sonraki_mac()
+	if mc.is_empty(): return ""
+	var rk: int = int(mc[1]) if int(mc[0]) == biz() else int(mc[0])
+	if derbi_mi(int(mc[0]), int(mc[1])): return _hb("Soru: \"Derbi haftası; camia galibiyet bekliyor. Ne söyleyeceksiniz?\"", "Question: \"It's derby week and the club expects a win. What do you say?\"")
+	var S := _son_sonuclar(2)
+	if S.size() == 2 and S.all(func(x): return int(x[0]) < int(x[1])): return _hb("Soru: \"Üst üste iki yenilgi aldınız. Takım bundan nasıl çıkacak?\"", "Question: \"Two defeats in a row. How does the team bounce back?\"")
+	var T := tablo()
+	for k in mini(3, T.size()):
+		if int(T[k].i) == rk and int(d.hafta) >= 3: return _hb("Soru: \"Rakip ligin ilk üçünde. Bu maçtan beklentiniz ne?\"", "Question: \"Your opponent is in the top three. What do you expect?\"")
+	if sira_biz() == 1 and int(d.hafta) >= 3: return _hb("Soru: \"Ligin lideri olarak bu maça nasıl hazırlandınız?\"", "Question: \"As league leaders, how have you prepared?\"")
+	return _hb("Soru: \"%d. hafta maçından beklentiniz ne?\"", "Question: \"What do you expect from the week %d match?\"") % (int(d.hafta) + 1)
+static func basin_cevap(b: int) -> String:
+	return [_hb("Basına yardımcın çıkacak: diplomatik cevaplar, ne söz ne risk.", "Your assistant will face the press: diplomatic answers, no promises, no risk."),
+		_hb("Sen: \"Bu maçı kazanmaya geldik; üç puan bizim.\" Kazanırsan moral ve güven artar, kaybedersen geri teper.", "You: \"We're here to win; the three points are ours.\" Win and morale and confidence rise; lose and it backfires."),
+		_hb("Sen: \"Zor bir maç; rakibe saygımız büyük.\" Kötü sonucun yükü hafifler, taraftar daha iddialı bir hoca ister.", "You: \"A tough game; we have great respect for them.\" A bad result hurts less, but the fans want more ambition."),
+		_hb("Sen: \"Oyuncularıma sonuna kadar güveniyorum.\" Moral korunur; yenilgide yönetim bunu bahane sayabilir.", "You: \"I trust my players completely.\" Morale is protected; after a defeat the board may see it as an excuse.")][clampi(b, 0, BASIN.size() - 1)]
+static func basin_kisa(b: int) -> String:   # VR alt satırı: yalnız söz
+	return [_hb("Basına yardımcın çıkacak.", "Your assistant will face the press."), _hb("Sen: \"Bu maçı kazanmaya geldik; üç puan bizim.\"", "You: \"We're here to win; the three points are ours.\""),
+		_hb("Sen: \"Zor bir maç; rakibe saygımız büyük.\"", "You: \"A tough game; we have great respect for them.\""), _hb("Sen: \"Oyuncularıma sonuna kadar güveniyorum.\"", "You: \"I trust my players completely.\"")][clampi(b, 0, BASIN.size() - 1)]
+func basin_haberi(w: int, a: int, y: int) -> String:   # haberler: o haftanın maçından önce söylenen ve karşılığı
+	var b := _basin_g(w)
+	if b == 0: return ""
+	var k := 0 if a > y else (1 if a == y else 2)
+	var soz: Array = [["", "", ""],
+		[_hb("Basın toplantısında \"üç puan bizim\" demiştin: sözünü tuttun.", "You promised three points at the press conference and kept your word."),
+			_hb("Basın toplantısında \"üç puan bizim\" demiştin: iddia havada kaldı.", "You promised three points at the press conference; the bold claim fell flat."),
+			_hb("Basın toplantısında \"üç puan bizim\" demiştin: sözlerin geri tepti.", "You promised three points at the press conference; your words backfired.")],
+		[_hb("Basın toplantısındaki temkinli sözlerin baskıyı azalttı; taraftar daha iddialı bir hoca istiyor.", "Your cautious words eased the pressure; the fans want a bolder manager.")],
+		[_hb("Oyuncular hocalarının güvenine karşılık verdi.", "The players repaid their manager's faith."),
+			_hb("Oyuncular, basın toplantısında arkalarında duran hocalarını takdir etti.", "The players appreciated their manager backing them in the press."),
+			_hb("Oyuncular, basın toplantısında arkalarında duran hocalarını takdir etti.", "The players appreciated their manager backing them in the press.")]][b]
+	return str(soz[mini(k, soz.size() - 1)])
+
 # ---------- kaptan (0.10.18): menajer oyunlarındaki kaptan ve yardımcı kaptan ----------
 # d.kap = [kaptan, yardımcı], ikisi de ilk 11'den. İlk açılışta asistan seçer (yetenek + bu sezonki maç sayısı);
 # kullanıcı Kadro görünümündeki "Kaptan" satırıyla ilk 11'de gezinerek bandı verir (yeni kaptan yardımcıysa eski kaptan yardımcı olur).
@@ -1017,13 +1090,13 @@ func derbi_mi(a: int, b: int) -> bool:
 	if x == null or y == null: return false
 	if str(lig_veri().get("id", "")) == "tr": return int(x[2]) == 1 and int(y[2]) == 1
 	return (str(x[3]) != "" and str(x[3]) == str(y[3])) or (int(x[2]) == 1 and int(y[2]) == 1)
-func _son_sonuclar(n: int) -> Array:   # [[atılan, yenilen, derbi], ...] eskiden yeniye
+func _son_sonuclar(n: int) -> Array:   # [[atılan, yenilen, derbi, hafta], ...] eskiden yeniye
 	var r: Array = []
 	for w in mini(int(d.hafta), hafta_sayisi()):
 		for mc in d.fikstur[w]:
 			var ev := int(mc[0]) == biz()
 			if (not ev and int(mc[1]) != biz()) or int(mc[2]) < 0: continue
-			r.append([int(mc[2]) if ev else int(mc[3]), int(mc[3]) if ev else int(mc[2]), derbi_mi(int(mc[0]), int(mc[1]))])
+			r.append([int(mc[2]) if ev else int(mc[3]), int(mc[3]) if ev else int(mc[2]), derbi_mi(int(mc[0]), int(mc[1])), w])
 	return r.slice(maxi(0, r.size() - n))
 func taraftar() -> int:   # taraftar nabzı (5–99)
 	if not var_mi(): return 0
@@ -1031,6 +1104,7 @@ func taraftar() -> int:   # taraftar nabzı (5–99)
 	for x in _son_sonuclar(6):
 		var f: int = clampi(int(x[0]) - int(x[1]), -3, 3)
 		t += f * 4.0 * (2.0 if x[2] else 1.0)
+		t += basin_etki(int(x[3]), int(x[0]), int(x[1]))[2]   # 0.15.0: basın toplantısı
 	if int(d.hafta) * 2 >= hafta_sayisi(): t += (hedef_sira() - sira_biz()) * 1.5
 	return clampi(roundi(t), 5, 99)
 func _camia_ses() -> void:   # kullanıcının maçından sonra başkanın sözü
@@ -1067,14 +1141,14 @@ func moral(kadar := -1) -> int:   # 5–99; kadar: o haftaya kadar oynanan maçl
 			var ev := int(mc[0]) == biz()
 			if (not ev and int(mc[1]) != biz()) or int(mc[2]) < 0: continue
 			var a := int(mc[2]) if ev else int(mc[3]); var y := int(mc[3]) if ev else int(mc[2])
-			S.append([a, y, derbi_mi(int(mc[0]), int(mc[1])), beklenen_puan(int(mc[0]), int(mc[1]), ev)])
+			S.append([a, y, derbi_mi(int(mc[0]), int(mc[1])), beklenen_puan(int(mc[0]), int(mc[1]), ev), basin_etki(w, a, y)[0]])
 	S = S.slice(maxi(0, S.size() - 5))
 	var m := 60.0
 	for k in S.size():
 		var x: Array = S[k]
 		var agr := (.6 + .1 * (5 - S.size() + k)) * (1.5 if x[2] else 1.0)
 		var p := 3 if int(x[0]) > int(x[1]) else (1 if int(x[0]) == int(x[1]) else 0)
-		m += agr * ((7.0 if p == 3 else (0.0 if p == 1 else -7.0)) + 3.0 * (p - float(x[3])) + clampi(int(x[0]) - int(x[1]), -3, 3))
+		m += agr * ((7.0 if p == 3 else (0.0 if p == 1 else -7.0)) + 3.0 * (p - float(x[3])) + clampi(int(x[0]) - int(x[1]), -3, 3)) + float(x[4])   # 0.15.0: basın toplantısı
 	return clampi(roundi(m), 5, 99)
 static func moral_seviye(m: int) -> int:
 	if m >= 80: return 0
@@ -1134,7 +1208,7 @@ static func _fakt(k: int) -> float:
 # sezonun ikinci yarısında hedefin gerisindeysen sıra farkı başına −2, önündeysen +1
 func guven() -> int:
 	if not var_mi(): return 0
-	var fark := 0.0
+	var fark := 0.0; var bas_g := 0.0
 	for w in mini(int(d.hafta), hafta_sayisi()):
 		for mc in d.fikstur[w]:
 			var ev := int(mc[0]) == biz()
@@ -1143,7 +1217,8 @@ func guven() -> int:
 			var a := int(mc[2]) if ev else int(mc[3]); var y := int(mc[3]) if ev else int(mc[2])
 			var p := 3 if a > y else (1 if a == y else 0)
 			fark += p - beklenen_puan(int(mc[0]), int(mc[1]), ev)
-	var g := 60.0 + 3.0 * fark
+			bas_g += basin_etki(w, a, y)[1]
+	var g := 60.0 + 3.0 * fark + bas_g   # 0.15.0: basın toplantısında söylenenler
 	if int(d.hafta) * 2 >= hafta_sayisi():
 		var sf := hedef_sira() - sira_biz()
 		g += sf * (1.0 if sf > 0 else 2.0)
@@ -1369,6 +1444,7 @@ func rakip_raporu() -> Array:
 	var mo := moral()
 	r.append(["s", "Takım morali", "%s  ·  %s" % [moral_adi(mo), yuzde(mo)], true])
 	r.append(["s", "Antrenman · zindelik", "%s  ·  %s %s" % [antrenman_adi(antrenman()), zindelik_adi(zindelik()), yuzde(zindelik())], true])
+	r.append(["s", "Basın toplantısı", basin_adi(basin()), true])
 	var cz := cezalilar()
 	r.append(["s", "Cezalı oyuncularımız", ", ".join(cz) if not cz.is_empty() else "—", true])
 	var sk := sakatlar()
@@ -1395,6 +1471,8 @@ func kulup_raporu() -> Array:
 	r.append(["s", "Hedef · şu an", "%s  ·  %d." % [hedef_adi(), sira], false])
 	r.append(["b", "TARAFTAR VE MEDYA", "", false])
 	r.append(["s", "Taraftar nabzı", yuzde(t), false])
+	r.append(["s", "Basın toplantısı", basin_adi(basin()), false])
+	r.append(["n", basin_soru() + " " + basin_cevap(basin()), "", false])
 	var S := _son_sonuclar(5); var f := ""
 	for x in S: f += "G" if int(x[0]) > int(x[1]) else ("B" if int(x[0]) == int(x[1]) else "M")
 	r.append(["s", "Son 5 maç", form_metni(f) if f != "" else "—", false])
@@ -1565,6 +1643,7 @@ func haber_haftalari() -> Array:   # [[hafta, [[metin, biz], ...]], ...] eskiden
 			for dh in disiplin_haberleri(w + 1): H.append([dh, true])
 			for sh in sakatlik_haberleri(w + 1): H.append([sh, true])
 			for ah in antrenman_haberleri(w + 1): H.append([ah, true])
+			var bh := basin_haberi(w, a, y); if bh != "": H.append([bh, true])
 		# kaptanlık bandı (0.10.18): sezon başında kaptan, sonra her değişiklik
 		for kg in d.get("kapg", []):
 			var kh := int(kg[0])
