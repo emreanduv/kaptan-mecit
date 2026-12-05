@@ -1,6 +1,6 @@
 name: Kaptan Mecit 3 (Meta Quest APK)
 # km3/ Godot 4.3 projesini OpenXR + Meta yükleyicisiyle Quest için derler (gradle derlemesi).
-# İmzasız APK + apksigner.jar yayınlanır; imza anahtarı depoya girmez, yerelde atılır.
+# APK GitHub Secrets'taki Quest anahtarıyla imzalanır (araclar/imzala.sh); anahtar depoya girmez. İmzasız kopya da yedek olarak yayınlanır.
 on:
   workflow_dispatch:
     inputs:
@@ -98,11 +98,15 @@ jobs:
           mkdir -p /tmp/g && cp /tmp/gunluk.txt /tmp/g/ 2>/dev/null || echo yok > /tmp/g/gunluk.txt; cd /tmp/g
           git init -q -b km3-gunluk && git config user.name gha && git config user.email gha@x && git add . && git commit -qm gunluk
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" km3-gunluk
+      - name: İmzala (Secrets'taki Quest anahtarıyla; anahtar yoksa imzasız kalır)
+        env: { K: "${{ secrets.QUEST_KM3_KEYSTORE_B64 }}", P: "${{ secrets.QUEST_KM3_KEYSTORE_PASS }}" }
+        run: bash araclar/imzala.sh apk build/km3-quest.apk /tmp/imzali.apk
       - name: Yayınla
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           T=km3-${{ inputs.version_name }}-${{ inputs.version_code }}-${{ github.run_number }}
           F="/tmp/kaptan-mecit-3-${{ inputs.version_name }}-${{ inputs.version_code }}-unsigned.apk"
           cp build/km3-quest.apk "$F"
+          S="${F%-unsigned.apk}-imzali.apk"; [ -f /tmp/imzali.apk ] && cp /tmp/imzali.apk "$S" || S=""
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          gh release create "$T" -R "${{ github.repository }}" --title "Kaptan Mecit 3 Quest ${{ inputs.version_name }} (${{ inputs.version_code }}) imzasız" --notes "Meta Quest imzasız APK + apksigner.jar (yerelde imza için)" "$F" "$BT/lib/apksigner.jar"
+          gh release create "$T" -R "${{ github.repository }}" --title "Kaptan Mecit 3 Quest ${{ inputs.version_name }} (${{ inputs.version_code }})" --notes "Meta Quest APK: -imzali.apk Meta'ya yüklenir (GitHub Secrets'taki anahtarla imzalandı); -unsigned.apk yedek" "$F" "$BT/lib/apksigner.jar" $S

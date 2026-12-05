@@ -35,3 +35,14 @@ jobs:
           echo "$K" | base64 -d > k.jks
           keytool -list -v -keystore k.jks -storepass "$P" | grep -E "^(Alias name|Takma ad)|SHA256:" | head -2
           rm -f k.jks
+      - uses: actions/checkout@v4
+      - name: İmzalayıcı denemesi (son KM3 Quest APK'sı ve örnek AAB)
+        env: { K: "${{ secrets.QUEST_KM3_KEYSTORE_B64 }}", P: "${{ secrets.QUEST_KM3_KEYSTORE_PASS }}", GH_TOKEN: "${{ github.token }}" }
+        run: |
+          set -e
+          T=$(gh api "repos/${{ github.repository }}/releases?per_page=40" --jq '[.[]|select(.tag_name|startswith("km3-"))][0].tag_name')
+          gh release download "$T" -R ${{ github.repository }} -p "*-unsigned.apk" -D /tmp/r
+          bash araclar/imzala.sh apk /tmp/r/*-unsigned.apk /tmp/dene.apk
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); "$BT/apksigner" verify --print-certs /tmp/dene.apk | grep -i "SHA-256" | sed -E 's/(digest: ..).*/\1…/'
+          mkdir -p /tmp/a && echo deneme > /tmp/a/x.txt && (cd /tmp/a && zip -q ../ornek.aab x.txt)
+          bash araclar/imzala.sh aab /tmp/ornek.aab /tmp/ornek-imzali.aab

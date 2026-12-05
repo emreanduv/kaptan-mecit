@@ -1,6 +1,6 @@
 name: Kaptan Mecit VR (Meta Quest APK)
 # emreanduv.github.io/kaptan-mecit-vr PWA'sını Meta'nın bubblewrap'iyle Quest uygulamasına (TWA, immersive) paketler.
-# İmzasız APK yayınlanır; imza (kaptanmecit-vr-quest.jks) depoya girmez, yerelde atılır.
+# APK GitHub Secrets'taki Quest anahtarıyla imzalanır (araclar/imzala.sh); anahtar depoya girmez.
 on:
   workflow_dispatch:
     inputs:
@@ -79,9 +79,13 @@ jobs:
           mkdir -p /tmp/g && cp /tmp/gunluk.txt /tmp/g/ 2>/dev/null || echo yok > /tmp/g/gunluk.txt; cd /tmp/g
           git init -q -b kmvr-gunluk && git config user.name gha && git config user.email gha@x && git add . && git commit -qm gunluk
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" kmvr-gunluk
+      - name: İmzala (Secrets'taki Quest anahtarıyla; anahtar yoksa imzasız kalır)
+        env: { K: "${{ secrets.QUEST_KMVR_KEYSTORE_B64 }}", P: "${{ secrets.QUEST_KMVR_KEYSTORE_PASS }}" }
+        run: bash araclar/imzala.sh apk proje/app-release-unsigned-aligned.apk /tmp/imzali.apk
       - name: Yayınla
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           T=kmvr-${{ inputs.version_name }}-${{ inputs.version_code }}-${{ github.run_number }}
           cp proje/app-release-unsigned-aligned.apk "/tmp/kaptan-mecit-vr-${{ inputs.version_name }}-${{ inputs.version_code }}-unsigned.apk"
-          gh release create "$T" -R "${{ github.repository }}" --title "Kaptan Mecit VR ${{ inputs.version_name }} (${{ inputs.version_code }}) imzasız" --notes "Meta Quest imzasız APK + apksigner.jar (yerelde imza için)" "/tmp/kaptan-mecit-vr-${{ inputs.version_name }}-${{ inputs.version_code }}-unsigned.apk" "$ANDROID_HOME/build-tools/34.0.0/lib/apksigner.jar"
+          S="/tmp/kaptan-mecit-vr-${{ inputs.version_name }}-${{ inputs.version_code }}-imzali.apk"; [ -f /tmp/imzali.apk ] && cp /tmp/imzali.apk "$S" || S=""
+          gh release create "$T" -R "${{ github.repository }}" --title "Kaptan Mecit VR ${{ inputs.version_name }} (${{ inputs.version_code }})" --notes "Meta Quest APK: -imzali.apk Meta'ya yüklenir (GitHub Secrets'taki anahtarla imzalandı); -unsigned.apk yedek" "/tmp/kaptan-mecit-vr-${{ inputs.version_name }}-${{ inputs.version_code }}-unsigned.apk" "$ANDROID_HOME/build-tools/34.0.0/lib/apksigner.jar" $S
