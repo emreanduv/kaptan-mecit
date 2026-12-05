@@ -164,6 +164,9 @@ func _ready() -> void:
 		lig.d.bas = int(_arg.ligbas); lig.mesaj = lig.basin_soru() + " " + Lig.basin_cevap(lig.basin()); lig.kaydet()
 	if _arg.has("ligprim") and lig.var_mi():   # deneme: sıradaki maç için galibiyet primi, ör. --ligprim=2 (0.16.0)
 		lig.d.prim = int(_arg.ligprim); lig.prim_degistir(0)
+	# ilk açılış: dil sorusu (CBM izleme modunda, VR'de — orada menüde Dil / Language satırı var — ve denemelerde sorulmaz)
+	if not vr and not _arg.has("dil") and not _arg.has("dilsorma") and not _dis_mi() and not Dil.secildi():
+		_dil_sor.call_deferred()
 	if _arg.has("molaac"): menu_goster.call_deferred(true)
 	if _arg.has("saat"): sec_saat.select(int(_arg.saat)); saat_uygula(int(_arg.saat))
 	if _arg.has("duzen") or (OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('duzen') || ''", true)) == "1"): duzen_ac.call_deferred()
@@ -1056,6 +1059,56 @@ func _yerlesim() -> void:
 	if lig_ekran: lig_ekran.dikey = dikey; lig_ekran.ust = ust; if lig_ekran.visible: lig_ekran.yenile()
 func _dil_yaz() -> void:
 	if dil_dugme: dil_dugme.text = "Dil / Language: " + Dil.ad()
+
+# İlk açılışta dil sorusu (Mr. Anduv! standardı 9: ilk ekranda sorulur, atlanmaz; Türkçe öne seçili).
+var _dil_perde: Control = null
+func _dil_sor() -> void:
+	_dil_perde = ColorRect.new()
+	(_dil_perde as ColorRect).color = Color(0.02, 0.04, 0.05, .78)
+	_dil_perde.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dil_perde.mouse_filter = Control.MOUSE_FILTER_STOP
+	var orta := CenterContainer.new(); orta.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dil_perde.add_child(orta)
+	var p := PanelContainer.new()
+	var ks := _kutu(Color("#24302f"), 14); ks.set_content_margin_all(26)
+	ks.border_color = Color("#f3d35a"); ks.set_border_width_all(2)
+	p.add_theme_stylebox_override("panel", ks)
+	orta.add_child(p)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 14); v.alignment = BoxContainer.ALIGNMENT_CENTER
+	p.add_child(v)
+	var bas := Label.new(); bas.text = "Kaptan Mecit"; bas.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bas.add_theme_font_size_override("font_size", 34); bas.add_theme_color_override("font_color", Color("#f3d35a"))
+	bas.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	var soru := Label.new(); soru.text = "Dil seçin  ·  Choose your language"; soru.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	soru.add_theme_font_size_override("font_size", 20); soru.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	v.add_child(bas); v.add_child(soru)
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 16); h.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(h)
+	var ilk: Button = null
+	for d in [["Türkçe", false, Color("#e07a2e"), Color("#ef8d42")], ["English", true, Color("#2c5d86"), Color("#3a72a0")]]:
+		var b := Button.new(); b.text = d[0]; b.custom_minimum_size = Vector2(220, 64)
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		b.add_theme_font_size_override("font_size", 24); b.add_theme_color_override("font_color", Color.WHITE)
+		b.add_theme_stylebox_override("normal", _kutu(d[2], 12)); b.add_theme_stylebox_override("hover", _kutu(d[3], 12))
+		var odak := _kutu(d[3], 12); odak.border_color = Color("#f3d35a"); odak.set_border_width_all(3)
+		b.add_theme_stylebox_override("focus", odak)
+		b.pressed.connect(_dil_secildi.bind(d[1]))
+		h.add_child(b)
+		if ilk == null: ilk = b
+	var imza := Label.new(); imza.text = "Bir Mr. Anduv! yapımıdır."; imza.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	imza.add_theme_font_size_override("font_size", 15); imza.add_theme_color_override("font_color", Color(1, 1, 1, .7))
+	imza.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	v.add_child(imza)
+	ui.add_child(_dil_perde)
+	if ilk: ilk.grab_focus.call_deferred()    # Türkçe öne seçili: Enter / Boşluk / A ile onaylanır
+
+func _dil_secildi(ingilizce: bool) -> void:
+	Dil.ayarla(ingilizce)    # kaydedilir; bir dahaki açılışta sorulmaz, Ayarlar'daki Dil / Language düğmesiyle değişir
+	_dil_yaz()
+	for s in [sec_lig, sec_ev, sec_dep, sec_dz, sec_sure, sec_zor, sec_kam, sec_zih]:
+		if s: s.select(s.selected)
+	if M: _tabela()
+	if _dil_perde: _dil_perde.queue_free(); _dil_perde = null
 
 func dil_degistir() -> void:
 	Dil.ayarla(not Dil.en)

@@ -233,3 +233,9 @@
 - Düzeltme: kmKariyerGecerli: fikstürdeki bütün takımlar denetlenir, biri bile yoksa kariyer sıfırlanır. render() artık korumalı: hata olursa kariyeri sıfırlayıp ana menüyü yine çizer (bilgi notu çıkar).
 - Dağıtım: iOS 1.4.1 (14) TestFlight 'Mr. Anduv! Testçiler' grubuna eklendi (beta incelemesi bekliyor); Android 1.4.1 (14) imzalandı (imza-anahtari/kaptan-mecit-1.4.1-14-imzali.aab; Mac VM'de Temurin 17 jarsigner) ve dahili teste yayınlandı.
 - Deneme: araclar/dene/ (WebKit), .github/workflows/ios-sim-dene.yml (iOS simülatörü; macos-15-intel kuyruğu daha hızlı).
+
+## Kaptan Mecit 3 (6 Ara 2026): ilk açılışta dil sorusu + tarayıcı çevirisi kapalı
+- Standart 9 eksikti: KM3 dili telefonun dilinden kendisi seçiyordu, hiç sormuyordu. Artık ilk açılışta "Dil seçin · Choose your language" perdesi çıkar (Türkçe öne seçili; Enter/Boşluk/A onaylar); seçim km3-ayar.cfg'ye yazılır, bir daha sorulmaz, Ayarlar'daki Dil / Language düğmesiyle değişir. CBM izleme modunda (cbm=1), ?dil= ile açılışta, VR'de (menüde Dil satırı var) ve --dil/--dilsorma denemelerinde sorulmaz. Deneme: km3/dene/dil_dene.gd.
+- Web: sayfaya translate="no" + notranslate (export_presets head_include). Dell'deki Chrome "Mr. Anduv! FM"i "Bay Anduv! FM" diye çeviriyordu.
+- Dell (RX 580) Chrome'da maç sorunsuz; Claude masaüstü uygulamasının kendi tarayıcı panesinde 3B tamponlar kurulamıyor (GL 36061) — oyunun değil panenin sorunu, oyun koduna dokunulmadı.
+- Web derlemesi emreanduv.github.io/kaptan-mecit-3'e (yalnız index.pck + index.html) gönderildi; 844×390 ve 390×844'te sayfa hatası yok.

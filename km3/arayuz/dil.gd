@@ -270,6 +270,14 @@ static func kur() -> void:
 	if d == "": d = "en" if OS.get_locale_language() != "tr" else "tr"
 	ayarla(d == "en", false)
 
+# Oyuncu dili kendisi seçti mi (Ayarlar'da kayıtlı ya da adreste ?dil= var)? Seçmediyse ilk ekranda sorulur.
+static func secildi() -> bool:
+	if OS.has_feature("web"):
+		var q = JavaScriptBridge.eval("new URLSearchParams(location.search).get('dil') || ''", true)
+		if q is String and q != "": return true
+	var c := ConfigFile.new()
+	return c.load(AYAR) == OK and str(c.get_value("ayar", "dil", "")) != ""
+
 static func ayarla(ingilizce: bool, kaydet := true) -> void:
 	_ekle()
 	en = ingilizce; _onbellek.clear()
