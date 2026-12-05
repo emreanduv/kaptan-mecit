@@ -35,6 +35,20 @@ jobs:
           echo "$K" | base64 -d > k.jks
           keytool -list -v -keystore k.jks -storepass "$P" | grep -E "^(Alias name|Takma ad)|SHA256:" | head -2
           rm -f k.jks
+      - name: CBM_PLAY
+        env: { K: "${{ secrets.CBM_PLAY_KEYSTORE_B64 }}", P: "${{ secrets.CBM_PLAY_KEYSTORE_PASS }}" }
+        run: |
+          if [ -z "$K" ] || [ -z "$P" ]; then echo "::error::CBM_PLAY anahtarı Secrets'ta yok"; exit 1; fi
+          echo "$K" | base64 -d > k.jks
+          keytool -list -v -keystore k.jks -storepass "$P" | grep -E "^(Alias name|Takma ad)|SHA256:" | head -2
+          rm -f k.jks
+      - name: QUEST_CBM
+        env: { K: "${{ secrets.QUEST_CBM_KEYSTORE_B64 }}", P: "${{ secrets.QUEST_CBM_KEYSTORE_PASS }}" }
+        run: |
+          if [ -z "$K" ] || [ -z "$P" ]; then echo "::error::QUEST_CBM anahtarı Secrets'ta yok"; exit 1; fi
+          echo "$K" | base64 -d > k.jks
+          keytool -list -v -keystore k.jks -storepass "$P" | grep -E "^(Alias name|Takma ad)|SHA256:" | head -2
+          rm -f k.jks
       - uses: actions/checkout@v4
       - name: İmzalayıcı denemesi (son KM3 Quest APK'sı ve örnek AAB)
         env: { K: "${{ secrets.QUEST_KM3_KEYSTORE_B64 }}", P: "${{ secrets.QUEST_KM3_KEYSTORE_PASS }}", GH_TOKEN: "${{ github.token }}" }
