@@ -450,6 +450,7 @@ static func _tarih_vr_satir(x: Array) -> String:
 	if s.length() > TARIH_VR_UZUNLUK: s = s.left(TARIH_VR_UZUNLUK - 1).strip_edges() + "…"
 	return s
 
+const VR_KULUP_ATLA := ["Derbiler (kazanılan · oynanan)", "Maaş bütçesi (sezon)", "Ödenen primler"]
 func _lig_ciz() -> void:
 	var L: Lig = ana.lig
 	_yardim.visible = false; _yardim_alt.visible = false
@@ -521,7 +522,8 @@ func _lig_ciz() -> void:
 		var rk: bool = L.gorunum == "rakip"; var sy: bool = L.gorunum == "seyir"; var ku: bool = L.gorunum == "kulup"; var hb: bool = L.gorunum == "haber"
 		if L.mesaj == "": _mesaj.text = ("HABERLER  ·  " if hb else "KULÜP RAPORU  ·  " if ku else "SEZON SEYRİ  ·  " if sy else ("RAKİP RAPORU  ·  " if rk else "İSTATİSTİKLER  ·  ")) + L.lig_veri().ad + "  ·  " + L.sezon_adi()
 		sutun = ["", "HABERLER" if hb else "KULÜP RAPORU" if ku else "SEZON SEYRİ" if sy else ("RAKİP RAPORU" if rk else "İSTATİSTİKLER"), "", "", "", "", "", ""]
-		for x in (L.haberler(2).slice(0, 9) if hb else L.kulup_raporu() if ku else L.sezon_seyri() if sy else (L.rakip_raporu() if rk else L.istatistik())).slice(0, 18):
+		var kr: Array = L.kulup_raporu().filter(func(x): return x[0] != "n" and not str(x[1]) in VR_KULUP_ATLA) if ku else []   # 0.16.0: VR'da uzun notlar ve ayrıntı satırları yok; maliye sığsın
+		for x in (L.haberler(2).slice(0, 9) if hb else kr.slice(0, 20) if ku else L.sezon_seyri() if sy else (L.rakip_raporu() if rk else L.istatistik())).slice(0, 20 if ku else 18):
 			var v := ["", (("\u2014 " + x[1] + " \u2014") if x[0] == "b" else (x[1] if x[0] == "n" else x[1] + ":  " + x[2])), "", "", "", "", "", ""]
 			if hb and Dil.cevir(v[1]).length() > 58: v[1] = Dil.cevir(v[1]).left(57).strip_edges() + "…"   # haber satırı sağdaki menüye taşmasın
 			for j in v.size(): sutun[j] += "\n" + v[j]

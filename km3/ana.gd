@@ -162,6 +162,8 @@ func _ready() -> void:
 		lig.kaydet()
 	if _arg.has("ligbas") and lig.var_mi():   # deneme: sıradaki maç için basın toplantısı, ör. --ligbas=1 (0.15.0)
 		lig.d.bas = int(_arg.ligbas); lig.mesaj = lig.basin_soru() + " " + Lig.basin_cevap(lig.basin()); lig.kaydet()
+	if _arg.has("ligprim") and lig.var_mi():   # deneme: sıradaki maç için galibiyet primi, ör. --ligprim=2 (0.16.0)
+		lig.d.prim = int(_arg.ligprim); lig.prim_degistir(0)
 	if _arg.has("molaac"): menu_goster.call_deferred(true)
 	if _arg.has("saat"): sec_saat.select(int(_arg.saat)); saat_uygula(int(_arg.saat))
 	if _arg.has("duzen") or (OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('duzen') || ''", true)) == "1"): duzen_ac.call_deferred()
@@ -1245,7 +1247,7 @@ func lig_mac_basla() -> void:
 	# maç motorunda kullanıcı her zaman T[0]; sonuç Lig'de doğru ev/deplasman tarafına yazılır
 	var ev := Taktik.kadro_kur(lg.takimlar[biz], lg.id, dz, lig.yoklar())   # cezalı ve sakat oyuncular kadroda yok
 	ev["zih"] = _zih()
-	ev["moral"] = lig.moral()
+	ev["moral"] = mini(99, lig.moral() + lig.prim_moral())   # 0.16.0: galibiyet primi oyuncuları kamçılar
 	ev["zin"] = lig.zindelik_3b()   # 0.14.0: antrenman zindeliği → oyuncularımızın başlangıç kondisyonu
 	var dep := Taktik.kadro_kur(lg.takimlar[rk], lg.id, "")
 	lig_acik = false; lig_maci = true; _lig_bitis = 0.0

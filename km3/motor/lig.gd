@@ -260,6 +260,7 @@ func hafta_bitir() -> void:
 	_disiplin_isle(rng)
 	_sakatlik_isle(rng)
 	_antrenman_isle()
+	_maliye_isle()
 	_basin_isle()
 	_gk_yaz()
 	d.hafta = int(d.hafta) + 1
@@ -267,6 +268,7 @@ func hafta_bitir() -> void:
 	if bitti():
 		if gorunum == "rakip": gorunum = "tablo"
 		d.sampiyon = tablo()[0].i
+		_odul_isle()
 		mesaj = "Sezon bitti · Şampiyon: " + takim(int(d.sampiyon)).ad
 		if gol_krali_metni() != "": mesaj += " · Gol kralı: " + gol_krali_metni()
 		if yilin_oyuncusu_metni() != "": mesaj += " · Yılın oyuncusu: " + yilin_oyuncusu_metni()
@@ -344,7 +346,7 @@ func satirlar() -> Array:
 	if not var_mi(): return ["Lig", "Takımın", "SEZONA BAŞLA", "Kupalar", "Ana menü"]
 	var r := _satirlar_lig()
 	if tam_kilit():   # Tam Sürüm: hafta sonunda kilit ekranı; maça çıkma / simülasyon / yeni sezon yerine satın alma satırları
-		for x in ["MAÇA ÇIK", "Maçı simüle et", "YENİ SEZON", "Rakip raporu"]: r.erase(x)
+		for x in ["MAÇA ÇIK", "Maçı simüle et", "YENİ SEZON", "Rakip raporu", "Prim"]: r.erase(x)
 		r.insert(0, "TAM SÜRÜM"); r.insert(1, "Satın alımı geri yükle")
 	return r
 
@@ -358,7 +360,7 @@ func kilit_metni() -> String:
 	return ilk + " " + "Tek seferlik" + " " + TamSurum.fiyat + ("." if kip == "kupa" else "; " + "kariyerin kayıtlı, kaldığın yerden sürer.")
 
 func _satirlar_lig() -> Array:
-	var r: Array = ["YENİ SEZON", "Kulüp raporu", "Haberler", "Kadro", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"] if bitti() else ["MAÇA ÇIK", "Maçı simüle et", "Antrenman", "Basın", "Rakip raporu", "Kulüp raporu", "Haberler", "Kadro", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"]
+	var r: Array = ["YENİ SEZON", "Kulüp raporu", "Haberler", "Kadro", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"] if bitti() else ["MAÇA ÇIK", "Maçı simüle et", "Antrenman", "Basın", "Prim", "Rakip raporu", "Kulüp raporu", "Haberler", "Kadro", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"]
 	if son_rapor != "": r.insert(r.find("Ana menü"), "Maç raporu")
 	r.insert(r.find("Ana menü"), "Kupalar")
 	if gorunum == "kadro" and not kaptan().is_empty(): r.insert(r.find("Kadro") + 1, "Kaptan")   # 0.10.18: bandı kime verelim
@@ -389,6 +391,7 @@ func satir_metni(i: int, sec := false) -> String:
 		"Kaptan": return ("‹  " if sec else "") + _hb("Kaptan:  ", "Captain:  ") + str(kaptan()[0]) + ("  ›" if sec else "")
 		"Antrenman": return ("‹  " if sec else "") + _hb("Antrenman:  ", "Training:  ") + antrenman_adi(antrenman()) + ("  ›" if sec else "")
 		"Basın": return ("‹  " if sec else "") + _hb("Basın:  ", "Press:  ") + basin_adi(basin()) + ("  ›" if sec else "")
+		"Prim": return ("‹  " if sec else "") + _hb("Galibiyet primi:  ", "Win bonus:  ") + prim_adi(prim()) + ("  ›" if sec else "")
 		"TAM SÜRÜM": return ok + "TAM SÜRÜM  ·  " + TamSurum.fiyat
 	return ok + s
 
@@ -405,6 +408,7 @@ func kay(i: int, yon: int) -> void:
 	elif s == "Kaptan": kaptan_degistir(yon)
 	elif s == "Antrenman": antrenman_degistir(yon)
 	elif s == "Basın": basin_degistir(yon)
+	elif s == "Prim": prim_degistir(yon)
 
 # döndürür: "mac" (maça çık), "menu" (ana menüye dön) ya da ""
 func bas(i: int) -> String:
@@ -414,7 +418,7 @@ func bas(i: int) -> String:
 	match s:
 		"TAM SÜRÜM": return "tam_al"
 		"Satın alımı geri yükle": return "tam_geri"
-		"Lig", "Takımın", "Kaptan", "Antrenman", "Basın": kay(i, 1)
+		"Lig", "Takımın", "Kaptan", "Antrenman", "Basın", "Prim": kay(i, 1)
 		"SEZONA BAŞLA": yeni_sezon(kur_lig, kur_takim)
 		"MAÇA ÇIK": return "mac"
 		"Maçı simüle et": haftayi_simule()
@@ -816,6 +820,89 @@ func basin_haberi(w: int, a: int, y: int) -> String:   # haberler: o haftanın m
 			_hb("Oyuncular, basın toplantısında arkalarında duran hocalarını takdir etti.", "The players appreciated their manager backing them in the press.")]][b]
 	return str(soz[mini(k, soz.size() - 1)])
 
+# ---------- kulüp kasası ve galibiyet primi (0.16.0): Champion Battle Manager'daki kulüp maliyesinin karşılığı ----------
+# Kasa (mn €): her hafta yayın geliri gelir, maaşlar gider; iç saha maçında bilet geliri taraftar nabzıyla; sezon sonunda sıra ödülü.
+# Bütçe kulübün gücüne ve ligin büyüklüğüne göre (bir model; gerçek kulüp bütçesi değil). Maç öncesi **galibiyet primi**
+# (Türk futbolunun bildik primi): Yok (varsayılan) / Normal / Yüksek / Rekor — yalnız kazanılırsa ödenir; oyuncuları
+# kamçılar (simüle güç +0,8…+2,4, 3B maçta morale +3…+9), kasadan çıkar. Kasa eksideyse yönetim yüksek prime izin vermez
+# ve güveni düşer (başkan mali disiplinciyse daha çok). Her maçtan sonra prim "Yok"a döner.
+# d.kasa, d.prim (sıradaki maç), d.primg [[hafta (0'dan), seçim, ödenen]], d.mal {"g": gelir, "m": maaş, "p": prim, "o": ödül} bu sezon,
+# d.kasaw: kasanın eksiye düştüğü hafta (haber). Kayıt user://km3-lig.json: Verilerimi sil / Ligi bırak siler; kasa yeni sezona taşınır.
+# [TR ad, EN ad, maaş bütçesinin yüzdesi olarak galibiyet başına prim, simüle güce ek, 3B moral eki]
+const PRIM := [["Yok", "None", 0.0, 0.0, 0], ["Normal", "Standard", .006, .8, 3], ["Yüksek", "High", .012, 1.6, 6], ["Rekor", "Record", .02, 2.4, 9]]
+const LIG_OLCEK := {"en": 3.2, "es": 1.9, "de": 1.9, "it": 1.7, "fr": 1.3, "sa": 1.1, "tr": 1.0, "us": .9, "br": .8, "pt": .7, "nl": .7,
+	"mx": .6, "be": .5, "jp": .5, "cn": .5, "ar": .35, "gr": .35, "sc": .35, "at": .35, "qa": .35, "kr": .25, "au": .25, "co": .25,
+	"ma": .15, "eg": .15, "dz": .15, "tn": .15, "za": .15}
+func maas_butcesi() -> float:   # sezonluk maaş gideri (mn €)
+	if not var_mi(): return 0.0
+	var ort := 0.0
+	for g in d.guc: ort += float(g)
+	ort /= maxf(1.0, (d.guc as Array).size())
+	return float(LIG_OLCEK.get(str(lig_veri().get("id", "")), .4)) * 40.0 * exp(.035 * (float(d.guc[biz()]) - ort))   # ligin ortalamasına göre: büyük kulüp ≈2,5 kat, küçük ≈0,4 kat
+func kasa() -> float: return float(d.get("kasa", maas_butcesi() * .15)) if var_mi() else 0.0
+static func para(x: float) -> String:   # TR "12,4 mn €" · EN "€12.4m"
+	var s := ("%.1f" % absf(x)) if absf(x) < 100.0 else str(roundi(absf(x)))
+	var e := "−" if x < -.05 else ""
+	return (e + "€" + s + "m") if Dil.en else (e + s.replace(".", ",") + " mn €")
+func prim() -> int: return clampi(int(d.get("prim", 0)), 0, PRIM.size() - 1) if var_mi() else 0
+static func prim_adi(p: int) -> String: return str(PRIM[clampi(p, 0, PRIM.size() - 1)][1 if Dil.en else 0])
+func prim_tutar(p := -1) -> float: return maas_butcesi() * float(PRIM[prim() if p < 0 else p][2])
+func prim_etki() -> float: return float(PRIM[prim()][3])
+func prim_moral() -> int: return int(PRIM[prim()][4])
+func prim_degistir(yon: int) -> void:
+	if not var_mi() or bitti(): return
+	var en_cok := 1 if kasa() < 0.0 else PRIM.size() - 1   # kasa eksideyken yönetim yüksek prime izin vermez
+	d.prim = posmod(prim() + yon, en_cok + 1)
+	if prim() == 0: mesaj = _hb("Galibiyet primi yok.", "No win bonus.")
+	else: mesaj = _hb("Galibiyet primi: kazanırsak oyunculara %s.", "Win bonus: %s to the players if we win.") % para(prim_tutar())
+	if kasa() < 0.0 and yon != 0: mesaj += _hb(" Kasa ekside: yönetim yüksek prime izin vermiyor.", " The balance is negative: the board won't allow a bigger bonus.")
+	kaydet()
+func _mal_ekle(k: String, x: float) -> void:
+	if not d.has("mal"): d.mal = {"g": 0.0, "m": 0.0, "p": 0.0, "o": 0.0}
+	d.mal[k] = float(d.mal.get(k, 0.0)) + x
+func mal(k: String) -> float: return float(d.get("mal", {}).get(k, 0.0)) if var_mi() else 0.0
+func haftalik_yayin() -> float: return maas_butcesi() * .6 / maxf(1.0, hafta_sayisi())
+func bilet_geliri() -> float: return maas_butcesi() * .4 / maxf(1.0, hafta_sayisi() / 2.0) * (.55 + taraftar() / 133.0)   # nabız 60 → ≈1
+func _maliye_isle() -> void:   # haftanın sonunda (hafta_bitir; skorlar yazıldıktan sonra, hafta ilerlemeden)
+	var w := int(d.hafta); var k0 := kasa(); var k := k0
+	var p := prim(); d.prim = 0
+	var gel := haftalik_yayin(); var mas := maas_butcesi() / maxf(1.0, hafta_sayisi())
+	for mc in d.fikstur[w]:
+		var ev := int(mc[0]) == biz()
+		if not ev and int(mc[1]) != biz(): continue
+		if ev: gel += bilet_geliri()
+		var a := int(mc[2]) if ev else int(mc[3]); var y := int(mc[3]) if ev else int(mc[2])
+		if p > 0:
+			var od := prim_tutar(p) if a > y else 0.0
+			if not d.has("primg"): d.primg = []
+			(d.primg as Array).append([w, p, snappedf(od, .01)])
+			k -= od; _mal_ekle("p", od)
+	k += gel - mas; _mal_ekle("g", gel); _mal_ekle("m", mas)
+	d.kasa = snappedf(k, .001)
+	if k < 0.0 and k0 >= 0.0: d.kasaw = w
+func _odul_isle() -> void:   # sezon sonu: sıra ödülü (bitti() olduktan sonra, bir kez)
+	if d.has("odul"): return
+	var n: int = (d.takimlar as Array).size(); var s := sira_biz()
+	var od := maas_butcesi() * (.25 * float(n - s + 1) / n + (.15 if s == 1 else 0.0))
+	d.odul = snappedf(od, .01); d.kasa = snappedf(kasa() + od, .001); _mal_ekle("o", od)
+func maliye_guven() -> float:   # yönetim güvenine: kasa eksideyse −, mali disiplinci başkan 1,5 kat
+	var k := kasa(); if k >= 0.0: return 0.0
+	return -minf(15.0, 30.0 * -k / maxf(.1, maas_butcesi())) * (1.5 if baskan()[1] == "Mali disiplinci" else 1.0)
+func _prim_g(w: int) -> Array:
+	for g in d.get("primg", []):
+		if int(g[0]) == w: return g
+	return []
+func maliye_haberleri(w: int) -> Array:   # w: maçın haftası (0'dan)
+	var r: Array = []
+	var g := _prim_g(w)
+	if not g.is_empty():
+		if float(g[2]) > 0.0: r.append(_hb("Galibiyet primi (%s) dağıtıldı: oyunculara %s.", "Win bonus (%s) paid out: %s to the players.") % [prim_adi(int(g[1])), para(float(g[2]))])
+		else: r.append(_hb("%s prim de yetmedi; prim kasada kaldı.", "Even a %s bonus wasn't enough; the money stays in the bank.") % prim_adi(int(g[1])).to_lower())
+	if int(d.get("kasaw", -1)) == w: r.append(_hb("Kulübün kasası eksiye düştü (%s); yönetim harcamaları yakından izliyor.", "The club's balance has gone negative (%s); the board is watching spending closely.") % para(kasa()))
+	return r
+func maliye_ozet() -> String:   # "Kasa 12,4 mn € · prim: Normal"
+	return _hb("Kasa %s", "Balance %s") % para(kasa())
+
 # ---------- kaptan (0.10.18): menajer oyunlarındaki kaptan ve yardımcı kaptan ----------
 # d.kap = [kaptan, yardımcı], ikisi de ilk 11'den. İlk açılışta asistan seçer (yetenek + bu sezonki maç sayısı);
 # kullanıcı Kadro görünümündeki "Kaptan" satırıyla ilk 11'de gezinerek bandı verir (yeni kaptan yardımcıysa eski kaptan yardımcı olur).
@@ -1062,7 +1149,9 @@ func sonraki_sezon() -> void:
 	var kap: Array = d.get("kap", [])
 	var sak: Dictionary = d.get("sak", {})
 	var ant := antrenman()
+	var ks := kasa()
 	yeni_sezon(int(d.lig), int(d.takim), int(d.sezon) + 1, d.get("tarih", []))
+	d.kasa = ks; kaydet()   # 0.16.0: kasa yeni sezona taşınır
 	_sakatlik_devret(sak)
 	if ant != 0: d.ant = ant; kaydet()   # program yeni sezonda da sürer; zindelik hazırlık kampıyla ZIN_BASLA
 	if kap.size() == 2: d.kap = kap; d.kapg = [[0, str(kap[0])]]; kaydet()   # kaptan yeni sezonda da bantta (ilk 11'de değilse kaptan() yenisini seçer)
@@ -1158,7 +1247,7 @@ static func moral_seviye(m: int) -> int:
 	return 4
 static func moral_adi(m: int) -> String: return MORAL_ADI[moral_seviye(m)]
 static func moral_etki(m: int) -> float: return (m - 60) * .12   # güce eklenen
-func _guc_m(i: int) -> float: return float(d.guc[i]) + (moral_etki(moral()) + ceza_etki() + antrenman_etki() if i == biz() else 0.0)
+func _guc_m(i: int) -> float: return float(d.guc[i]) + (moral_etki(moral()) + ceza_etki() + antrenman_etki() + prim_etki() if i == biz() else 0.0)
 
 # ---------- yönetim beklentisi (FM'deki yönetim kurulu hedefi ve güveni) ----------
 # Sezon başında kulübün güç sırasına göre hedef konur; güven, oynanan maçlarda alınan puanın
@@ -1218,7 +1307,7 @@ func guven() -> int:
 			var p := 3 if a > y else (1 if a == y else 0)
 			fark += p - beklenen_puan(int(mc[0]), int(mc[1]), ev)
 			bas_g += basin_etki(w, a, y)[1]
-	var g := 60.0 + 3.0 * fark + bas_g   # 0.15.0: basın toplantısında söylenenler
+	var g := 60.0 + 3.0 * fark + bas_g + maliye_guven()   # 0.15.0: basın toplantısında söylenenler; 0.16.0: kasa
 	if int(d.hafta) * 2 >= hafta_sayisi():
 		var sf := hedef_sira() - sira_biz()
 		g += sf * (1.0 if sf > 0 else 2.0)
@@ -1445,6 +1534,7 @@ func rakip_raporu() -> Array:
 	r.append(["s", "Takım morali", "%s  ·  %s" % [moral_adi(mo), yuzde(mo)], true])
 	r.append(["s", "Antrenman · zindelik", "%s  ·  %s %s" % [antrenman_adi(antrenman()), zindelik_adi(zindelik()), yuzde(zindelik())], true])
 	r.append(["s", "Basın toplantısı", basin_adi(basin()), true])
+	r.append(["s", "Galibiyet primi", prim_adi(prim()) + ("  ·  " + para(prim_tutar()) if prim() > 0 else ""), true])
 	var cz := cezalilar()
 	r.append(["s", "Cezalı oyuncularımız", ", ".join(cz) if not cz.is_empty() else "—", true])
 	var sk := sakatlar()
@@ -1501,12 +1591,20 @@ func kulup_raporu() -> Array:
 		var ol := olasiliklar(int(mc[0]), int(mc[1]), true)
 		r.append(["s", "Sıradaki maç", "%s  ·  %s%s" % [takim(rk).ad, "iç saha" if ev else "deplasman", "  ·  ⚔ DERBİ" if derbi_mi(int(mc[0]), int(mc[1])) else ""], true])
 		r.append(["s", "Kazanma olasılığı", yuzde(roundi(100 * (ol[0] if ev else ol[2]))), true])
+	r.append(["b", "MALİYE", "", false])
+	r.append(["s", "Kasa", para(kasa()), false])
+	r.append(["s", "Bu sezon gelir · gider", "%s  ·  %s" % [para(mal("g") + mal("o")), para(mal("m") + mal("p"))], false])
+	r.append(["s", "Maaş bütçesi (sezon)", para(maas_butcesi()), false])
+	r.append(["s", "Ödenen primler", para(mal("p")), false])
+	if not mc.is_empty(): r.append(["s", "Galibiyet primi", prim_adi(prim()) + ("  ·  " + para(prim_tutar()) if prim() > 0 else ""), false])
+	if d.has("odul"): r.append(["s", "Sezon sonu ödülü", para(float(d.odul)), false])
 	r.append(["b", "SENDEN BEKLENENLER", "", false])
 	var bek: Array = []
 	if int(d.hafta) >= 5 and sira > hs: bek.append(("We are %d places behind the target; the board expects a recovery." if Dil.en else "Hedefin %d sıra gerisindeyiz; yönetim toparlanma bekliyor.") % (sira - hs))
 	if g < 40: bek.append("Board confidence is low; the next matches are critical." if Dil.en else "Yönetimin güveni düşük; önümüzdeki maçlar kritik.")
 	if zindelik() < 60: bek.append("The squad is worn out; a recovery week would lower the injury risk." if Dil.en else "Takım yorgun düştü; bir dinlenme haftası sakatlık riskini düşürür.")
 	if mo < 35: bek.append("Morale in the dressing room is low; a win would lift the squad." if Dil.en else "Soyunma odasında moral düşük; bir galibiyet takımı ayağa kaldırır.")
+	if kasa() < 0.0: bek.append("The club is in the red; the board expects spending to be kept in check." if Dil.en else "Kasa ekside; yönetim harcamaların kısılmasını bekliyor.")
 	if t < 40: bek.append("The fans are restless; a home win is a must." if Dil.en else "Taraftar huzursuz; iç sahada galibiyet şart.")
 	if not mc.is_empty() and derbi_mi(int(mc[0]), int(mc[1])): bek.append("The next match is a derby: the game of the season for the club." if Dil.en else "Sıradaki maç derbi: camia için sezonun maçı.")
 	if bek.is_empty(): bek.append("Nothing pending; all in order." if Dil.en else "Şu an bekleyen bir şey yok; işler yolunda.")
@@ -1644,6 +1742,7 @@ func haber_haftalari() -> Array:   # [[hafta, [[metin, biz], ...]], ...] eskiden
 			for sh in sakatlik_haberleri(w + 1): H.append([sh, true])
 			for ah in antrenman_haberleri(w + 1): H.append([ah, true])
 			var bh := basin_haberi(w, a, y); if bh != "": H.append([bh, true])
+			for mh in maliye_haberleri(w): H.append([mh, true])
 		# kaptanlık bandı (0.10.18): sezon başında kaptan, sonra her değişiklik
 		for kg in d.get("kapg", []):
 			var kh := int(kg[0])
