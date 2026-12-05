@@ -79,9 +79,11 @@ jobs:
           mkdir -p /tmp/g && cp /tmp/gunluk.txt /tmp/g/ 2>/dev/null || echo yok > /tmp/g/gunluk.txt; cd /tmp/g
           git init -q -b kmvr-gunluk && git config user.name gha && git config user.email gha@x && git add . && git commit -qm gunluk
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" kmvr-gunluk
+      - uses: actions/checkout@v4
+        with: { path: kaynak, sparse-checkout: araclar }
       - name: İmzala (Secrets'taki Quest anahtarıyla; anahtar yoksa imzasız kalır)
         env: { K: "${{ secrets.QUEST_KMVR_KEYSTORE_B64 }}", P: "${{ secrets.QUEST_KMVR_KEYSTORE_PASS }}" }
-        run: bash araclar/imzala.sh apk proje/app-release-unsigned-aligned.apk /tmp/imzali.apk
+        run: bash kaynak/araclar/imzala.sh apk proje/app-release-unsigned-aligned.apk /tmp/imzali.apk
       - name: Yayınla
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
