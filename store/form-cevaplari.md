@@ -30,7 +30,7 @@
 - **App Privacy:** Data Not Collected
 - **Şifreleme (Export Compliance):** Hayır (`ITSAppUsesNonExemptEncryption = NO` projede).
 - **İçerik hakları:** Üçüncü taraf içerik yok. Görseller ve sesler oyunda üretiliyor. Açık kaynak: Press Start 2P yazı tipi (SIL OFL 1.1).
-- **Fiyat:** Ücretsiz · **Erişilebilirlik:** Tüm ülkeler
+- **Fiyat:** Mağaza formunda "Ücretsiz" (indirme ücretsiz); oyun içinde Tam Sürüm 1,99 $ · **Erişilebilirlik:** Tüm ülkeler
 - **TestFlight testçileri:** emreanduv@hotmail.com, zeynepbayramcavus@icloud.com, mbayramcavus@icloud.com, mebayramcavus@icloud.com
 - **İnceleme notu (Review Notes):** "Kaptan Mecit is a fully offline top-down football game. Drag on the left half of the screen to run; use the PASS and SHOOT buttons. No login, no ads, no in-app purchases, no data collection. Stadium boards show names of public-benefit institutions as decoration only."
 - **Telif:** © 2026 Emre Anduv

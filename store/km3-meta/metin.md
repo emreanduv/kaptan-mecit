@@ -16,7 +16,7 @@ Kaptan Mecit 3, gece ışıkları altında dolu bir stadyumda oynanan bir futbol
 • Her tribün kendi takımı için: gol atanın taraftarı coşar, tezahürat yapar; faulde ıslık, kartta yuh. Sesler tribünün yerinden gelir
 • 6 koltuk: maket masası, saha kenarı, TV, dinamik, tele, stadyum; koltuklar arasında yumuşak geçiş, kamera hiçbir zaman kendiliğinden kaymaz
 • İlk maçında yeri gelince çıkan ipuçları ve her an açılabilen Nasıl oynanır ekranı
-• Reklam yok, satın alma yok, veri toplanmaz, internet gerekmez
+• Reklam yok, veri toplanmaz, internet gerekmez; ilk bölüm açık, devamı tek seferlik Tam Sürüm
 
 Bir Mr. Anduv! yapımıdır.
 
@@ -36,7 +36,7 @@ Made by Mr. Anduv!
 
 ## Bilgiler
 - Tür: Spor · Oyun modu: tek oyunculu · Oturarak / ayakta · Kumanda (Touch) · Konfor: Rahat (kamera hareket etmez, koltuk geçişleri kararmayla)
-- Fiyat: ücretsiz · Diller: Türkçe (arayüz), İngilizce (mağaza)
+- Fiyat: 1,99 $ (ücretsiz indirme + oyun içinde tek seferlik Tam Sürüm) · Diller: Türkçe (arayüz), İngilizce (mağaza)
 - Gizlilik politikası: https://emreanduv.github.io/kaptan-mecit-3/gizlilik.html
 - Destek: emreanduvart@gmail.com
 - Görseller: kapak-yatay 2560×1440, kapak-kare 1440×1440, kapak-portre 1008×1440, kapak-hero 3000×900, simge-512, ekran-1…6 (2560×1440)

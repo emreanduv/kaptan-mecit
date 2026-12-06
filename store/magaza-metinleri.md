@@ -5,7 +5,7 @@
 - Paket / Bundle ID: `com.anduv.kaptanmecit`
 - Geliştirici adı (mağazada görünen): **Mr. Anduv!**
 - Kategori: Oyun → Spor (ikincil: Arcade)
-- Fiyat: Ücretsiz, reklamsız, uygulama içi satın alma yok
+- Fiyat: 1,99 $ (ücretsiz indirme + oyun içinde tek seferlik Tam Sürüm); reklamsız. Telefon sürümünde Tam Sürüm kilidi henüz kodda yok (yalnız Quest'te var), gelene kadar oyun tamamen açık (G70 ⏳).
 - Yaş sınıflandırması: Şiddet yok. Beklenen: Google Play PEGI 3 / IARC 3+, Apple 4+
 - Veri toplama: Yok (kariyer ve ayarlar yalnızca cihazda saklanır)
 - Dil: Türkçe, İngilizce
