@@ -180,6 +180,10 @@ func _ready() -> void:
 	if _arg.has("ligseyir"): lig.gorunum = "seyir"
 	if _arg.has("lighaber"): lig.gorunum = "haber"
 	if _arg.has("ligkulup"): lig.gorunum = "kulup"
+	if _arg.has("ligalt"): lig.gorunum = "altyapi"   # 0.17.0
+	if _arg.has("ligaltal") and lig.var_mi():   # deneme: n genci A takıma al, ör. --ligaltal=2
+		for _i in int(_arg.ligaltal): lig.altyapi_yukselt(0)
+		lig.mesaj = ""
 	if _arg.has("ligkupa"): lig.kip = "kupa"   # deneme: kupa kipi (Tam Sürüm kilidi: --magaza=sahte)
 	if _arg.has("milli"):
 		# deneme: Milletler Kupası, katılım listesindeki takımla; n maçımızı simüle et (milli=21:2)
@@ -1298,7 +1302,7 @@ func lig_mac_basla() -> void:
 	var rk: int = int(mc[1]) if int(mc[0]) == biz else int(mc[0])
 	var dz: String = "" if sec_dz.selected <= 0 else sec_dz.metin()
 	# maç motorunda kullanıcı her zaman T[0]; sonuç Lig'de doğru ev/deplasman tarafına yazılır
-	var ev := Taktik.kadro_kur(lg.takimlar[biz], lg.id, dz, lig.yoklar())   # cezalı ve sakat oyuncular kadroda yok
+	var ev := Taktik.kadro_kur(lg.takimlar[biz], lg.id, dz, lig.yoklar(), lig.altyapi_ek())   # cezalı ve sakat oyuncular kadroda yok; A takıma alınan gençler var (0.17.0)
 	ev["zih"] = _zih()
 	ev["moral"] = mini(99, lig.moral() + lig.prim_moral())   # 0.16.0: galibiyet primi oyuncuları kamçılar
 	ev["zin"] = lig.zindelik_3b()   # 0.14.0: antrenman zindeliği → oyuncularımızın başlangıç kondisyonu

@@ -50,6 +50,7 @@ func yukle() -> void:
 	if not d.has("oyn"): d.oyn = {}          # oyuncu karnesinden önceki kayıt
 	if not d.has("tarih"): d.tarih = []      # tarihçeden önceki kayıt
 	if not d.has("hedef"): d.hedef = _hedef_kur()   # yönetim beklentisinden önceki kayıt
+	if not d.has("alt"): d.alt = []; d.altg = []; _altyapi_gelir()   # altyapıdan önceki kayıt: bu sezonun gençleri şimdi gelir
 	if int(d.hafta) > 0: son_hafta = d.fikstur[int(d.hafta) - 1]
 
 func kaydet() -> void:
@@ -85,6 +86,8 @@ func yeni_sezon(lig: int, tk: int, sezon := 1, tarih: Array = []) -> void:
 		"guc": guc, "fikstur": gercek_fikstur(lig), "sampiyon": -1, "golcu": golcu, "goller": {}, "oyn": {}, "tarih": tarih}
 	if d.fikstur.is_empty(): d.fikstur = fikstur_uret(n, randi())
 	d.hedef = _hedef_kur()
+	d.alt = []; d.altg = []
+	if sezon == 1: _altyapi_gelir()
 	son_hafta = []
 	mesaj = ""
 	kaydet()
@@ -235,6 +238,7 @@ func kullanici_sonuc(g_biz: int, g_rakip: int, golcuk: Array = [], oyuncular: Ar
 	_mac_sakatlari = sakatlar
 	_karne_yaz(oyuncular)
 	_mo_yaz(oyuncular)
+	_karne_son = oyuncular.map(func(o): return str(o.get("n", "")) if o is Dictionary else str(o))   # 0.17.0: forma giyen gençler
 	if int(mc[0]) == biz(): mc[2] = g_biz; mc[3] = g_rakip
 	else: mc[2] = g_rakip; mc[3] = g_biz
 	var rk: int = int(mc[1]) if int(mc[0]) == biz() else int(mc[0])
@@ -262,6 +266,7 @@ func hafta_bitir() -> void:
 	_antrenman_isle()
 	_maliye_isle()
 	_basin_isle()
+	_altyapi_isle()
 	_gk_yaz()
 	d.hafta = int(d.hafta) + 1
 	_camia_ses()
@@ -360,10 +365,11 @@ func kilit_metni() -> String:
 	return ilk + " " + "Tek seferlik" + " " + TamSurum.fiyat + ("." if kip == "kupa" else "; " + "kariyerin kayıtlı, kaldığın yerden sürer.")
 
 func _satirlar_lig() -> Array:
-	var r: Array = ["YENİ SEZON", "Kulüp raporu", "Haberler", "Kadro", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"] if bitti() else ["MAÇA ÇIK", "Maçı simüle et", "Antrenman", "Basın", "Prim", "Rakip raporu", "Kulüp raporu", "Haberler", "Kadro", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"]
+	var r: Array = ["YENİ SEZON", "Kulüp raporu", "Haberler", "Kadro", "Altyapı", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"] if bitti() else ["MAÇA ÇIK", "Maçı simüle et", "Antrenman", "Basın", "Prim", "Rakip raporu", "Kulüp raporu", "Haberler", "Kadro", "Altyapı", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"]
 	if son_rapor != "": r.insert(r.find("Ana menü"), "Maç raporu")
 	r.insert(r.find("Ana menü"), "Kupalar")
 	if gorunum == "kadro" and not kaptan().is_empty(): r.insert(r.find("Kadro") + 1, "Kaptan")   # 0.10.18: bandı kime verelim
+	if gorunum == "altyapi" and not altyapi_adaylar().is_empty(): r.insert(r.find("Altyapı") + 1, "A takıma al")   # 0.17.0
 	return r
 
 func satir_metni(i: int, sec := false) -> String:
@@ -388,6 +394,10 @@ func satir_metni(i: int, sec := false) -> String:
 		"Rakip raporu": return ok + ("Puan durumu" if gorunum == "rakip" else "Rakip raporu")
 		"Sezon seyri": return ok + ("Puan durumu" if gorunum == "seyir" else "Sezon seyri")
 		"Haberler": return ok + ("Puan durumu" if gorunum == "haber" else "Haberler")
+		"Altyapı": return ok + ("Puan durumu" if gorunum == "altyapi" else "Altyapı")
+		"A takıma al":
+			var g: Dictionary = altyapi_adaylar()[clampi(alt_sec, 0, altyapi_adaylar().size() - 1)]
+			return ("‹  " if sec else "") + _hb("A takıma al:  ", "Promote:  ") + "%s (%s, %d)" % [str(g.n), mevki_adi(str(g.m)), int(g.yas)] + ("  ›" if sec else "")
 		"Kaptan": return ("‹  " if sec else "") + _hb("Kaptan:  ", "Captain:  ") + str(kaptan()[0]) + ("  ›" if sec else "")
 		"Antrenman": return ("‹  " if sec else "") + _hb("Antrenman:  ", "Training:  ") + antrenman_adi(antrenman()) + ("  ›" if sec else "")
 		"Basın": return ("‹  " if sec else "") + _hb("Basın:  ", "Press:  ") + basin_adi(basin()) + ("  ›" if sec else "")
@@ -409,6 +419,7 @@ func kay(i: int, yon: int) -> void:
 	elif s == "Antrenman": antrenman_degistir(yon)
 	elif s == "Basın": basin_degistir(yon)
 	elif s == "Prim": prim_degistir(yon)
+	elif s == "A takıma al": alt_sec = posmod(alt_sec + yon, maxi(1, altyapi_adaylar().size()))
 
 # döndürür: "mac" (maça çık), "menu" (ana menüye dön) ya da ""
 func bas(i: int) -> String:
@@ -432,6 +443,8 @@ func bas(i: int) -> String:
 		"Kulüp raporu": gorunum = "tablo" if gorunum == "kulup" else "kulup"
 		"Sezon seyri": gorunum = "tablo" if gorunum == "seyir" else "seyir"
 		"Haberler": gorunum = "tablo" if gorunum == "haber" else "haber"
+		"Altyapı": gorunum = "tablo" if gorunum == "altyapi" else "altyapi"; alt_sec = 0
+		"A takıma al": altyapi_yukselt(alt_sec)
 		"YENİ SEZON": sonraki_sezon()
 		"Ana menü": gorunum = "tablo"; return "menu"
 		"Maç raporu": return "rapor"
@@ -456,10 +469,11 @@ var _kadro_tam := {}  # cezalılar ve sakatlar dahil kadro (kaptanlık bandı ce
 # cezasiz: cezalıları da sayan "tam" kadro; varsayılan: sıradaki maçın kadrosu (cezalılar yok)
 func _kadro(cezasiz := false) -> Dictionary:
 	var C: Array = [] if cezasiz else yoklar()
-	var anahtar := "%d|%d|%s|%s" % [int(d.lig), biz(), diz, ",".join(C)]
+	var E := altyapi_ek()
+	var anahtar := "%d|%d|%s|%s|%s" % [int(d.lig), biz(), diz, ",".join(C), str(E)]
 	var on: Dictionary = _kadro_tam if cezasiz else _kadro_on
 	if on.get("a", "") != anahtar:
-		on.clear(); on.a = anahtar; on.k = Taktik.kadro_kur(takim(biz()), str(lig_veri().id), diz, C)
+		on.clear(); on.a = anahtar; on.k = Taktik.kadro_kur(takim(biz()), str(lig_veri().id), diz, C, E)
 	return on.k
 
 func kadro_satirlari() -> Array:
@@ -1150,8 +1164,10 @@ func sonraki_sezon() -> void:
 	var sak: Dictionary = d.get("sak", {})
 	var ant := antrenman()
 	var ks := kasa()
+	var alt: Array = d.get("alt", [])
 	yeni_sezon(int(d.lig), int(d.takim), int(d.sezon) + 1, d.get("tarih", []))
 	d.kasa = ks; kaydet()   # 0.16.0: kasa yeni sezona taşınır
+	_altyapi_devret(alt)    # 0.17.0: gençler bir yaş büyür, yazın gelişir; yaşı geçen altyapıdan ayrılır; yeni gençler gelir
 	_sakatlik_devret(sak)
 	if ant != 0: d.ant = ant; kaydet()   # program yeni sezonda da sürer; zindelik hazırlık kampıyla ZIN_BASLA
 	if kap.size() == 2: d.kap = kap; d.kapg = [[0, str(kap[0])]]; kaydet()   # kaptan yeni sezonda da bantta (ilk 11'de değilse kaptan() yenisini seçer)
@@ -1247,7 +1263,7 @@ static func moral_seviye(m: int) -> int:
 	return 4
 static func moral_adi(m: int) -> String: return MORAL_ADI[moral_seviye(m)]
 static func moral_etki(m: int) -> float: return (m - 60) * .12   # güce eklenen
-func _guc_m(i: int) -> float: return float(d.guc[i]) + (moral_etki(moral()) + ceza_etki() + antrenman_etki() + prim_etki() if i == biz() else 0.0)
+func _guc_m(i: int) -> float: return float(d.guc[i]) + (moral_etki(moral()) + ceza_etki() + antrenman_etki() + prim_etki() + altyapi_etki() if i == biz() else 0.0)
 
 # ---------- yönetim beklentisi (FM'deki yönetim kurulu hedefi ve güveni) ----------
 # Sezon başında kulübün güç sırasına göre hedef konur; güven, oynanan maçlarda alınan puanın
@@ -1307,7 +1323,7 @@ func guven() -> int:
 			var p := 3 if a > y else (1 if a == y else 0)
 			fark += p - beklenen_puan(int(mc[0]), int(mc[1]), ev)
 			bas_g += basin_etki(w, a, y)[1]
-	var g := 60.0 + 3.0 * fark + bas_g + maliye_guven()   # 0.15.0: basın toplantısında söylenenler; 0.16.0: kasa
+	var g := 60.0 + 3.0 * fark + bas_g + maliye_guven() + altyapi_guven()   # 0.15.0: basın toplantısında söylenenler; 0.16.0: kasa
 	if int(d.hafta) * 2 >= hafta_sayisi():
 		var sf := hedef_sira() - sira_biz()
 		g += sf * (1.0 if sf > 0 else 2.0)
@@ -1581,6 +1597,7 @@ func kulup_raporu() -> Array:
 	r.append(["n", antrenman_aciklama(), "", true])
 	r.append(["s", "Diziliş · ilk 11", kadro_ozet() if kadro_ozet() != "" else "—", true])
 	r.append(["s", "Takımın yıldızı", en_iyi if en_iyi != "" else "—", true])
+	r.append(["s", "Altyapı", altyapi_ozet(), true])
 	var gk := gol_krallari(999); var golcu := "—"
 	for x in gk:
 		if x[2] == takim(biz()).kisa and x[3] == takim(biz()).ad: golcu = "%s  ·  %d" % [x[1], x[4]]; break
@@ -1743,6 +1760,7 @@ func haber_haftalari() -> Array:   # [[hafta, [[metin, biz], ...]], ...] eskiden
 			for ah in antrenman_haberleri(w + 1): H.append([ah, true])
 			var bh := basin_haberi(w, a, y); if bh != "": H.append([bh, true])
 			for mh in maliye_haberleri(w): H.append([mh, true])
+		for ah in altyapi_haberleri(w): H.append([ah, true])   # 0.17.0
 		# kaptanlık bandı (0.10.18): sezon başında kaptan, sonra her değişiklik
 		for kg in d.get("kapg", []):
 			var kh := int(kg[0])
@@ -2278,3 +2296,193 @@ func kupa_karne_en_iyi() -> Array:
 		for r in L:
 			if r[1] >= alt: return [r[0], r[4], r[1]]
 	return []
+
+# ---------- altyapı (0.17.0): FM'deki gençlik akademisi ve Champion Battle Manager'daki altyapıcı başkanın karşılığı ----------
+# Her sezon başında altyapıdan 3 genç (altyapıcı başkanda 4) gelir: yaş 16–17, bugünkü yetenek düşük, potansiyeli kulübün
+# gücüne göre (kimi zaman bir cevher). Gençler her hafta potansiyellerine doğru gelişir: A takımdakiler daha hızlı,
+# Yoğun antrenmanda daha hızlı, Dinlenme haftasında yavaş; 3B maçta forma giyen genç ayrıca kazanır. Yazın da gelişirler.
+# Kullanıcı Altyapı görünümünde "A takıma al" ile genci kadroya katar: asistan onu da havuzda görür (Taktik.kadro_kur ek),
+# yeteneği yetince ilk 11'e girer; 3B maçta oynar, gücü simüle maça yansır. A takıma alınmayan genç 19 yaşında ayrılır.
+# Altyapıcı başkan genç oyuncuya şans verilmesini sever: bu sezon A takıma alınan her genç yönetim güvenine +2 (en çok +6).
+# Adlar kurmacadır (gerçek veri yok): ligin türetilmiş soyadlarından hece karışımı. Kayıt d.alt, d.altg (km3-lig.json; Verilerimi sil siler).
+const ALT_MEVKI := [["KL", .6], ["STP", 1.3], ["SĞB", .8], ["SLB", .8], ["DOS", .9], ["MOS", 1.1], ["OOS", .9], ["SĞK", .8], ["SLK", .8], ["SF", 1.2]]
+const ALT_YAS_SINIR := 19
+var alt_sec := 0
+var _alt_on := {}
+
+func altyapi() -> Array: return d.get("alt", []) if var_mi() else []
+func altyapi_adaylar() -> Array: return altyapi().filter(func(g): return not bool(g.a))
+func altyapi_a_takim() -> Array: return altyapi().filter(func(g): return bool(g.a))
+func altyapi_ek() -> Array:   # Taktik havuzuna eklenecekler: [no, ad, mevki, "", ca]
+	var r: Array = []
+	for g in altyapi_a_takim(): r.append([int(g.no), str(g.n), str(g.m), "", snappedf(float(g.ca), 1.0)])
+	return r
+func altyapi_etki() -> float:   # gençlerin A takıma katkısı: ilk 11'e girdilerse güç farkı (≥ 0)
+	if altyapi_a_takim().is_empty(): return 0.0
+	var anahtar := "%d|%d|%s|%s" % [int(d.lig), biz(), diz, str(altyapi_ek())]
+	if _alt_on.get("a", "") != anahtar:
+		var tam := float(Taktik.kadro_kur(takim(biz()), str(lig_veri().id), diz, [], altyapi_ek()).get("guc", 0.0))
+		var yok := float(Taktik.kadro_kur(takim(biz()), str(lig_veri().id), diz).get("guc", 0.0))
+		_alt_on = {"a": anahtar, "e": maxf(0.0, tam - yok)}
+	return float(_alt_on.e)
+func potansiyel_yildiz(pot: float) -> String:   # kulübün gücüne göre (FM'deki gibi): 5 yıldız = takımın yıldızı olabilir
+	var g := float(d.guc[biz()]) if var_mi() and (d.get("guc", []) as Array).size() > biz() else 90.0
+	var o := pot / maxf(1.0, g)
+	var n := 5 if o >= 1.25 else (4 if o >= 1.1 else (3 if o >= .95 else (2 if o >= .82 else 1)))
+	return "★".repeat(n) + "☆".repeat(5 - n)
+
+func _genc_ad(rng: RandomNumberGenerator) -> String:
+	Taktik.yukle()
+	var lid := str(lig_veri().id) + ":"
+	var S: Array = []
+	for k in Taktik.V.havuz:
+		if not (k as String).begins_with(lid): continue
+		for h in Taktik.V.havuz[k]:
+			var p := str(h[1]).split(". ", true, 1)
+			if p.size() == 2 and p[1].length() >= 4 and not " " in p[1]: S.append(p[1])
+	var var_olan := {}
+	for g in altyapi(): var_olan[str(g.n)] = true
+	for _i in 40:
+		var a: String = S[rng.randi() % S.size()] if not S.is_empty() else "Yılmaz"
+		var b: String = S[rng.randi() % S.size()] if not S.is_empty() else "Demir"
+		var soy := a.left(maxi(2, a.length() / 2)) + b.substr(b.length() / 2)
+		var ad := "%s. %s" % ["ABCDEFGHIKLMNOPRSTUVYZ"[rng.randi() % 22], soy.capitalize() if soy.to_lower() == soy else soy]
+		if not var_olan.has(ad) and soy.length() >= 5 and _okunur(soy): return ad
+	return "K. Genç%d" % (rng.randi() % 90 + 10)
+
+static func _okunur(s: String) -> bool:   # üç ünsüz yan yana ya da aynı harf üç kez yok; en az iki ünlü
+	var u := 0; var sesli := 0
+	for ch in s.to_lower():
+		if ch in "aeıioöuüáéíóúàèìòùâêîôûãõäëïy":
+			u = 0; sesli += 1
+		else:
+			u += 1
+			if u >= 3: return false
+	return sesli >= 2
+
+func _genc_no(kullanilan: Dictionary) -> int:
+	for n in range(30, 99):
+		if not kullanilan.has(n): return n
+	return 99
+
+func _altyapi_gelir() -> void:   # sezonun gençleri (d.alt'a eklenir, d.altg'ye haber)
+	var rng := RandomNumberGenerator.new(); rng.seed = hash("%s|%d|%d|%d" % [str(lig_veri().id), biz(), int(d.get("sezon", 1)), Time.get_ticks_usec()])
+	var g := float(d.guc[biz()]) if (d.get("guc", []) as Array).size() > biz() else 90.0
+	var alti: bool = baskan()[1] == TARZ.altyapici
+	var kul := {}
+	Taktik.yukle()
+	for h in Taktik.V.havuz.get(str(lig_veri().id) + ":" + str(takim(biz()).id), []): kul[int(h[0])] = true
+	for x in altyapi(): kul[int(x.no)] = true
+	var gelen: Array = []
+	for _i in (4 if alti else 3):
+		var top := 0.0
+		for m in ALT_MEVKI: top += float(m[1])
+		var r := rng.randf() * top; var mv := "MOS"
+		for m in ALT_MEVKI:
+			r -= float(m[1]); if r <= 0.0: mv = str(m[0]); break
+		var pot := g * (rng.randf_range(1.15, 1.4) if rng.randf() < .1 else rng.randf_range(.75, 1.15)) * (1.06 if alti else 1.0)
+		var no := _genc_no(kul); kul[no] = true
+		var x := {"n": _genc_ad(rng), "m": mv, "yas": rng.randi_range(16, 17), "ca": snappedf(g * rng.randf_range(.5, .68), .1),
+			"pot": snappedf(minf(190.0, pot), .1), "a": false, "no": no, "s": int(d.get("sezon", 1))}
+		d.alt.append(x); gelen.append(x)
+	if not d.has("altg"): d.altg = []
+	d.altg.append([int(d.get("hafta", 0)), "gel", gelen.map(func(x): return str(x.n))])
+
+func _altyapi_isle() -> void:   # haftanın sonunda: gelişim
+	if altyapi().is_empty(): return
+	var c: float = [1.0, 1.0, 1.0, 1.3, .7][antrenman()]
+	var oynayan := {}
+	for o in _karne_son: oynayan[str(o)] = true
+	for g in altyapi():
+		var hiz: float = (.016 if bool(g.a) else .007) * c + (.01 if oynayan.has(str(g.n)) else 0.0)
+		g.ca = snappedf(minf(float(g.pot), float(g.ca) + (float(g.pot) - float(g.ca)) * hiz + .05), .1)
+	_karne_son = []
+var _karne_son: Array = []   # kullanıcının 3B maçında forma giyenler (kullanici_sonuc → _altyapi_isle)
+
+func altyapi_yukselt(i: int) -> void:
+	var A := altyapi_adaylar()
+	if A.is_empty(): return
+	var g: Dictionary = A[clampi(i, 0, A.size() - 1)]
+	g.a = true; g.sw = int(d.hafta)
+	if not d.has("altg"): d.altg = []
+	d.altg.append([int(d.hafta), "yuk", [str(g.n)]])
+	_kadro_on.clear(); _kadro_tam.clear(); _alt_on.clear()
+	if (d.get("golcu", []) as Array).size() > biz(): d.golcu[biz()] = _golcu_listesi(_kadro(true))   # simüle maçta gol payı ilk 11'e göre
+	alt_sec = 0
+	mesaj = _hb("%s A takıma yükseldi.", "%s promoted to the first team.") % str(g.n)
+	kaydet()
+
+func _altyapi_devret(eski: Array) -> void:   # yeni sezon (yeni_sezon'dan sonra): yaş, yaz gelişimi, ayrılanlar, yeni gelenler
+	var ayr: Array = []
+	for g in eski:
+		g.yas = int(g.yas) + 1
+		g.ca = snappedf(minf(float(g.pot), float(g.ca) + (float(g.pot) - float(g.ca)) * (.16 if bool(g.a) else .1)), .1)
+		g.erase("sw")
+		if not bool(g.a) and int(g.yas) >= ALT_YAS_SINIR: ayr.append(str(g.n)); continue
+		d.alt.append(g)
+	if not ayr.is_empty(): d.altg.append([0, "ayr", ayr])
+	_altyapi_gelir()
+	_kadro_on.clear(); _kadro_tam.clear(); _alt_on.clear()
+	if not altyapi_a_takim().is_empty(): d.golcu[biz()] = _golcu_listesi(_kadro(true))
+	kaydet()
+
+func altyapi_guven() -> float:
+	if not var_mi() or baskan()[1] != TARZ.altyapici: return 0.0
+	var n := 0
+	for x in d.get("altg", []):
+		if str(x[1]) == "yuk": n += 1
+	return minf(6.0, 2.0 * n)
+
+func altyapi_durum(ad: String) -> String:   # İlk 11 / Yedek / Kadro dışı / Altyapı
+	var k := _kadro(true)
+	for o in k.get("oy", []):
+		if str(o.n) == ad: return "İlk 11"
+	for o in k.get("yedek", []):
+		if str(o.n) == ad: return "Yedek"
+	return "Kadro dışı"
+
+func altyapi_ozet() -> String:   # kulüp raporu: "5 genç · 2 A takımda · en umutlu: X ★★★★☆"
+	var A := altyapi()
+	if A.is_empty(): return "—"
+	var en: Dictionary = A[0]
+	for g in A:
+		if float(g.pot) > float(en.pot): en = g
+	return _hb("%d genç · %d A takımda · en umutlu: %s %s", "%d youngsters · %d in the first team · best prospect: %s %s") % [A.size(), altyapi_a_takim().size(), str(en.n), potansiyel_yildiz(float(en.pot))]
+
+func altyapi_raporu() -> Array:   # sol panel: ["b"/"s"/"n", sol, sağ, vurgulu]
+	var r: Array = []
+	if not var_mi(): return r
+	var bk := baskan()
+	r.append(["b", "A TAKIMDAKİ GENÇLER", "", false])
+	var AT := altyapi_a_takim()
+	if AT.is_empty(): r.append(["n", _hb("Henüz A takımda genç yok. Altyapı görünümünde \"A takıma al\" ile bir gence şans ver.", "No youngsters in the first team yet. Give one a chance with \"Promote\" in this view."), "", false])
+	for g in AT:
+		r.append(["s", "%s · %s · %d" % [mevki_adi(str(g.m)), str(g.n), int(g.yas)], "%d  ·  %s  ·  %s" % [yetenek(float(g.ca)), potansiyel_yildiz(float(g.pot)), Dil.cevir(altyapi_durum(str(g.n))) if Dil.en else altyapi_durum(str(g.n))], true])
+	r.append(["b", "ALTYAPI", "", false])
+	var AD := altyapi_adaylar()
+	if AD.is_empty(): r.append(["n", _hb("Altyapıda bekleyen genç kalmadı; yeni sezonda yenileri gelir.", "No youngsters left in the academy; new ones arrive next season."), "", false])
+	for i in AD.size():
+		var g: Dictionary = AD[i]
+		r.append(["s", "%s · %s · %d" % [mevki_adi(str(g.m)), str(g.n), int(g.yas)], "%d  ·  %s" % [yetenek(float(g.ca)), potansiyel_yildiz(float(g.pot))], gorunum == "altyapi" and i == alt_sec])
+	r.append(["b", "ALTYAPI ŞEFİNİN NOTU", "", false])
+	r.append(["n", _hb("Sayı bugünkü yetenek, yıldızlar potansiyel. Gençler her hafta gelişir; A takımda, Yoğun antrenmanda ve forma giydikçe daha hızlı. A takıma alınmayan genç %d yaşında ayrılır.", "The number is current ability, the stars potential. Youngsters improve every week; faster in the first team, on Intensive training and when they play. Anyone not promoted leaves at %d.") % ALT_YAS_SINIR, "", false])
+	if bk[1] == TARZ.altyapici: r.append(["n", _hb("Başkan %s altyapıcı: gence verilen her şans yönetimin güvenini artırır.", "Chairman %s champions youth: every chance given to a youngster lifts the board's confidence.") % str(bk[0]), "", false])
+	return r
+
+func altyapi_haberleri(w: int) -> Array:   # w: oynanan haftanın sırası (0'dan); olay d.hafta = h'de olduysa w = max(0, h − 1)
+	var r: Array = []
+	for x in d.get("altg", []):
+		if maxi(0, int(x[0]) - 1) != w: continue
+		var A: Array = x[2]
+		match str(x[1]):
+			"gel": r.append(_hb("Altyapıdan yeni yetenekler: %s.", "New academy intake: %s.") % ", ".join(A.map(func(a): return _genc_metin(str(a)))))
+			"yuk":
+				var t := _hb("%s A takıma yükseldi.", "%s promoted to the first team.") % _genc_metin(str(A[0]))
+				if baskan()[1] == TARZ.altyapici: t += " " + _hb("Başkan %s memnun.", "Chairman %s is pleased.") % str(baskan()[0])
+				r.append(t)
+			"ayr": r.append(_hb("Altyapıdan ayrılan gençler: %s. Yolları açık olsun.", "Leaving the academy: %s. We wish them well.") % ", ".join(A))
+	return r
+func _genc_metin(ad: String) -> String:
+	for g in altyapi():
+		if str(g.n) == ad: return "%s (%d, %s, %s)" % [ad, int(g.yas), mevki_adi(str(g.m)), potansiyel_yildiz(float(g.pot))]
+	return ad

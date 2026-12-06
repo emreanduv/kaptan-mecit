@@ -450,7 +450,7 @@ static func _tarih_vr_satir(x: Array) -> String:
 	if s.length() > TARIH_VR_UZUNLUK: s = s.left(TARIH_VR_UZUNLUK - 1).strip_edges() + "…"
 	return s
 
-const VR_KULUP_ATLA := ["Derbiler (kazanılan · oynanan)", "Maaş bütçesi (sezon)", "Ödenen primler"]
+const VR_KULUP_ATLA := ["Derbiler (kazanılan · oynanan)", "Maaş bütçesi (sezon)", "Ödenen primler", "Altyapı"]
 func _lig_ciz() -> void:
 	var L: Lig = ana.lig
 	_yardim.visible = false; _yardim_alt.visible = false
@@ -518,12 +518,12 @@ func _lig_ciz() -> void:
 		for x in L.sezonun_11i():
 			var v := ["", Lig.mevki_adi(x[1]) + "  ·  " + x[2] + "  ·  " + x[3], "", "", "", "", "", str(x[4])]
 			for j in v.size(): sutun[j] += "\n" + v[j]
-	elif L.var_mi() and L.gorunum in ["ist", "rakip", "seyir", "kulup", "haber"]:
-		var rk: bool = L.gorunum == "rakip"; var sy: bool = L.gorunum == "seyir"; var ku: bool = L.gorunum == "kulup"; var hb: bool = L.gorunum == "haber"
-		if L.mesaj == "": _mesaj.text = ("HABERLER  ·  " if hb else "KULÜP RAPORU  ·  " if ku else "SEZON SEYRİ  ·  " if sy else ("RAKİP RAPORU  ·  " if rk else "İSTATİSTİKLER  ·  ")) + L.lig_veri().ad + "  ·  " + L.sezon_adi()
-		sutun = ["", "HABERLER" if hb else "KULÜP RAPORU" if ku else "SEZON SEYRİ" if sy else ("RAKİP RAPORU" if rk else "İSTATİSTİKLER"), "", "", "", "", "", ""]
+	elif L.var_mi() and L.gorunum in ["ist", "rakip", "seyir", "kulup", "haber", "altyapi"]:
+		var rk: bool = L.gorunum == "rakip"; var sy: bool = L.gorunum == "seyir"; var ku: bool = L.gorunum == "kulup"; var hb: bool = L.gorunum == "haber"; var al: bool = L.gorunum == "altyapi"
+		if L.mesaj == "": _mesaj.text = ("ALTYAPI  ·  " if al else "HABERLER  ·  " if hb else "KULÜP RAPORU  ·  " if ku else "SEZON SEYRİ  ·  " if sy else ("RAKİP RAPORU  ·  " if rk else "İSTATİSTİKLER  ·  ")) + L.lig_veri().ad + "  ·  " + L.sezon_adi()
+		sutun = ["", "ALTYAPI" if al else "HABERLER" if hb else "KULÜP RAPORU" if ku else "SEZON SEYRİ" if sy else ("RAKİP RAPORU" if rk else "İSTATİSTİKLER"), "", "", "", "", "", ""]
 		var kr: Array = L.kulup_raporu().filter(func(x): return x[0] != "n" and not str(x[1]) in VR_KULUP_ATLA) if ku else []   # 0.16.0: VR'da uzun notlar ve ayrıntı satırları yok; maliye sığsın
-		for x in (L.haberler(2).slice(0, 9) if hb else kr.slice(0, 20) if ku else L.sezon_seyri() if sy else (L.rakip_raporu() if rk else L.istatistik())).slice(0, 20 if ku else 18):
+		for x in (L.altyapi_raporu().filter(func(x): return x[0] != "n" and x[1] != "ALTYAPI ŞEFİNİN NOTU") if al else L.haberler(2).slice(0, 9) if hb else kr.slice(0, 20) if ku else L.sezon_seyri() if sy else (L.rakip_raporu() if rk else L.istatistik())).slice(0, 20 if ku else 18):
 			var v := ["", (("\u2014 " + x[1] + " \u2014") if x[0] == "b" else (x[1] if x[0] == "n" else x[1] + ":  " + x[2])), "", "", "", "", "", ""]
 			if hb and Dil.cevir(v[1]).length() > 58: v[1] = Dil.cevir(v[1]).left(57).strip_edges() + "…"   # haber satırı sağdaki menüye taşmasın
 			for j in v.size(): sutun[j] += "\n" + v[j]
@@ -590,7 +590,9 @@ func _lig_eylemler(L: Lig) -> void:
 		l.font_size = 38 if adim >= .07 else int(clampf(adim / .07 * 44.0, 28.0, 36.0))
 		if Dil.cevir(l.text).length() > 34 and l.text.count("  ·  ") >= 2:   # uzun kupa satırı (EN "PLAY THE MATCH · Group 2/3 · …") panelden taşmasın: tur adı sağdaki özette
 			var pr := l.text.split("  ·  "); l.text = pr[0] + "  ·  " + pr[pr.size() - 1]
+		if L.satirlar()[i] == "A takıma al" and " (" in l.text: l.text = l.text.left(l.text.find(" (")) + ("  ›" if sec else "")   # 0.17.0: VR'da yalnız ad (sütuna sığsın)
 		if Dil.cevir(l.text).length() > 24: l.font_size = mini(l.font_size, 30)
+		if _lig_iki_sutun and Dil.cevir(l.text).length() > 22 and L.satirlar().has("A takıma al"): l.font_size = mini(l.font_size, 22)   # altyapı görünümünde iki uzun satır yan yana
 		if _lig_iki_sutun and i < ss and Dil.cevir(l.text).length() > 20: l.font_size = mini(l.font_size, 26)   # sol sütunda uzun satır (Satın alımı geri yükle) tabloya binmesin
 		if _lig_iki_sutun: l.position = Vector3(.26 if i < ss else .62, -.08 - (i % ss) * adim, .001)
 		else: l.position = Vector3(.45, -.08 - i * adim, .001)
