@@ -101,6 +101,11 @@ func _ready() -> void:
 		_arg[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	if _arg.has("tohum"): seed(int(_arg.tohum))
 	if _arg.has("hafif"): hafif = true
+	if OS.has_feature("web") and not hafif and not _web_gpu_tam():
+		# bu tarayıcı/ekran kartı çok örnekli kayan noktalı çizim tamponunu kabul etmiyor
+		# (Dell RX 580 + Claude tarayıcı paneli: GL 36061 FRAMEBUFFER_UNSUPPORTED) → hafif çizim
+		hafif = true
+		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 	if _arg.has("dil"): Dil.ayarla(_arg.dil == "en", false)
 	else: Dil.kur()
 	veri = JSON.parse_string(FileAccess.get_file_as_string("res://veri/takimlar.json"))
@@ -1401,3 +1406,23 @@ func _gosterim_kur() -> void:
 	var L: Array = lg.takimlar
 	var a := randi() % L.size(); var b := (a + 1 + randi() % (L.size() - 1)) % L.size()
 	_mac_kur(Taktik.kadro_kur(L[a], lg.id), Taktik.kadro_kur(L[b], lg.id), 4, 1, true)
+
+# ---------- web: ekran kartı yoklaması ----------
+# Godot uyumluluk çizicisi MSAA + parıltıda çok örnekli RGBA16F tampon ister. Bazı tarayıcı/ekran
+# kartı ikilileri (yazılım çizici, eski sürücü, gömülü tarayıcı) bunu reddeder ve maç açılınca
+# çizim çöker. Açılışta küçük bir WebGL2 tuvalinde aynı tamponu kurup sınarız; olmazsa hafif çizim.
+func _web_gpu_tam() -> bool:
+	var js := """(function(){try{
+var c=document.createElement('canvas');var g=c.getContext('webgl2');if(!g)return 0;
+var ok=function(fmt,s){var fb=g.createFramebuffer(),rb=g.createRenderbuffer();g.bindFramebuffer(g.FRAMEBUFFER,fb);g.bindRenderbuffer(g.RENDERBUFFER,rb);
+if(s>0)g.renderbufferStorageMultisample(g.RENDERBUFFER,Math.min(s,g.getParameter(g.MAX_SAMPLES)),fmt,64,64);else g.renderbufferStorage(g.RENDERBUFFER,fmt,64,64);
+g.framebufferRenderbuffer(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.RENDERBUFFER,rb);var st=g.checkFramebufferStatus(g.FRAMEBUFFER);
+g.bindFramebuffer(g.FRAMEBUFFER,null);g.deleteFramebuffer(fb);g.deleteRenderbuffer(rb);return st===g.FRAMEBUFFER_COMPLETE&&g.getError()===0;};
+if(!g.getExtension('EXT_color_buffer_float'))return 0;
+var d=g.getExtension('WEBGL_debug_renderer_info');var r=d?String(g.getParameter(d.UNMASKED_RENDERER_WEBGL)):'';
+if(/swiftshader|llvmpipe|software|basic render/i.test(r))return 0;
+var t=ok(g.RGBA16F,2)&&ok(g.RGBA16F,0)&&ok(g.RGBA8,2);
+var l=g.getExtension('WEBGL_lose_context');if(l)l.loseContext();return t?1:0;
+}catch(e){return 0;}})()"""
+	var r = JavaScriptBridge.eval(js, true)
+	return int(r) == 1
