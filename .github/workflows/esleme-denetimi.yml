@@ -1,0 +1,54 @@
+name: KM ↔ CBM eşleme denetimi
+# Kaptan Mecit ile Champion Battle Manager tek oyun (CLAUDE.md). Her gün ve her main / champion-4 gönderiminde
+# iki tarafı karşılaştırır, ESLEME-RAPORU.md'yi günceller; KRİTİK fark varsa kırmızı biter (GitHub e-postayla haber verir).
+on:
+  schedule:
+    - cron: "17 5 * * *"        # her sabah 08:17 (İstanbul)
+  push:
+    branches: [main, champion-4]
+    paths-ignore: ["ESLEME-RAPORU.md", "YAYIN-DURUMU.md"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: esleme-denetimi, cancel-in-progress: true }
+jobs:
+  denetim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, path: km }
+      - uses: actions/checkout@v4
+        with: { ref: champion-4, path: c4, sparse-checkout: www }
+      - uses: actions/checkout@v4
+        with: { repository: emreanduv/legend-heads, ref: cbm4-kaynak, path: src }
+      - uses: actions/checkout@v4
+        with: { repository: emreanduv/emreanduv.github.io, path: site, sparse-checkout: kaptan-mecit-3 }
+      - uses: actions/checkout@v4
+        with: { repository: emreanduv/emreanduv-tamga-yolu, path: evren, sparse-checkout: evren }
+      - name: Tarihler (KM3 web derlemesi, CBM'in son başarılı iOS derlemesi)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          echo "KM3=$(gh api 'repos/emreanduv/emreanduv.github.io/commits?path=kaptan-mecit-3/index.pck&per_page=1' -q '.[0].commit.committer.date[0:10]')" >> "$GITHUB_ENV"
+          echo "CBM=$(gh api 'repos/emreanduv/kaptan-mecit/actions/workflows/champion-ios.yml/runs?status=success&per_page=1' -q '.workflow_runs[0].created_at[0:10]')" >> "$GITHUB_ENV"
+      - name: Denetim
+        id: d
+        run: |
+          set +e
+          python3 km/araclar/esleme-denetimi.py --km km --cbm-www c4/www --cbm-src src \
+            --km3-web site/kaptan-mecit-3 --gelisim evren/evren/GELISIM.md \
+            --km3-web-tarih "$KM3" --cbm-tarih "$CBM" --rapor km/ESLEME-RAPORU.md
+          echo "kod=$?" >> "$GITHUB_OUTPUT"
+          cat km/ESLEME-RAPORU.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Raporu main'e yaz
+        working-directory: km
+        run: |
+          git config user.name "esleme-denetimi"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # yalnız durum değiştiyse yaz (saat satırı her gün değişir, onu sayma)
+          if git diff --quiet -I '^[0-9]{2}\.[0-9]{2}\.[0-9]{4} ' -- ESLEME-RAPORU.md 2>/dev/null && git ls-files --error-unmatch ESLEME-RAPORU.md >/dev/null 2>&1; then echo "değişiklik yok"; exit 0; fi
+          git add ESLEME-RAPORU.md && git commit -qm "ESLEME-RAPORU: $(grep -o 'durum: \*\*[A-ZÇĞİÖŞÜ]*' ESLEME-RAPORU.md | cut -d'*' -f3) [skip ci]"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
+      - name: Kritik fark varsa kırmızı
+        if: steps.d.outputs.kod != '0'
+        run: |
+          echo "::error::KM ↔ CBM eşlemesinde kritik fark var; ESLEME-RAPORU.md"
+          exit 1
