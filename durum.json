@@ -1,0 +1,67 @@
+{
+ "app": "Champion Battle Soccer Manager",
+ "surumler": [
+  [
+   "4.24.3",
+   "PREPARE_FOR_SUBMISSION",
+   "IOS"
+  ],
+  [
+   "4.24.2",
+   "READY_FOR_SALE",
+   "IOS"
+  ],
+  [
+   "4.24.0",
+   "READY_FOR_SALE",
+   "IOS"
+  ],
+  [
+   "4.23.7",
+   "READY_FOR_SALE",
+   "IOS"
+  ],
+  [
+   "4.23.6",
+   "READY_FOR_SALE",
+   "IOS"
+  ],
+  [
+   "4.11.1",
+   "READY_FOR_SALE",
+   "IOS"
+  ],
+  [
+   "4.11.0",
+   "READY_FOR_SALE",
+   "IOS"
+  ],
+  [
+   "4.10.1",
+   "READY_FOR_SALE",
+   "IOS"
+  ],
+  [
+   "4.7.0",
+   "READY_FOR_SALE",
+   "IOS"
+  ],
+  [
+   "4.6.0",
+   "READY_FOR_SALE",
+   "IOS"
+  ]
+ ],
+ "hazirlanan": [
+  "4.24.3",
+  "PREPARE_FOR_SUBMISSION"
+ ],
+ "diller": [
+  "tr",
+  "en-US"
+ ],
+ "derleme": "127",
+ "hatalar": [
+  "PATCH v1/builds/6c33ed1a-8419-40c2-ad3f-5eac77c77c04 -> 409 {\n  \"errors\" : [ {\n    \"id\" : \"fbfddf06-2eb0-44e2-92c2-2e96c7f34caa\",\n    \"status\" : \"409\",\n    \"code\" : \"ENTITY_ERROR.ATTRIBUTE.INVALID\",\n    \"title\" : \"The provided entity includes an attribute with an invalid value\",\n    \"detail\" : \"You cannot update when the value is already set.\",\n    \"source\" : {\n      \"pointer\" : \"/data/attributes/usesNonExemptEncryption\"\n    }\n  } ]\n}"
+ ]
+}
