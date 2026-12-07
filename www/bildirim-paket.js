@@ -26,3 +26,4 @@ BildirimOrtak.kur({
   kayitAnahtari: /^cbm(?!\.tam$)/,
   renk: { zemin: '#10171f', yazi: '#eef2f6', vurgu: '#e8b84a' }
 });
+if (window.Vitrin) /* Vitrin (P06): Diğer oyunlarımız */ Vitrin.kur({ urun: 'cbm', dil: () => document.documentElement.lang === 'en' ? 'en' : 'tr', renk: { zemin: '#10171f', yazi: '#eef2f6', vurgu: '#e8b84a' } });
