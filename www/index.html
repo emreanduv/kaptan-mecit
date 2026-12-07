@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="tr">
 <head><script src="ses-kurtarici.js"></script><script src="titresim.js"></script>
-<meta charset="utf-8"><script src="esitle.js"></script>
+<meta charset="utf-8"><script src="esitle.js"></script><script src="tam-surum.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0d2416">
 <title>Kaptan Mecit</title>
@@ -60,6 +60,8 @@ button{font-family:var(--f);color:inherit;cursor:pointer;border:0}
     <button class="oyun klasik" data-oyun="klasik"><b data-m="kb"></b><strong data-m="ka"></strong><small data-m="ks"></small><i>⚽</i></button>
     <button class="oyun modern" data-oyun="modern"><b data-m="mb"></b><strong data-m="ma"></strong><small data-m="ms"></small><i>🏟️</i></button>
     <button class="oyun kafa" data-oyun="kafa"><b data-m="tb"></b><strong data-m="ta"></strong><small data-m="ts"></small><i>🧔</i></button>
+    <button class="alt" id="tamAl" hidden></button>
+    <button class="alt" id="tamGeri" hidden></button>
     <button class="alt" id="dilDon" data-m="dil"></button>
   </div>
   <p class="credit" data-m="credit"></p>
@@ -97,7 +99,17 @@ if(/[?&]sec=1/.test(location.search)&&oku('km.dil'))oyunEkrani();else dilEkrani(
 window.addEventListener('pageshow',()=>{$('#yukle').hidden=true});
 </script>
 <script>/* Ekran uyanık kalsın (web, PWA, VR tarayıcı): dokunulmasa da kararmasın */(function(){var k=null;function al(){try{if(!k&&navigator.wakeLock&&document.visibilityState==='visible')navigator.wakeLock.request('screen').then(function(x){k=x;x.addEventListener('release',function(){k=null;});}).catch(function(){});}catch(e){}}['pointerdown','keydown','touchend'].forEach(function(e){addEventListener(e,al,{passive:true});});document.addEventListener('visibilitychange',al);al();})();</script>
-<script src="vitrin.js"></script>
+<script>/* Tam Sürüm (G70): açılışta da her zaman bulunur; Klasik ve Modern için tek satın alma (tam-surum.js) */
+(function(){var K=window.KMTam,a=document.getElementById('tamAl'),g=document.getElementById('tamGeri');if(!K||!a)return;
+  function en(){try{return localStorage.getItem('km.dil')==='en'}catch(e){return false}}
+  function T(tr,e){return en()?e:tr}
+  function goster(m){var sat=K.satisVar()&&!K.tamMi();a.hidden=g.hidden=!sat;
+    a.textContent=m||T('★ Tam Sürüm · ','★ Full Version · ')+K.fiyat;g.textContent=T('Satın alımı geri yükle','Restore purchase')}
+  function is(al){if(K.mesgul())return;goster(T('Mağazaya bağlanılıyor…','Connecting to the store…'));
+    (al?K.satinAl():K.geriYukle()).then(function(ok){goster();if(!ok){a.textContent=al?T('Satın alma tamamlanmadı','The purchase was not completed'):T('Bu hesapta Tam Sürüm bulunamadı','No Full Version on this account');setTimeout(goster,3500)}})}
+  a.addEventListener('click',function(){is(true)});g.addEventListener('click',function(){is(false)});
+  goster();K.fiyatYenile().then(function(){goster()});document.addEventListener('click',function(e){if(e.target&&e.target.closest&&e.target.closest('.dil'))setTimeout(goster,50)},true)})();
+</script><script src="vitrin.js"></script>
 <script>if (window.Vitrin) /* Vitrin (P06): Diğer oyunlarımız */ Vitrin.kur({ urun: 'kaptanmecit', dil: () => { try { return localStorage.getItem('km.dil') === 'en' ? 'en' : 'tr'; } catch (e) { return 'tr'; } }, menuDugmesi: '#dilDon', renk: { zemin: '#0f1a13', yazi: '#f3ead6', vurgu: '#ffcf4a' } });</script>
 </body>
 </html>

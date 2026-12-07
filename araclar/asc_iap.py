@@ -35,7 +35,9 @@ if iap:
     out['surum'] = VID
     if VID:
         var = {l['attributes']['locale'] for l in ((api('GET', f'v1/inAppPurchaseVersions/{VID}/localizations?limit=200') or {}).get('data') or [])}
-        for loc, ad, ac in [('tr', 'Tam Sürüm', 'Bütün sezonlar ve Challenge Modu, tek seferlik ödeme'), ('en-US', 'Full Version', 'Every season and Challenge Mode, one-time payment'), ('en-GB', 'Full Version', 'Every season and Challenge Mode, one-time payment')]:
+        ATR = os.environ.get('ACIKLAMA_TR') or 'Bütün sezonlar ve Challenge Modu, tek seferlik ödeme'
+        AEN = os.environ.get('ACIKLAMA_EN') or 'Every season and Challenge Mode, one-time payment'
+        for loc, ad, ac in [('tr', 'Tam Sürüm', ATR), ('en-US', 'Full Version', AEN), ('en-GB', 'Full Version', AEN)]:
             if loc not in var:
                 api('POST', 'v2/inAppPurchaseLocalizations', {'data': {'type': 'inAppPurchaseLocalizations', 'attributes': {'locale': loc, 'name': ad, 'description': ac},
                     'relationships': {'version': {'data': {'type': 'inAppPurchaseVersions', 'id': VID}}}}})

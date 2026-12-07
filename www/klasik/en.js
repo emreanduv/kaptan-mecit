@@ -13,6 +13,15 @@
   document.documentElement.lang='en';
 
   var D=[
+  // Tam Sürüm
+  ['★ TAM SÜRÜM','★ FULL VERSION'],['TAM SÜRÜM','FULL VERSION'],['SATIN ALIMI GERİ YÜKLE','RESTORE PURCHASE'],
+  ["Kupalar Tam Sürüm'le açılır.",'Cups unlock with the Full Version.'],
+  ["Sezonun ilk yarısı bitti. Sezonun kalanı, sonraki sezonlar ve kupalar Tam Sürüm'le açılır; kariyerin kayıtlı, kaldığın yerden sürer.",'The first half of the season is over. The rest of the season, later seasons and cups unlock with the Full Version; your career is saved and continues where you left off.'],
+  ['Tek seferlik ödeme, reklam yok.','One-time payment, no ads.'],['tek seferlik','one-time'],['reklam yok','no ads'],
+  ['Tam Sürüm açık. Teşekkürler!','Full Version unlocked. Thank you!'],['Sezonun tamamı, sonraki sezonlar ve kupalar. Tek seferlik','The whole season, later seasons and cups. One-time'],
+  ['Mağaza açılıyor…','Opening the store…'],['Satın alım aranıyor…','Looking for your purchase…'],['Tam Sürüm açıldı. Teşekkürler!','Full Version unlocked. Thank you!'],
+  ['Tam Sürüm geri yüklendi.','Full Version restored.'],['Satın alma tamamlanmadı.','The purchase was not completed.'],['Bu hesapta Tam Sürüm bulunamadı.','No Full Version found on this account.'],
+  ['Oyun hiçbir veri toplamaz. Kariyerin, ayarların ve rehber ilerlemen yalnız bu cihazda durur; Tam Sürüm hakkın silinmez.','The game collects no data. Your career, settings and tips progress stay on this device only; your Full Version is kept.'],
   // ana menü ve ekranlar
   ['Tüm kulüp ve oyuncu adları kurmacadır.','All club and player names are fictional.'],['Sürüm','Version'],
   ['HIZLI MAÇ','QUICK MATCH'],['Hızlı Maç','Quick Match'],['İki takım seç, sahaya çık','Pick two teams and kick off'],

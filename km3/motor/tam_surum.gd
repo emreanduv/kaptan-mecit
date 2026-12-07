@@ -3,6 +3,9 @@
 # sonraki sezonlar, kupalar ve Milletler Kupası) Tam Sürüm ister. Kilit ekranı maçın ortasında değil, hafta sonunda,
 # lig ekranında çıkar (Lig.satirlar / Lig.bas).
 # Mağaza: Meta Quest'te Meta Platform SDK (godot_meta_toolkit, MetaPlatformSDK tekili), dayanıklı ürün SKU "tam_surum".
+# Telefon (iOS / Android, Kaptan Mecit uygulamasının içindeki Modern): web derlemesi, satın alma uygulamanın ortak
+# ../tam-surum.js dosyasındaki window.KMTam üzerinden (App Store / Google Play, ürün com.anduv.kaptanmecit.tamsurum);
+# hak kaydı Klasik ile ortak, birinde alınan ikisinde de açılır. Tarayıcıda ve CBM içinde KMTam satış vermez → kilit yok.
 # Satın alma olmayan derlemede (web, masaüstü, eklentisiz derleme) mağaza "" kalır ve kilit hiç görünmez.
 # Satın alma durumu user://km3-tam.cfg'de: çevrimdışıyken son bilinen durum. "Verilerimi sil" bu dosyayı SİLMEZ.
 extends RefCounted
@@ -13,7 +16,7 @@ const SKU := "tam_surum"
 const META_APP := "1488865890970681"
 const FIYAT := "1,99 $"
 
-static var magaza := ""          # "", "meta" ya da "sahte" (deneme: --magaza=sahte)
+static var magaza := ""          # "", "meta", "web" (telefon uygulaması, KMTam) ya da "sahte" (deneme: --magaza=sahte)
 static var alindi := false
 static var fiyat := FIYAT        # mağazadan gelirse yerel biçimli fiyat
 static var _sdk: Object = null
@@ -35,6 +38,13 @@ static func kilit_var() -> bool: return magaza != "" and not alindi
 static func baslat(sahte := "") -> void:
 	yukle()
 	if sahte != "": magaza = "sahte"; return
+	if OS.has_feature("web") and _js_var():
+		magaza = "web"
+		_web_goc()
+		alindi = bool(JavaScriptBridge.eval("KMTam.tamMi()", true))
+		var f = JavaScriptBridge.eval("KMTam.fiyat", true)
+		if f != null and str(f) != "": fiyat = str(f)
+		return
 	if OS.has_feature("android") and Engine.has_singleton("MetaPlatformSDK"):
 		_sdk = Engine.get_singleton("MetaPlatformSDK"); magaza = "meta"
 		_meta_baslat()
@@ -58,6 +68,9 @@ static func satin_al() -> String:
 	var r := ""
 	if magaza == "sahte":
 		alindi = true; _yaz(); r = "Tam Sürüm açıldı. Teşekkürler!"
+	elif magaza == "web":
+		alindi = await _js("satinAl")
+		r = "Tam Sürüm açıldı. Teşekkürler!" if alindi else "Satın alma tamamlanmadı."
 	elif magaza == "meta":
 		if not _hazir: await _meta_baslat()
 		if not _hazir: r = "Mağazaya ulaşılamadı; internet bağlantını kontrol edip yeniden dene."
@@ -77,6 +90,9 @@ static func geri_yukle() -> String:
 	var r := ""
 	if magaza == "sahte":
 		yukle(); r = "Tam Sürüm geri yüklendi." if alindi else "Bu hesapta Tam Sürüm satın alımı bulunamadı."
+	elif magaza == "web":
+		alindi = await _js("geriYukle")
+		r = "Tam Sürüm geri yüklendi." if alindi else "Bu hesapta Tam Sürüm satın alımı bulunamadı."
 	elif magaza == "meta":
 		if not _hazir: await _meta_baslat()
 		if not _hazir: r = "Mağazaya ulaşılamadı; internet bağlantını kontrol edip yeniden dene."
@@ -96,6 +112,40 @@ static func _sahiplik(kesin := false) -> void:
 		if str(_alan(p, "sku")) == SKU: var_mi = true
 	if var_mi != alindi:
 		alindi = var_mi; _yaz()
+
+# ---------- Telefon (web derlemesi): window.KMTam köprüsü ----------
+static func _js_var() -> bool:
+	return bool(JavaScriptBridge.eval("!!(window.KMTam && KMTam.satisVar())", true))
+
+# bir kez: bu sürümden önce ücretsiz kısmı geçmiş Modern oyuncusuna hediye (Klasik'inki tam-surum.js'te)
+static func _web_goc() -> void:
+	var c := ConfigFile.new()
+	c.load(KAYIT)
+	if bool(c.get_value("tam", "goc", false)): return
+	c.set_value("tam", "goc", true); c.save(KAYIT)
+	var ileride := FileAccess.file_exists("user://km3-kupa.json")
+	if FileAccess.file_exists("user://km3-lig.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("user://km3-lig.json"))
+		if d is Dictionary and d.has("fikstur"):
+			ileride = ileride or int(d.get("sezon", 1)) > 1 or int(d.get("hafta", 0)) >= (d.fikstur as Array).size() / 2
+	if ileride: JavaScriptBridge.eval("KMTam.tamAc('eski-oyuncu')", true)
+
+class _JsBekle extends RefCounted:
+	signal bitti(sonuc)
+	var cb
+	func _init() -> void: cb = JavaScriptBridge.create_callback(_don)
+	func _don(args) -> void: bitti.emit(bool(args[0]) if args.size() > 0 else false)
+
+# KMTam.satinAl / geriYukle Promise döndürür; sonucu bekler
+static func _js(yontem: String) -> bool:
+	var km = JavaScriptBridge.get_interface("KMTam")
+	if km == null: return false
+	var b := _JsBekle.new()
+	var pr = km.satinAl() if yontem == "satinAl" else km.geriYukle()
+	if pr == null: return bool(JavaScriptBridge.eval("KMTam.tamMi()", true))
+	pr.then(b.cb)
+	var sonuc = await b.bitti
+	return bool(sonuc)
 
 # ---------- SDK yardımcıları (eklenti sürümleri arasındaki ad farklarına dayanıklı) ----------
 static func _bekle(istek):

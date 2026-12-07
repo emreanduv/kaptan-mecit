@@ -5,6 +5,9 @@ on:
       bundle: { description: "Paket kimliği", default: "com.championchess.manager" }
       urun: { description: "Ürün kimliği", default: "com.championchess.manager.tamsurum" }
       fiyat: { description: "ABD fiyatı", default: "1.99" }
+      foto: { description: "İnceleme görseli (repo yolu)", default: "araclar/champion-iap-inceleme.png" }
+      aciklama_tr: { description: "Türkçe açıklama (boşsa CBM'inki)", default: "" }
+      aciklama_en: { description: "İngilizce açıklama (boşsa CBM'inki)", default: "" }
 permissions:
   contents: write
 env:
@@ -20,7 +23,7 @@ jobs:
         run: mkdir -p ~/private_keys && printf '%s' "$P8" > ~/private_keys/AuthKey_${ASC_KEY_ID}.p8
       - run: pip3 install --quiet pyjwt cryptography
       - name: Ürünü kur
-        env: { BUNDLE: "${{ inputs.bundle }}", URUN: "${{ inputs.urun }}", FIYAT: "${{ inputs.fiyat }}", FOTO: "araclar/champion-iap-inceleme.png" }
+        env: { BUNDLE: "${{ inputs.bundle }}", URUN: "${{ inputs.urun }}", FIYAT: "${{ inputs.fiyat }}", FOTO: "${{ inputs.foto }}", ACIKLAMA_TR: "${{ inputs.aciklama_tr }}", ACIKLAMA_EN: "${{ inputs.aciklama_en }}" }
         run: python3 araclar/asc_iap.py
       - name: Sonucu durum-iap dalına yaz
         if: always()

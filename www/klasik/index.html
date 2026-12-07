@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="tr">
 <head><script>/* uygulama içinde ekran yönü: Klasik hem dik hem yatay (Modern'den dönünce kilit açılır) */try{var so=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.ScreenOrientation;if(so)so.unlock().catch(function(){})}catch(e){}</script><script src="ses-kurtarici.js"></script><script src="titresim.js"></script><script src="en.js"></script>
-<meta charset="utf-8"><script src="../esitle.js"></script>
+<meta charset="utf-8"><script src="../tam-surum.js"></script><script src="../esitle.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1f3b3c">
 <title>Kaptan Mecit</title>
@@ -428,7 +428,15 @@ async function kmPuanVer(){const p=kmOku('km.puan',{g:0,n:0,tamam:false});p.tama
   try{window.open(kmMagaza(),'_blank')}catch(e){location.href=kmMagaza()}}
 function kmPuanKutusu(){return `<div class="rh-ort" id="puanKutu"><div class="card"><h3>KAPTAN MECİT HOŞUNA GİTTİ Mİ?</h3><p>Beğendiysen mağazada birkaç yıldızla destek olur musun? Bir önerin varsa onu da dinleriz.</p>
   <button class="big" data-act="puanVer">★ PUAN VER</button><div class="row"><button class="alt dark" data-act="puanOneri">ÖNERİM VAR</button><button class="alt ghost" data-act="puanSonra">SONRA</button></div></div></div>`}
-/* verilerimi sil: kariyer, ayarlar, rehber ve puan bilgisi bu cihazdan silinir (oyunda satın alma yok) */
+/* Tam Sürüm (G70, 1,99 $): ücretsiz indirme; hızlı maç her zaman, ligde ilk sezonun ilk yarısı. Sezonun kalanı, sonraki
+   sezonlar ve kupalar Tam Sürüm'le. Kilit hafta aralarında lig ekranında; maçın ortasında hiçbir şey açılmaz. Ortak dosya: ../tam-surum.js */
+function kmKilit(){return !!(window.KMTam&&KMTam.kilitVar())}
+function kmLigKilit(c){c=c||S.car;return kmKilit()&&!!c&&!c.done&&c.week>Math.floor(c.fx.length/2)}  /* sonraki sezona ancak sezon bitince geçilir; sezonun ikinci yarısı da kilitli */
+function kmTamKart(kupa){const f=esc(window.KMTam?KMTam.fiyat:'1,99 $');return `<div class="card"><h3>★ TAM SÜRÜM</h3><p>${kupa?'Kupalar Tam Sürüm\'le açılır.':'Sezonun ilk yarısı bitti. Sezonun kalanı, sonraki sezonlar ve kupalar Tam Sürüm\'le açılır; kariyerin kayıtlı, kaldığın yerden sürer.'} Tek seferlik ödeme, reklam yok.</p>${UI.tamMsg?`<p style="font-weight:800">${esc(UI.tamMsg)}</p>`:''}<button class="big" data-act="tamAl">TAM SÜRÜM · ${f}</button><button class="alt dark" data-act="tamGeri">SATIN ALIMI GERİ YÜKLE</button></div>`}
+function kmTamAyar(){if(!window.KMTam||!KMTam.satisVar())return'';return `<div class="card"><h3>★ TAM SÜRÜM</h3>${KMTam.tamMi()?'<p class="dim" style="font-size:13px">Tam Sürüm açık. Teşekkürler!</p>':`<p class="dim" style="font-size:13px">Sezonun tamamı, sonraki sezonlar ve kupalar. Tek seferlik ${esc(KMTam.fiyat)}.</p>${UI.tamMsg?`<p style="font-weight:800">${esc(UI.tamMsg)}</p>`:''}<button class="alt" data-act="tamAl">★ TAM SÜRÜM · ${esc(KMTam.fiyat)}</button><button class="alt dark" data-act="tamGeri">SATIN ALIMI GERİ YÜKLE</button>`}</div>`}
+function kmTamIslem(al){if(!window.KMTam||KMTam.mesgul())return;UI.tamMsg=al?'Mağaza açılıyor…':'Satın alım aranıyor…';render();
+  (al?KMTam.satinAl():KMTam.geriYukle()).then(ok=>{UI.tamMsg=ok?(al?'Tam Sürüm açıldı. Teşekkürler!':'Tam Sürüm geri yüklendi.'):(al?'Satın alma tamamlanmadı.':'Bu hesapta Tam Sürüm bulunamadı.');render()})}
+/* verilerimi sil: kariyer, ayarlar, rehber ve puan bilgisi bu cihazdan silinir (Tam Sürüm hakkı korunur) */
 function kmVerileriSil(){try{for(const k of Object.keys(localStorage))if(k===SAVE_KEY||/^km\./.test(k))localStorage.removeItem(k)}catch(e){}try{sessionStorage.clear()}catch(e){}location.reload()}
 function kmTost(t){let el=$('#kmTost');if(!el){el=document.createElement('div');el.id='kmTost';el.className='km-tost';document.body.appendChild(el)}el.textContent=t;el.hidden=false;clearTimeout(kmTost.to);kmTost.to=setTimeout(()=>el.hidden=true,2600)}
 
@@ -515,7 +523,7 @@ function kupaScreen(){if(S.kupa&&(!kupaTakim(S.kupa.ben)||S.kupa.esle.some(t=>t.
      <div class="card"><h3>KUPA</h3><div class="chips">${KUPA_TANIM.map(x=>`<button class="chip ${x.id===id?'on':''}" data-act="ksec" data-v="${x.id}">${x.id==='kit'?'🌍 ':'🏆 '}${esc(x.ad)}</button>`).join('')}</div>
       <p class="dim" style="margin:8px 0 0">${esc(K.kita)} · ${K.n} kulüp · tek maçlık eleme, berabere biterse uzatma ve penaltılar${id==='kit'?' · kıta kupalarının en güçlü kulüpleri':''}</p>
       <h3>KULÜP</h3><div class="teams">${t.map(x=>`<button class="tm ${UI.kteam===x.lg+':'+x.id?'on':''}" data-act="kteam" data-v="${x.lg}:${x.id}">${KIT(x)}<span><b>${esc(x.name)}</b><small>${esc(LEAGUES[x.lg].kurgu)} ${stars(x.str)}</small></span></button>`).join('')}</div></div>
-     <div class="stack"><button class="big" data-act="kbasla"${UI.kteam?'':' disabled'}>${UI.kteam?'KUPAYA BAŞLA<small>'+esc(kupaTakim(UI.kteam.split(':')).name)+'</small>':'KULÜP SEÇ'}</button></div></section>`}
+     <div class="stack">${kmKilit()?kmTamKart(true):`<button class="big" data-act="kbasla"${UI.kteam?'':' disabled'}>${UI.kteam?'KUPAYA BAŞLA<small>'+esc(kupaTakim(UI.kteam.split(':')).name)+'</small>':'KULÜP SEÇ'}</button>`}</div></section>`}
   const K=kupaTanim(k.id),bm=kupaBenimMac(k),ben=kupaTakim(k.ben),rak=bm&&kupaTakim(ayni(bm.a,k.ben)?bm.b:bm.a);
   const satir=m=>{const A=kupaTakim(m.a),B=kupaTakim(m.b),w=kupaKazanan(m),biz=ayni(m.a,k.ben)||ayni(m.b,k.ben);
     return `<div class="km ${biz?'biz':''}"><span class="${w&&ayni(w,m.a)?'w':''}">${esc(A.name)}</span><b>${m.s?`${m.s[0]}-${m.s[1]}${m.s[2]?` <small>(p ${m.s[2][0]}-${m.s[2][1]})</small>`:''}`:'–'}</b><span class="${w&&ayni(w,m.b)?'w':''}">${esc(B.name)}</span></div>`};
@@ -537,7 +545,7 @@ function homeScreen(){
    <div class="stack">${meta}
     <button class="big" data-act="quick">HIZLI MAÇ<small>İki takım seç, sahaya çık</small></button>
     <div class="row"><button class="alt" data-act="career">LİG<br><small style="font-family:var(--f);font-size:12px;font-weight:800">${carSub}</small></button><button class="alt dark" data-act="settings">AYARLAR<br><small style="font-family:var(--f);font-size:12px;font-weight:800">${['Kolay','Orta','Zor'][S.set.diff]} · ${S.set.dur} dk</small></button></div>
-    <button class="alt" data-act="kupa" style="width:100%">🏆 KUPALAR<br><small style="font-family:var(--f);font-size:12px;font-weight:800">${kupaAlt()}</small></button>${KM_GOMULU?'':'<button class="alt ghost" data-act="duzen" style="width:100%">DÜZENLEME MODU<br><small style="font-family:var(--f);font-size:12px;font-weight:800">kulüp ve oyuncu adları · paket paylaş</small></button>'}
+    ${kmKilit()?`<button class="alt" data-act="tamAl" style="width:100%">★ TAM SÜRÜM<br><small style="font-family:var(--f);font-size:12px;font-weight:800">tek seferlik ${esc(KMTam.fiyat)} · reklam yok</small></button>`:''}<button class="alt" data-act="kupa" style="width:100%">🏆 KUPALAR<br><small style="font-family:var(--f);font-size:12px;font-weight:800">${kupaAlt()}</small></button>${KM_GOMULU?'':'<button class="alt ghost" data-act="duzen" style="width:100%">DÜZENLEME MODU<br><small style="font-family:var(--f);font-size:12px;font-weight:800">kulüp ve oyuncu adları · paket paylaş</small></button>'}
     <div class="row"><button class="alt ghost" data-act="howto">NASIL OYNANIR?</button><button class="alt ghost" data-act="paylas">ARKADAŞINA ÖNER</button></div>
     ${KM_KABUK?'<button class="alt ghost" data-act="kabuk" style="width:100%">‹ OYUN SEÇİMİ</button>':''}<p class="credit">Bir Mr. Anduv! yapımıdır.</p>
    </div></section>`;
@@ -574,6 +582,7 @@ function careerScreen(){
   const me=team(c.lg,c.id),t=table(c),pos=t.findIndex(r=>r.id===c.id)+1,row=t[pos-1];
   let next;
   if(c.done){const h=c.history[c.history.length-1];next=`<div class="card"><h3>SEZON BİTTİ</h3><p><b>${esc(me.name)}</b> ligi <b>${pos}.</b> sırada bitirdi. Şampiyon: <b>${esc(h.champ)}</b>.</p><button class="big" data-act="newseason">YENİ SEZON</button>${pos<=3?`<button class="alt dark" data-act="paylasSezon">${pos===1?'🏆 ŞAMPİYONLUĞU PAYLAŞ':'📣 SEZONU PAYLAŞ'}</button>`:''}</div>`}
+  else if(kmLigKilit(c))next=kmTamKart(false);
   else{const m=myMatch(c),H=team(c.lg,m.h),A=team(c.lg,m.a),isH=m.h===c.id;
     next=`<div class="card"><h3>${c.week}. HAFTA · ${isH?'İÇ SAHA':'DEPLASMAN'}</h3><div class="vs"><div class="side">${KIT(H)}${esc(H.name)}</div><div class="mid">VS</div><div class="side">${KIT(A)}${esc(A.name)}</div></div>
      <button class="big" data-act="cplay">MAÇA ÇIK</button><button class="alt dark" data-act="csim">SİMÜLE ET</button></div>`}
@@ -634,8 +643,8 @@ function settingsScreen(){
   const seg=(k,opts)=>`<div class="chips">${opts.map(([v,l])=>`<button class="chip ${S.set[k]===v?'on':''}" data-act="set" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
   return `<section class="screen">${topbar('AYARLAR')}<div class="card"><h3>MAÇ SÜRESİ</h3>${seg('dur',[[2,'2 dk'],[4,'4 dk'],[6,'6 dk'],[8,'8 dk']])}<h3>ZORLUK</h3>${seg('diff',[[0,'Kolay'],[1,'Orta'],[2,'Zor']])}<h3>KAMERA</h3>${seg('cam',[[0,'Klasik'],[1,'Dinamik'],[2,'Tele'],[3,'Stadyum'],[4,'TV']])}<h3>SES</h3>${seg('snd',[[1,'Açık'],[0,'Kapalı']])}<h3>OYUNCU DEĞİŞİKLİĞİ</h3>${seg('asist',[[1,'🤖 Asistan yapsın'],[0,'Ben yaparım']])}<p class="dim" style="margin:0;font-size:13px">5 değişiklik hakkı, en fazla 3 arada (devre arası sayılmaz). Asistan yorgunluğa, sakatlığa ve skora bakarak değiştirir; maçta II menüsünden sen de değiştirebilirsin.</p></div>
    <div class="card"><h3>OYUN</h3><button class="alt dark" data-act="howtoS">❓ NASIL OYNANIR?</button>${kmMobil()?'<button class="alt dark" data-act="puanVer">★ PUAN VER</button>':''}<button class="alt dark" data-act="paylas">📣 ARKADAŞINA ÖNER</button></div>
-   <div class="card"><h3>GÖRÜŞ VE ÖNERİ</h3><p class="dim" style="font-size:13px">Bir hata gördün ya da aklına bir fikir geldi mi? Sürüm bilgisiyle hazır bir e-posta açılır.</p><button class="alt dark" data-act="bizeYaz">✉️ BİZE YAZ</button></div>
-   <div class="card"><h3>VERİLER</h3><p class="dim" style="font-size:13px">Oyun hiçbir veri toplamaz. Kariyerin, ayarların ve rehber ilerlemen yalnız bu cihazda durur.</p>${UI.silOnay?'<p style="font-weight:800;color:var(--red)">Kariyerin ve ayarların bu cihazdan silinecek. Emin misin?</p><div class="row"><button class="alt" data-act="veriSilEvet">EVET, SİL</button><button class="alt ghost" data-act="veriSilVazgec">VAZGEÇ</button></div>':'<button class="alt" data-act="veriSil">🗑 VERİLERİMİ SİL</button>'}</div>
+   ${kmTamAyar()}<div class="card"><h3>GÖRÜŞ VE ÖNERİ</h3><p class="dim" style="font-size:13px">Bir hata gördün ya da aklına bir fikir geldi mi? Sürüm bilgisiyle hazır bir e-posta açılır.</p><button class="alt dark" data-act="bizeYaz">✉️ BİZE YAZ</button></div>
+   <div class="card"><h3>VERİLER</h3><p class="dim" style="font-size:13px">Oyun hiçbir veri toplamaz. Kariyerin, ayarların ve rehber ilerlemen yalnız bu cihazda durur; Tam Sürüm hakkın silinmez.</p>${UI.silOnay?'<p style="font-weight:800;color:var(--red)">Kariyerin ve ayarların bu cihazdan silinecek. Emin misin?</p><div class="row"><button class="alt" data-act="veriSilEvet">EVET, SİL</button><button class="alt ghost" data-act="veriSilVazgec">VAZGEÇ</button></div>':'<button class="alt" data-act="veriSil">🗑 VERİLERİMİ SİL</button>'}</div>
    <p class="credit">Bir Mr. Anduv! yapımıdır. · Sürüm ${KM_SURUM} · Tüm kulüp ve oyuncu adları kurmacadır.</p></section>`;
 }
 function render(){
@@ -693,9 +702,9 @@ document.addEventListener('click',e=>{
     case'kupa':go('kupa');break;
     case'ksec':UI.kupa=v;UI.kteam=null;render();break;
     case'kteam':UI.kteam=v;render();break;
-    case'kbasla':if(UI.kteam){kupaBasla(UI.kupa,UI.kteam);render()}break;
-    case'kmac':kupaMac();break;
-    case'ksim':kupaSimMac();render();break;
+    case'kbasla':if(UI.kteam&&!kmKilit()){kupaBasla(UI.kupa,UI.kteam);render()}break;
+    case'kmac':if(!kmKilit())kupaMac();else render();break;
+    case'ksim':if(!kmKilit())kupaSimMac();render();break;
     case'kbirak':if(S.kupa&&(S.kupa.bitti||S.kupa.elendi)||UI.kbirakOnay){S.kupa=null;persist();UI.kbirakOnay=false}else{UI.kbirakOnay=true;setTimeout(()=>{UI.kbirakOnay=false},4000)}render();break;
     case'kpaylas':{const k=S.kupa;if(k)kmPaylas(`Kaptan Mecit'te ${kupaTakim(k.ben).name} ile ${kupaTanim(k.id).ad} şampiyonu oldum! 🏆`);break}
     case'career-new':UI.cteam=null;UI.clg=S.car?S.car.lg:UI.clg;go('career-new');break;
@@ -711,8 +720,10 @@ document.addEventListener('click',e=>{
     case'cstart':if(UI.cteam){newCareer(UI.clg,UI.cteam);UI.tab='tablo';go('career')}break;
     case'newseason':if(S.car){newCareer(S.car.lg,S.car.id);UI.tab='tablo';go('career')}break;
     case'ctab':UI.tab=v;render();break;
-    case'cplay':{const c=S.car,m=myMatch(c);if(!m)break;const me=team(c.lg,c.id),opp=team(c.lg,m.h===c.id?m.a:m.h);startMatch(me,opp,{week:c.week,home:m.h===c.id});break}
-    case'csim':{const c=S.car,m=myMatch(c);if(!m)break;const H=team(c.lg,m.h),A=team(c.lg,m.a);const[x,y]=simScore(H,A);finishWeek(x,y,null);render();break}
+    case'tamAl':kmTamIslem(true);break;
+    case'tamGeri':kmTamIslem(false);break;
+    case'cplay':{const c=S.car,m=myMatch(c);if(!m||kmLigKilit(c)){render();break}const me=team(c.lg,c.id),opp=team(c.lg,m.h===c.id?m.a:m.h);startMatch(me,opp,{week:c.week,home:m.h===c.id});break}
+    case'csim':{const c=S.car,m=myMatch(c);if(!m||kmLigKilit(c)){render();break}const H=team(c.lg,m.h),A=team(c.lg,m.a);const[x,y]=simScore(H,A);finishWeek(x,y,null);render();break}
   }
 });
 
