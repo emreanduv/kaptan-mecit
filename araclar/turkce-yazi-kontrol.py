@@ -21,5 +21,7 @@ for kok in koklar:
                     bozuk.append(f'{p}: latin yazı dosyasının aralığında U+0131 (ı) yok — iOS\'ta ı boş görünür'); break
             n = len(R.findall(s))
             if n: bozuk.append(f'{p}: {n} işaret (◀ ▶ ⏵ ⏸) U+FE0E olmadan — iOS emoji çizer')
+            n = s.count('�')   # 3) bozuk karakter (�): ör. Godot dışa aktarımı \u kaçışını bozunca (KM3 FM şeridi, Aralık 2026)
+            if n: bozuk.append(f'{p}: {n} bozuk karakter (�) — ekranda soru işaretli kutu görünür')
 if bozuk: print('\n'.join('✗ ' + b for b in bozuk)); sys.exit(1)
 print('✓ Türkçe yazı ve iOS işaretleri doğru')
