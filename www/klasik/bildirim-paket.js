@@ -27,3 +27,4 @@ BildirimOrtak.kur({
   kayitAnahtari: /^km\.|^retrolig\./,
   renk: { zemin: '#0f1a13', yazi: '#f3ead6', vurgu: '#ffcf4a' }
 });
+if (window.Vitrin) /* Vitrin (P06): Diğer oyunlarımız */ Vitrin.kur({ urun: 'kaptanmecit', dil: () => window.KM_DIL === 'en' ? 'en' : 'tr', menuDugmesi: '.row [data-act="paylas"]', ayarSatiri: '.card [data-act="paylas"]', yazi: { tr: { dugme: 'OYUNLARIMIZ', satir: 'DİĞER OYUNLARIMIZ', git: 'GÖZ AT' }, en: { dugme: 'OUR GAMES', satir: 'MORE OF OUR GAMES', git: 'BROWSE' } }, renk: { zemin: '#0f1a13', yazi: '#f3ead6', vurgu: '#ffcf4a' } });
