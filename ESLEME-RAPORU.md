@@ -1,6 +1,6 @@
 # KM ↔ CBM eşleme raporu
 
-07.12.2026 16:58 (İstanbul) · durum: **KIRMIZI**
+07.12.2026 17:02 (İstanbul) · durum: **KIRMIZI**
 
 Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak kümenin iki tarafa da yansıyıp yansımadığını denetler. Kaynak: `araclar/esleme-denetimi.py`, iş akışı `esleme-denetimi.yml` (her gün, her main/champion-4 gönderiminde).
 
@@ -10,6 +10,7 @@ Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak k
 
 ## Uyarı
 
+- ! vitrin.js iki tarafta farklı sürüm: www/vitrin.js=5daaf736, www/klasik/vitrin.js=5daaf736, c4/www/vitrin.js=2747d5fc → kaynaktaki son sürüm (vitrin.js: emreanduv-tamga-yolu ortak/, ötekiler: kervan-yolu) ikisine de kopyalanmalı.
 - ! Gelişim Defteri'nde bir tarafta yapılıp ötekinde bekleyen 14 iş:
     - G17 düzenleme + paket (KM ✓ · CBM ⏳)
     - G22 gece/gündüz (KM ✓ · CBM ⏳)
@@ -33,7 +34,6 @@ Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak k
 - ✓ ses-kurtarici.js iki tarafta birebir aynı.
 - ✓ titresim.js iki tarafta birebir aynı.
 - ✓ bildirim-ortak.js iki tarafta birebir aynı.
-- ✓ vitrin.js iki tarafta birebir aynı.
 - ✓ Reklam panoları (32) iki tarafta aynı.
 - ✓ KM: Türkçe yazı ve iOS işaretleri doğru.
 - ✓ CBM: Türkçe yazı ve iOS işaretleri doğru.
