@@ -365,11 +365,12 @@ func kilit_metni() -> String:
 	return ilk + " " + "Tek seferlik" + " " + TamSurum.fiyat + ("." if kip == "kupa" else "; " + "kariyerin kayıtlı, kaldığın yerden sürer.")
 
 func _satirlar_lig() -> Array:
-	var r: Array = ["YENİ SEZON", "Kulüp raporu", "Haberler", "Kadro", "Altyapı", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"] if bitti() else ["MAÇA ÇIK", "Maçı simüle et", "Antrenman", "Basın", "Prim", "Rakip raporu", "Kulüp raporu", "Haberler", "Kadro", "Altyapı", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"]
+	var r: Array = ["YENİ SEZON", "Kulüp raporu", "Haberler", "Kadro", "Altyapı", "Transfer", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"] if bitti() else ["MAÇA ÇIK", "Maçı simüle et", "Antrenman", "Basın", "Prim", "Rakip raporu", "Kulüp raporu", "Haberler", "Kadro", "Altyapı", "Transfer", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"]
 	if son_rapor != "": r.insert(r.find("Ana menü"), "Maç raporu")
 	r.insert(r.find("Ana menü"), "Kupalar")
 	if gorunum == "kadro" and not kaptan().is_empty(): r.insert(r.find("Kadro") + 1, "Kaptan")   # 0.10.18: bandı kime verelim
 	if gorunum == "altyapi" and not altyapi_adaylar().is_empty(): r.insert(r.find("Altyapı") + 1, "A takıma al")   # 0.17.0
+	if gorunum == "transfer" and transfer_hak() > 0 and not transfer_adaylar().is_empty(): r.insert(r.find("Transfer") + 1, "Transfer yap")   # 0.18.0
 	return r
 
 func satir_metni(i: int, sec := false) -> String:
@@ -395,6 +396,11 @@ func satir_metni(i: int, sec := false) -> String:
 		"Sezon seyri": return ok + ("Puan durumu" if gorunum == "seyir" else "Sezon seyri")
 		"Haberler": return ok + ("Puan durumu" if gorunum == "haber" else "Haberler")
 		"Altyapı": return ok + ("Puan durumu" if gorunum == "altyapi" else "Altyapı")
+		"Transfer": return ok + ("Puan durumu" if gorunum == "transfer" else _hb("Transfer", "Transfers"))
+		"Transfer yap":
+			var A := transfer_adaylar()
+			var x: Dictionary = A[clampi(tr_sec, 0, A.size() - 1)]
+			return ("‹  " if sec else "") + _hb("Transfer yap:  ", "Sign:  ") + "%s (%s, %s)" % [str(x.n), mevki_adi(str(x.m)), para(float(x.b))] + ("  ›" if sec else "")
 		"A takıma al":
 			var g: Dictionary = altyapi_adaylar()[clampi(alt_sec, 0, altyapi_adaylar().size() - 1)]
 			return ("‹  " if sec else "") + _hb("A takıma al:  ", "Promote:  ") + "%s (%s, %d)" % [str(g.n), mevki_adi(str(g.m)), int(g.yas)] + ("  ›" if sec else "")
@@ -420,12 +426,13 @@ func kay(i: int, yon: int) -> void:
 	elif s == "Basın": basin_degistir(yon)
 	elif s == "Prim": prim_degistir(yon)
 	elif s == "A takıma al": alt_sec = posmod(alt_sec + yon, maxi(1, altyapi_adaylar().size()))
+	elif s == "Transfer yap": tr_sec = posmod(tr_sec + yon, maxi(1, transfer_adaylar().size()))
 
 # döndürür: "mac" (maça çık), "menu" (ana menüye dön) ya da ""
 func bas(i: int) -> String:
 	var s: String = satirlar()[i]
 	if kip == "kupa": return kupa_bas(s, i)
-	if s in ["MAÇA ÇIK", "Maçı simüle et", "YENİ SEZON"] and tam_kilit(): return ""
+	if s in ["MAÇA ÇIK", "Maçı simüle et", "YENİ SEZON", "Transfer yap"] and tam_kilit(): return ""
 	match s:
 		"TAM SÜRÜM": return "tam_al"
 		"Satın alımı geri yükle": return "tam_geri"
@@ -445,6 +452,8 @@ func bas(i: int) -> String:
 		"Haberler": gorunum = "tablo" if gorunum == "haber" else "haber"
 		"Altyapı": gorunum = "tablo" if gorunum == "altyapi" else "altyapi"; alt_sec = 0
 		"A takıma al": altyapi_yukselt(alt_sec)
+		"Transfer": gorunum = "tablo" if gorunum == "transfer" else "transfer"; tr_sec = 0
+		"Transfer yap": transfer_yap(tr_sec)
 		"YENİ SEZON": sonraki_sezon()
 		"Ana menü": gorunum = "tablo"; return "menu"
 		"Maç raporu": return "rapor"
@@ -469,7 +478,7 @@ var _kadro_tam := {}  # cezalılar ve sakatlar dahil kadro (kaptanlık bandı ce
 # cezasiz: cezalıları da sayan "tam" kadro; varsayılan: sıradaki maçın kadrosu (cezalılar yok)
 func _kadro(cezasiz := false) -> Dictionary:
 	var C: Array = [] if cezasiz else yoklar()
-	var E := altyapi_ek()
+	var E := kadro_ek()   # 0.18.0: transferler + A takıma alınan gençler
 	var anahtar := "%d|%d|%s|%s|%s" % [int(d.lig), biz(), diz, ",".join(C), str(E)]
 	var on: Dictionary = _kadro_tam if cezasiz else _kadro_on
 	if on.get("a", "") != anahtar:
@@ -1055,12 +1064,12 @@ static func yetenek(ca: float) -> int: return clampi(roundi(ca / 1.7), 1, 99)
 const ODUL_GOL := {"F": 2.0, "O": 2.6, "D": 3.2, "G": 0.0}
 var _ilk11_on := {}
 func _ilk11ler() -> Array:      # her kulüp için [[ad, rol, mevki, yetenek], ...]
-	var a := "%d|%d|%d|%s" % [int(d.lig), int(d.sezon), biz(), diz]
+	var a := "%d|%d|%d|%s|%d" % [int(d.lig), int(d.sezon), biz(), diz, transferler().size()]
 	if _ilk11_on.get("a", "") != a:
 		var r: Array = []
 		var T: Array = lig_veri().takimlar
 		for i in T.size():
-			var k: Dictionary = _kadro(true) if i == biz() else Taktik.kadro_kur(T[i], str(lig_veri().id))
+			var k: Dictionary = kulup_kadro(i)
 			var L: Array = []
 			for o in k.get("oy", []): L.append([str(o.n), str(o.get("rol", "O")), str(o.get("mk", "")), yetenek(float(o.get("ca", 0.0)))])
 			r.append(L)
@@ -1165,8 +1174,10 @@ func sonraki_sezon() -> void:
 	var ant := antrenman()
 	var ks := kasa()
 	var alt: Array = d.get("alt", [])
+	var tr: Array = d.get("tr", [])
 	yeni_sezon(int(d.lig), int(d.takim), int(d.sezon) + 1, d.get("tarih", []))
 	d.kasa = ks; kaydet()   # 0.16.0: kasa yeni sezona taşınır
+	_transfer_devret(tr)    # 0.18.0: transfer edilenler kadroda kalır, satan kulüpler onlarsız
 	_altyapi_devret(alt)    # 0.17.0: gençler bir yaş büyür, yazın gelişir; yaşı geçen altyapıdan ayrılır; yeni gençler gelir
 	_sakatlik_devret(sak)
 	if ant != 0: d.ant = ant; kaydet()   # program yeni sezonda da sürer; zindelik hazırlık kampıyla ZIN_BASLA
@@ -1523,7 +1534,7 @@ func rakip_raporu() -> Array:
 			if int(m[0]) == rk: ic[0 if ge > gd else (1 if ge == gd else 2)] += 1
 			elif int(m[1]) == rk: dis[0 if gd > ge else (1 if ge == gd else 2)] += 1
 			if (int(m[0]) == rk and int(m[1]) == biz()) or (int(m[1]) == rk and int(m[0]) == biz()): onceki = _skor_metni(m, w)
-	var kd := Taktik.kadro_kur(takim(rk), str(lig_veri().id))
+	var kd := kulup_kadro(rk)   # 0.18.0: bize sattığı oyuncular yok
 	var yildiz := ""; var yy := -1
 	for o in kd.get("oy", []):
 		var yt := yetenek(float(o.get("ca", 0.0)))
@@ -1598,6 +1609,7 @@ func kulup_raporu() -> Array:
 	r.append(["s", "Diziliş · ilk 11", kadro_ozet() if kadro_ozet() != "" else "—", true])
 	r.append(["s", "Takımın yıldızı", en_iyi if en_iyi != "" else "—", true])
 	r.append(["s", "Altyapı", altyapi_ozet(), true])
+	r.append(["s", "Transferler", transfer_ozet(), true])
 	var gk := gol_krallari(999); var golcu := "—"
 	for x in gk:
 		if x[2] == takim(biz()).kisa and x[3] == takim(biz()).ad: golcu = "%s  ·  %d" % [x[1], x[4]]; break
@@ -1610,9 +1622,10 @@ func kulup_raporu() -> Array:
 		r.append(["s", "Kazanma olasılığı", yuzde(roundi(100 * (ol[0] if ev else ol[2]))), true])
 	r.append(["b", "MALİYE", "", false])
 	r.append(["s", "Kasa", para(kasa()), false])
-	r.append(["s", "Bu sezon gelir · gider", "%s  ·  %s" % [para(mal("g") + mal("o")), para(mal("m") + mal("p"))], false])
+	r.append(["s", "Bu sezon gelir · gider", "%s  ·  %s" % [para(mal("g") + mal("o")), para(mal("m") + mal("p") + mal("t"))], false])
 	r.append(["s", "Maaş bütçesi (sezon)", para(maas_butcesi()), false])
 	r.append(["s", "Ödenen primler", para(mal("p")), false])
+	if mal("t") > 0.0: r.append(["s", "Transfer harcaması", para(mal("t")), false])
 	if not mc.is_empty(): r.append(["s", "Galibiyet primi", prim_adi(prim()) + ("  ·  " + para(prim_tutar()) if prim() > 0 else ""), false])
 	if d.has("odul"): r.append(["s", "Sezon sonu ödülü", para(float(d.odul)), false])
 	r.append(["b", "SENDEN BEKLENENLER", "", false])
@@ -1761,6 +1774,7 @@ func haber_haftalari() -> Array:   # [[hafta, [[metin, biz], ...]], ...] eskiden
 			var bh := basin_haberi(w, a, y); if bh != "": H.append([bh, true])
 			for mh in maliye_haberleri(w): H.append([mh, true])
 		for ah in altyapi_haberleri(w): H.append([ah, true])   # 0.17.0
+		for th in transfer_haberleri(w): H.append([th, true])  # 0.18.0
 		# kaptanlık bandı (0.10.18): sezon başında kaptan, sonra her değişiklik
 		for kg in d.get("kapg", []):
 			var kh := int(kg[0])
@@ -2319,10 +2333,10 @@ func altyapi_ek() -> Array:   # Taktik havuzuna eklenecekler: [no, ad, mevki, ""
 	return r
 func altyapi_etki() -> float:   # gençlerin A takıma katkısı: ilk 11'e girdilerse güç farkı (≥ 0)
 	if altyapi_a_takim().is_empty(): return 0.0
-	var anahtar := "%d|%d|%s|%s" % [int(d.lig), biz(), diz, str(altyapi_ek())]
+	var anahtar := "%d|%d|%s|%s" % [int(d.lig), biz(), diz, str(kadro_ek())]
 	if _alt_on.get("a", "") != anahtar:
-		var tam := float(Taktik.kadro_kur(takim(biz()), str(lig_veri().id), diz, [], altyapi_ek()).get("guc", 0.0))
-		var yok := float(Taktik.kadro_kur(takim(biz()), str(lig_veri().id), diz).get("guc", 0.0))
+		var tam := float(Taktik.kadro_kur(takim(biz()), str(lig_veri().id), diz, [], kadro_ek()).get("guc", 0.0))
+		var yok := float(Taktik.kadro_kur(takim(biz()), str(lig_veri().id), diz, [], transfer_ek()).get("guc", 0.0))   # 0.18.0: transferler taban güçte
 		_alt_on = {"a": anahtar, "e": maxf(0.0, tam - yok)}
 	return float(_alt_on.e)
 func potansiyel_yildiz(pot: float) -> String:   # kulübün gücüne göre (FM'deki gibi): 5 yıldız = takımın yıldızı olabilir
@@ -2486,3 +2500,194 @@ func _genc_metin(ad: String) -> String:
 	for g in altyapi():
 		if str(g.n) == ad: return "%s (%d, %s, %s)" % [ad, int(g.yas), mevki_adi(str(g.m)), potansiyel_yildiz(float(g.pot))]
 	return ad
+
+# ---------- transfer (0.18.0): FM'deki transfer dönemi ve Champion Battle Manager'daki transfer pazarının lig karşılığı ----------
+# İki dönem: yaz (sezonun ilk TR_YAZ haftası) ve ara transfer (ilk yarının bitiminden sonraki TR_ARA hafta). Gözlemci,
+# ligin öteki kulüplerinin gerçek kadrolarından (türetilmiş adlar) ilk 11'imizi güçlendirecek oyuncuları listeler; her
+# kulübün en iyi TR_KORUNAN oyuncusu satılık değildir. Bonservis bedeli oyuncunun yeteneği ve ligin büyüklüğüyle (LIG_OLCEK)
+# hesaplanan bir modeldir, gerçek piyasa değeri değildir; kasadan ödenir, kasa yetmezse transfer olmaz (yönetim borçla
+# transfere izin vermez). Dönem başına en çok TR_HAK transfer. Alınan oyuncu kadromuzda kalır (sonraki sezonlarda da),
+# satan kulübün kadrosundan çıkar: iki kulübün gücü, gol payları ve maaş bütçemiz yeniden hesaplanır.
+# Kayıt d.tr ([{n, m, y, ca, no, k, b, h, s}]: ad, mevki, yakın mevkiler, yetenek, forma no, satan kulüp, bedel, hafta, sezon)
+# — user://km3-lig.json; Verilerimi sil / Ligi bırak siler.
+const TR_YAZ := 4
+const TR_ARA := 3
+const TR_HAK := 2
+const TR_KORUNAN := 3
+const TR_LISTE := 8
+var tr_sec := 0
+var _tr_on := {}
+
+func transferler() -> Array: return d.get("tr", []) if var_mi() else []
+func transfer_ek() -> Array:   # Taktik havuzuna eklenecekler: [no, ad, mevki, yakın, ca]
+	var r: Array = []
+	for x in transferler(): r.append([int(x.no), str(x.n), str(x.m), str(x.y), float(x.ca)])
+	return r
+func kadro_ek() -> Array: return transfer_ek() + altyapi_ek()   # kadromuza katılanlar: transferler + A takıma alınan gençler
+func satilanlar(k: int) -> Array:   # k kulübünün bize sattığı oyuncular (kadrosundan çıkar)
+	var r: Array = []
+	for x in transferler():
+		if int(x.k) == k: r.append(str(x.n))
+	return r
+func kulup_kadro(i: int) -> Dictionary:   # öteki kulüplerin kadrosu (bize satılanlar yok)
+	return _kadro(true) if var_mi() and i == biz() else Taktik.kadro_kur(takim(i), str(lig_veri().id), "", satilanlar(i))
+
+func transfer_donemi() -> int:   # 0 kapalı, 1 yaz, 2 ara transfer
+	if not var_mi() or bitti(): return 0
+	var h := int(d.hafta); var u := ucretsiz_hafta()
+	if h < TR_YAZ: return 1
+	if h >= u and h < u + TR_ARA: return 2
+	return 0
+func transfer_kalan_hafta() -> int:
+	var h := int(d.hafta)
+	match transfer_donemi():
+		1: return TR_YAZ - h
+		2: return ucretsiz_hafta() + TR_ARA - h
+	return 0
+func transfer_hak() -> int:   # bu dönemde kalan transfer hakkı
+	var dn := transfer_donemi(); if dn == 0: return 0
+	var n := 0
+	for x in transferler():
+		if int(x.s) == int(d.sezon) and (1 if int(x.h) < TR_YAZ else 2) == dn: n += 1
+	return maxi(0, TR_HAK - n)
+var _ort_ca := {}
+func _lig_ort_ca() -> float:   # ligdeki kulüplerin en iyi 11 oyuncusunun ortalama yeteneği (ham)
+	var lid := str(lig_veri().id)
+	if _ort_ca.has(lid): return _ort_ca[lid]
+	Taktik.yukle()
+	var t := 0.0; var n := 0
+	for k in lig_veri().takimlar:
+		var c: Array = (Taktik.V.havuz.get(lid + ":" + str(k.id), []) as Array).map(func(h): return float(h[4]))
+		c.sort(); c.reverse()
+		for j in mini(11, c.size()): t += c[j]; n += 1
+	_ort_ca[lid] = t / maxf(1.0, n)
+	return _ort_ca[lid]
+func bonservis(ca: float) -> float:   # mn €: ligin ortalama ilk 11 oyuncusu ≈ LIG_OLCEK × 4,8 (Türkiye ≈4,8; İngiltere ≈15); her +10 ham yetenek ≈ 1,8 kat
+	return maxf(.2, float(LIG_OLCEK.get(str(lig_veri().get("id", "")), .4)) * 4.8 * exp(.06 * (ca - _lig_ort_ca())))
+
+# gözlemcinin listesi: [{n, m, y, ca, no, k, b, kaz (ilk 11'e katkı, yetenek puanı), yer (yerine geçeceği)}], katkıya göre
+func transfer_adaylar() -> Array:
+	if transfer_donemi() == 0: return []
+	var a := "%d|%d|%d|%d|%s|%s" % [int(d.lig), biz(), int(d.sezon), transfer_donemi(), diz, str(transfer_ek().map(func(x): return x[1])) + str(altyapi_ek().map(func(x): return x[1]))]
+	if _tr_on.get("a", "") == a: return _tr_on.r
+	Taktik.yukle()
+	var xi: Array = _kadro(true).get("oy", [])
+	var lid := str(lig_veri().id)
+	var A: Array = []
+	for i in (d.takimlar as Array).size():
+		if i == biz(): continue
+		var H: Array = (Taktik.V.havuz.get(lid + ":" + str(takim(i).id), []) as Array).duplicate()
+		var sat := satilanlar(i)
+		H = H.filter(func(h): return not sat.has(str(h[1])))
+		H.sort_custom(func(p, q): return float(p[4]) > float(q[4]))
+		for j in range(TR_KORUNAN, H.size()):
+			var h: Array = H[j]
+			var o := {"m": str(h[2]), "y": str(h[3]).split(",", false)}
+			var en := 0.0; var yer := ""
+			for x in xi:
+				var u := Taktik.uyum(o, str(x.get("mk", "")))
+				var kz := float(h[4]) * u * u * u - float(x.get("ca", 0.0))
+				if kz > en: en = kz; yer = str(x.n)
+			if en / 1.7 < 1.5: continue   # en az 2 yetenek puanı katkı
+			A.append({"n": str(h[1]), "m": str(h[2]), "y": str(h[3]), "ca": float(h[4]), "no": int(h[0]), "k": i, "b": snappedf(bonservis(float(h[4])), .01), "kaz": roundi(en / 1.7), "yer": yer})
+	A.sort_custom(func(p, q): return float(p.kaz) / sqrt(float(p.b)) > float(q.kaz) / sqrt(float(q.b)))   # katkı / bedel dengesi
+	var r: Array = []; var mv := {}
+	for x in A:
+		if int(mv.get(x.m, 0)) >= 2: continue
+		mv[x.m] = int(mv.get(x.m, 0)) + 1; r.append(x)
+		if r.size() >= TR_LISTE: break
+	_tr_on = {"a": a, "r": r}
+	return r
+
+func _forma_no(no: int) -> int:   # kadromuzda aynı numara varsa boş bir numara
+	var kul := {}
+	for h in Taktik.V.havuz.get(str(lig_veri().id) + ":" + str(takim(biz()).id), []): kul[int(h[0])] = true
+	for x in kadro_ek(): kul[int(x[0])] = true
+	if not kul.has(no): return no
+	for n in range(2, 99):
+		if not kul.has(n): return n
+	return 99
+
+func transfer_yap(i: int) -> bool:
+	var A := transfer_adaylar()
+	if A.is_empty() or transfer_hak() <= 0: return false
+	var x: Dictionary = A[clampi(i, 0, A.size() - 1)]
+	if kasa() < float(x.b):
+		mesaj = _hb("Kasa yetmiyor: %s gerekli, kasada %s. Yönetim borçla transfere izin vermiyor.", "Not enough money: %s needed, %s in the bank. The board won't fund transfers on credit.") % [para(float(x.b)), para(kasa())]
+		return false
+	if not d.has("tr"): d.tr = []
+	d.tr.append({"n": x.n, "m": x.m, "y": x.y, "ca": x.ca, "no": _forma_no(int(x.no)), "k": int(x.k), "b": x.b, "h": int(d.hafta), "s": int(d.sezon)})
+	d.kasa = snappedf(kasa() - float(x.b), .001); _mal_ekle("t", float(x.b))
+	_transfer_guc(int(x.k))
+	tr_sec = 0
+	mesaj = _hb("%s, %s kulübünden %s bedelle kadromuza katıldı.", "%s joins us from %s for %s.") % [str(x.n), str(takim(int(x.k)).ad), para(float(x.b))]
+	kaydet()
+	return true
+
+func _transfer_guc(k := -1) -> void:   # transferden sonra: satan kulübün ve bizim gücümüz, gol payları
+	_kadro_on.clear(); _kadro_tam.clear(); _alt_on.clear(); _tr_on.clear(); _ilk11_on.clear()
+	var lid := str(lig_veri().id)
+	var S: Array = [k] if k >= 0 else []
+	if k < 0:
+		for x in transferler():
+			if not S.has(int(x.k)): S.append(int(x.k))
+	for s in S:
+		var kd := Taktik.kadro_kur(takim(s), lid, "", satilanlar(s))
+		var tam := float(Taktik.kadro_kur(takim(s), lid).get("guc", d.guc[s]))   # oyuncu satan kulüp güçlenmez (asistanın diziliş tercihi yüzünden ham puan artabiliyor)
+		d.guc[s] = snappedf(minf(tam, float(kd.get("guc", tam))), .01); d.golcu[s] = _golcu_listesi(kd)
+	var bk := Taktik.kadro_kur(takim(biz()), lid, "", [], transfer_ek())   # bizim taban gücümüz (gençlerin katkısı altyapi_etki'de)
+	d.guc[biz()] = snappedf(float(bk.get("guc", d.guc[biz()])), .01)
+	d.golcu[biz()] = _golcu_listesi(_kadro(true))
+
+func _transfer_devret(tr: Array) -> void:   # yeni sezon: transfer edilenler kadroda kalır
+	if tr.is_empty(): return
+	d.tr = tr
+	_transfer_guc()
+	kaydet()
+
+func transfer_ozet() -> String:   # kulüp raporu
+	var T := transferler()
+	if T.is_empty(): return "—"
+	var b := 0.0
+	for x in T:
+		if int(x.s) == int(d.sezon): b += float(x.b)
+	return _hb("%d oyuncu · bu sezon %s", "%d players · %s this season") % [T.size(), para(b)]
+
+func transfer_raporu() -> Array:   # sol panel: ["b"/"s"/"n", sol, sağ, vurgulu]
+	var r: Array = []
+	if not var_mi(): return r
+	var dn := transfer_donemi()
+	r.append(["b", "TRANSFER DÖNEMİ", "", false])
+	if dn > 0:
+		r.append(["s", _hb("Yaz transfer dönemi", "Summer window") if dn == 1 else _hb("Ara transfer dönemi", "Winter window"), _hb("açık · %d hafta kaldı", "open · %d weeks left") % transfer_kalan_hafta(), true])
+		r.append(["s", "Transfer hakkı · kasa", "%d  ·  %s" % [transfer_hak(), para(kasa())], false])
+	else:
+		var u := ucretsiz_hafta()
+		var acilis := _hb("Ara transfer dönemi %d. haftada açılır.", "The winter window opens in week %d.") % (u + 1) if int(d.hafta) < u else _hb("Yaz transfer dönemi yeni sezonla açılır.", "The summer window opens with the new season.")
+		r.append(["n", _hb("Transfer dönemi kapalı. ", "The transfer window is closed. ") + acilis, "", false])
+	if dn > 0:
+		r.append(["b", "GÖZLEMCİNİN LİSTESİ", "", false])
+		var A := transfer_adaylar()
+		if transfer_hak() <= 0: r.append(["n", _hb("Bu dönemin transfer hakları kullanıldı.", "No more signings this window."), "", false])
+		elif A.is_empty(): r.append(["n", _hb("Gözlemci ilk 11'imizi güçlendirecek bir oyuncu bulamadı.", "The scout found no one who would improve our starting XI."), "", false])
+		else:
+			for i in A.size():
+				var x: Dictionary = A[i]
+				var yet := kasa() >= float(x.b)
+				r.append(["s", "%s · %s · %s" % [mevki_adi(str(x.m)), str(x.n), str(takim(int(x.k)).kisa)], "%d (+%d)  ·  %s%s" % [yetenek(float(x.ca)), int(x.kaz), para(float(x.b)), "" if yet else " ✕"], gorunum == "transfer" and i == tr_sec])
+	r.append(["b", "TRANSFERLERİMİZ", "", false])
+	var T := transferler()
+	if T.is_empty(): r.append(["n", _hb("Henüz transfer yok.", "No signings yet."), "", false])
+	for x in T:
+		var dur := altyapi_durum(str(x.n))
+		r.append(["s", "%s · %s · %s" % [mevki_adi(str(x.m)), str(x.n), str(takim(int(x.k)).kisa)], "%d  ·  %s  ·  %s" % [yetenek(float(x.ca)), para(float(x.b)), Dil.cevir(dur) if Dil.en else dur], int(x.s) == int(d.sezon)])
+	r.append(["b", "SPORTİF DİREKTÖRÜN NOTU", "", false])
+	r.append(["n", _hb("Sayı yetenek, parantezdeki ilk 11'e katkısı. Her kulübün en iyi %d oyuncusu satılık değil. Bonservis kasadan ödenir; daha güçlü kadro maaş bütçesini de büyütür. Dönem başına %d transfer.", "The number is ability, the one in brackets what he adds to the starting XI. Each club's best %d players are not for sale. Fees come out of the bank; a stronger squad also raises the wage bill. %d signings per window.") % [TR_KORUNAN, TR_HAK], "", false])
+	return r
+
+func transfer_haberleri(w: int) -> Array:   # w: oynanan haftanın sırası (0'dan)
+	var r: Array = []
+	for x in transferler():
+		if int(x.s) != int(d.sezon) or maxi(0, int(x.h) - 1) != w: continue
+		r.append(_hb("Transfer: %s (%s, yetenek %d) %s kulübünden %s bedelle geldi.", "Transfer: %s (%s, ability %d) joins from %s for %s.") % [str(x.n), mevki_adi(str(x.m)), yetenek(float(x.ca)), str(takim(int(x.k)).ad), para(float(x.b))])
+	return r
