@@ -59,14 +59,14 @@ for b in sorted(kb):
         kritik.append(f'CBM kaynağı {b} betiğini çağırıyor ama dosya ne public/ ne www/ içinde var.')
 
 # 4) Ortak çekirdek dosyalar iki tarafta aynı mı (birebir kopya kuralı)?
-for ad in ('ses-kurtarici.js', 'titresim.js', 'bildirim-ortak.js'):
+for ad in ('ses-kurtarici.js', 'titresim.js', 'bildirim-ortak.js', 'vitrin.js'):
     km = [p for p in (os.path.join(A.km, 'www', ad), os.path.join(A.km, 'www', 'klasik', ad)) if os.path.exists(p)]
     cb = [p for p in (os.path.join(A.cbm_www, ad), os.path.join(A.cbm_src, 'public', ad)) if os.path.exists(p)]
     if not km or not cb:
-        (kritik if ad != 'bildirim-ortak.js' or not cb else uyari).append(f'{ad}: ' + ('KM\'de yok' if not km else 'CBM\'de yok') + ' (ortak çekirdek, iki tarafta da olmalı).')
+        (kritik if ad not in ('bildirim-ortak.js', 'vitrin.js') or not cb else uyari).append(f'{ad}: ' + ('KM\'de yok' if not km else 'CBM\'de yok') + ' (ortak çekirdek, iki tarafta da olmalı).')
         continue
     o = {p: ozet(p) for p in km + cb}
-    if len(set(o.values())) > 1: uyari.append(f'{ad} iki tarafta farklı sürüm: ' + ', '.join(f'{os.path.relpath(p, A.km) if p.startswith(A.km) else p}={h}' for p, h in o.items()) + ' → kaynaktaki (kervan-yolu) son sürüm ikisine de kopyalanmalı.')
+    if len(set(o.values())) > 1: uyari.append(f'{ad} iki tarafta farklı sürüm: ' + ', '.join(f'{os.path.relpath(p, A.km) if p.startswith(A.km) else p}={h}' for p, h in o.items()) + ' → kaynaktaki son sürüm (vitrin.js: emreanduv-tamga-yolu ortak/, ötekiler: kervan-yolu) ikisine de kopyalanmalı.')
     else: tamam.append(f'{ad} iki tarafta birebir aynı.')
 
 # 5) Reklam panoları: tek kaynak km3/veri/takimlar.json → "panolar"; CBM aynı metin + renk + 7 sn dönüş.
