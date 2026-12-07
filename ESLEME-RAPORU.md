@@ -1,13 +1,8 @@
 # KM ↔ CBM eşleme raporu
 
-07.12.2026 15:46 (İstanbul) · durum: **KIRMIZI**
+07.12.2026 15:51 (İstanbul) · durum: **SARI**
 
 Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak kümenin iki tarafa da yansıyıp yansımadığını denetler. Kaynak: `araclar/esleme-denetimi.py`, iş akışı `esleme-denetimi.yml` (her gün, her main/champion-4 gönderiminde).
-
-## Kritik (düzeltilmeden yayın yok)
-
-- ✗ Reklam panoları farklı. CBM'de eksik: TAMGA YOLU, TULPAR, NUTUK SALONU, YAŞAM REHBERİ, GEZİ PASAPORTU, SAAT VİTRİNİ, FUTBOL VİTRİNİ, BORSA VİTRİNİ, FIRSAT VİTRİNİ, BİLGİ VİTRİNİ, YOKUŞ YOLU · CBM'de fazla/farklı: FACEBOOK / MR. ANDUV!, FUTBOL AKIŞI, BORSA AKIŞI, FIRSAT AKIŞI, BİLGİ AKIŞI → kaynak takimlar.json, CBM egik.js ADS güncellenmeli.
-- ✗ CBM stadyum panoları 6 sn'de bir dönüyor; kural 7 sn (src/mac/stadyum.js ledKur T).
 
 ## Uyarı
 
@@ -35,5 +30,6 @@ Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak k
 - ✓ ses-kurtarici.js iki tarafta birebir aynı.
 - ✓ titresim.js iki tarafta birebir aynı.
 - ✓ bildirim-ortak.js iki tarafta birebir aynı.
+- ✓ Reklam panoları (32) iki tarafta aynı.
 - ✓ KM: Türkçe yazı ve iOS işaretleri doğru.
 - ✓ CBM: Türkçe yazı ve iOS işaretleri doğru.
