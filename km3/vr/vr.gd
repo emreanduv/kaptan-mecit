@@ -590,9 +590,10 @@ func _lig_eylemler(L: Lig) -> void:
 		l.font_size = 38 if adim >= .07 else int(clampf(adim / .07 * 44.0, 28.0, 36.0))
 		if Dil.cevir(l.text).length() > 34 and l.text.count("  ·  ") >= 2:   # uzun kupa satırı (EN "PLAY THE MATCH · Group 2/3 · …") panelden taşmasın: tur adı sağdaki özette
 			var pr := l.text.split("  ·  "); l.text = pr[0] + "  ·  " + pr[pr.size() - 1]
-		if L.satirlar()[i] in ["A takıma al", "Transfer yap"] and " (" in l.text: l.text = l.text.left(l.text.find(" (")) + ("  ›" if sec else "")   # 0.17.0: VR'da yalnız ad (sütuna sığsın)
+		if L.satirlar()[i] in ["A takıma al", "Transfer yap", "Teklifi kabul et"] and " (" in l.text: l.text = l.text.left(l.text.find(" (")) + ("  ›" if sec else "")   # 0.17.0: VR'da yalnız ad (sütuna sığsın)
 		if Dil.cevir(l.text).length() > 24: l.font_size = mini(l.font_size, 30)
-		if _lig_iki_sutun and Dil.cevir(l.text).length() > 22 and (L.satirlar().has("A takıma al") or L.satirlar().has("Transfer yap")): l.font_size = mini(l.font_size, 22)   # altyapı görünümünde iki uzun satır yan yana
+		if _lig_iki_sutun and Dil.cevir(l.text).length() > 22 and (L.satirlar().has("A takıma al") or L.satirlar().has("Transfer yap") or L.satirlar().has("Teklifi kabul et")): l.font_size = mini(l.font_size, 22)   # altyapı görünümünde iki uzun satır yan yana
+		if _lig_iki_sutun and L.satirlar()[i] in ["Teklifi kabul et", "Pazarlık yap", "Teklifi reddet"]: l.font_size = mini(l.font_size, 20)   # 0.19.0: teklif satırları sağ sütuna sığsın
 		if _lig_iki_sutun and i < ss and Dil.cevir(l.text).length() > 20: l.font_size = mini(l.font_size, 26)   # sol sütunda uzun satır (Satın alımı geri yükle) tabloya binmesin
 		if _lig_iki_sutun: l.position = Vector3(.26 if i < ss else .62, -.08 - (i % ss) * adim, .001)
 		else: l.position = Vector3(.45, -.08 - i * adim, .001)

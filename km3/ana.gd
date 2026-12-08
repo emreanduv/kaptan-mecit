@@ -193,6 +193,11 @@ func _ready() -> void:
 			if A.is_empty(): break
 			lig.d.kasa = maxf(lig.kasa(), float(A[0].b)); lig.transfer_yap(0)
 		lig.mesaj = ""
+	if _arg.has("ligtksat") and lig.var_mi():   # deneme (0.19.0): n teklifi kabul et, ör. --ligtksat=1
+		for _i in int(_arg.ligtksat):
+			lig._teklif_uret(true); lig.teklif_kabul()
+		lig.mesaj = ""
+	if _arg.has("ligtk") and lig.var_mi(): lig._teklif_uret(true); lig.mesaj = ""   # deneme (0.19.0): bekleyen bir teklif
 	if _arg.has("ligaltal") and lig.var_mi():   # deneme: n genci A takıma al, ör. --ligaltal=2
 		for _i in int(_arg.ligaltal): lig.altyapi_yukselt(0)
 		lig.mesaj = ""
@@ -1314,7 +1319,7 @@ func lig_mac_basla() -> void:
 	var rk: int = int(mc[1]) if int(mc[0]) == biz else int(mc[0])
 	var dz: String = "" if sec_dz.selected <= 0 else sec_dz.metin()
 	# maç motorunda kullanıcı her zaman T[0]; sonuç Lig'de doğru ev/deplasman tarafına yazılır
-	var ev := Taktik.kadro_kur(lg.takimlar[biz], lg.id, dz, lig.yoklar(), lig.kadro_ek())   # 0.18.0 transferler; cezalı ve sakat oyuncular kadroda yok; A takıma alınan gençler var (0.17.0)
+	var ev := Taktik.kadro_kur(lg.takimlar[biz], lg.id, dz, lig.kadro_haric(), lig.kadro_ek())   # 0.19.0 satılanlar yok; 0.18.0 transferler; cezalı ve sakat oyuncular kadroda yok; A takıma alınan gençler var (0.17.0)
 	ev["zih"] = _zih()
 	ev["moral"] = mini(99, lig.moral() + lig.prim_moral())   # 0.16.0: galibiyet primi oyuncuları kamçılar
 	ev["zin"] = lig.zindelik_3b()   # 0.14.0: antrenman zindeliği → oyuncularımızın başlangıç kondisyonu
