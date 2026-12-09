@@ -11,6 +11,12 @@ def api(m,p,b=None):
     except urllib.error.HTTPError as e: log.append(f'{m} {p} -> {e.code} {e.read().decode()[:6000]}'); return None
 app=api('GET',f'v1/apps?filter[bundleId]={BUNDLE}')['data'][0]; AID=app['id']
 out={'app':app['attributes']['name'],'id':AID,'kip':KIP,'surumler':[]}
+# son derlemeler ve işlenme durumu (TestFlight'a düştü mü?): PROCESSING / VALID / INVALID, iç test grubu
+bs=api('GET',f'v1/builds?filter[app]={AID}&sort=-uploadedDate&limit=5&include=preReleaseVersion,buildBetaDetail')
+if bs:
+    pre={x['id']:x['attributes'].get('version') for x in bs.get('included',[]) if x['type']=='preReleaseVersions'}
+    bd={x['id']:x['attributes'] for x in bs.get('included',[]) if x['type']=='buildBetaDetails'}
+    out['derlemeler']=[[pre.get(((b.get('relationships') or {}).get('preReleaseVersion') or {}).get('data',{}).get('id')),b['attributes']['version'],b['attributes']['processingState'],b['attributes']['uploadedDate'][:16],(bd.get(((b.get('relationships') or {}).get('buildBetaDetail') or {}).get('data',{}).get('id')) or {}).get('internalBuildState')] for b in bs['data']]
 vs=api('GET',f'v1/apps/{AID}/appStoreVersions?limit=8&include=build')
 bld={x['id']:x['attributes'].get('version') for x in vs.get('included',[]) if x['type']=='builds'}
 for v in vs['data']:
