@@ -1139,6 +1139,11 @@ func dil_degistir() -> void:
 		if s: s.select(s.selected)
 	if M: _tabela()
 
+# Arka plana geçince (bildirim, arama, kilit, pencere odak kaybı) maç kendiliğinden molaya girer (G128)
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		if M != null and not M.demo and not menu_acik and vr == null: menu_goster(true)
+
 func mola_mi() -> bool: return M != null and not M.demo and menu_acik
 
 func mola_bilgi(t: String) -> void:

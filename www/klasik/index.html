@@ -915,6 +915,8 @@ const araPasMi=()=>(M.input.pasS||0)>=.3;
 function btn(el,k){el.addEventListener('pointerdown',e=>{e.preventDefault();SND.init();dolumBasla(k);el.classList.add('dn')});const up=()=>{el.classList.remove('dn');dolumBitir(k)};el.addEventListener('pointerup',up);el.addEventListener('pointerleave',up);el.addEventListener('pointercancel',up)}
 btn($('#bPas'),'pas');btn($('#bSut'),'sut');
 $('#pauseBtn').addEventListener('click',()=>togglePause());
+/* Arka plana geçince maç kendiliğinden durur (G128) */
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&M&&!M.paused&&M.state!=='over'&&!M.demo)togglePause()});
 function readInput(){if(window.__bot){window.__bot(M);return}dolumKontrol();let x=joyV.x,y=joyV.y;
   if(keys.ArrowLeft||keys.KeyA)x=-1;if(keys.ArrowRight||keys.KeyD)x=1;if(keys.ArrowUp||keys.KeyW)y=-1;if(keys.ArrowDown||keys.KeyS)y=1;
   const K=window.__kmKum;if(K&&(K.x||K.y)){x=K.x;y=K.y} /* klasik kumanda / oyun kolu (kumanda.js) */
