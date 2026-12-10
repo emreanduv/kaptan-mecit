@@ -61,6 +61,7 @@ func yenile() -> void:
 	elif lig.var_mi() and lig.gorunum == "haber": sol = _ist_panel(false, false, false, true)
 	elif lig.var_mi() and lig.gorunum == "altyapi": sol = _ist_panel(false, false, false, false, true)
 	elif lig.var_mi() and lig.gorunum == "transfer": sol = _ist_panel(false, false, false, false, false, true)
+	elif lig.var_mi() and lig.gorunum == "kurul": sol = _ist_panel(false, false, false, false, false, false, true)
 	if dikey:
 		hb.add_child(_sag_panel()); hb.add_child(sol)
 	else:
@@ -77,7 +78,7 @@ func ciz() -> void:
 		b.text = lig.satir_metni(i, sec)
 		if S[i] in ["Lig", "Takımın", "Kupa"]: b.text = b.text.trim_prefix("‹  ").trim_suffix("  ›")   # okları yandaki düğmeler gösterir
 		var ana_eylem: bool = S[i] in ["MAÇA ÇIK", "SEZONA BAŞLA", "YENİ SEZON", "TAM SÜRÜM", "KUPAYA BAŞLA"]
-		if ((S[i] == "Kadro" and lig.gorunum == "kadro") or (S[i] == "Fikstür" and lig.gorunum == "fikstur") or (S[i] == "Gol krallığı" and lig.gorunum == "goller") or (S[i] == "Tarihçe" and lig.gorunum == "tarih") or (S[i] == "Ödüller" and lig.gorunum == "odul") or (S[i] == "İstatistik" and lig.gorunum == "ist") or (S[i] == "Rakip raporu" and lig.gorunum == "rakip") or (S[i] == "Kulüp raporu" and lig.gorunum == "kulup") or (S[i] == "Sezon seyri" and lig.gorunum == "seyir") or (S[i] == "Haberler" and lig.gorunum == "haber") or (S[i] == "Altyapı" and lig.gorunum == "altyapi") or (S[i] == "Transfer" and lig.gorunum == "transfer")) and not sec:   # açık görünüm sekmesi
+		if ((S[i] == "Kadro" and lig.gorunum == "kadro") or (S[i] == "Fikstür" and lig.gorunum == "fikstur") or (S[i] == "Gol krallığı" and lig.gorunum == "goller") or (S[i] == "Tarihçe" and lig.gorunum == "tarih") or (S[i] == "Ödüller" and lig.gorunum == "odul") or (S[i] == "İstatistik" and lig.gorunum == "ist") or (S[i] == "Rakip raporu" and lig.gorunum == "rakip") or (S[i] == "Kulüp raporu" and lig.gorunum == "kulup") or (S[i] == "Sezon seyri" and lig.gorunum == "seyir") or (S[i] == "Haberler" and lig.gorunum == "haber") or (S[i] == "Altyapı" and lig.gorunum == "altyapi") or (S[i] == "Transfer" and lig.gorunum == "transfer") or (S[i] == "Kurul" and lig.gorunum == "kurul")) and not sec:   # açık görünüm sekmesi
 			b.add_theme_stylebox_override("normal", _kutu(Color("#3d4a5c"), 6, 7)); b.add_theme_color_override("font_color", ALTIN); continue
 		var c := ALTIN if sec else (Color("#e5722f") if ana_eylem else SERIT)
 		b.add_theme_stylebox_override("normal", _kutu(c, 6, 7))
@@ -342,13 +343,13 @@ func _odul_panel() -> Control:
 # rakip=true: sıradaki rakibin raporu (aynı satır biçimi)
 # seyir=true: sezon seyri (üstte hafta hafta sıra grafiği, altında özet satırları)
 # haber=true: haberler (FM'deki gelen kutusu; hafta hafta, en yeni üstte)
-func _ist_panel(rakip := false, seyir := false, kulup := false, haber := false, altyapi := false, transfer := false) -> Control:
+func _ist_panel(rakip := false, seyir := false, kulup := false, haber := false, altyapi := false, transfer := false, kurul := false) -> Control:
 	var p := PanelContainer.new(); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.add_theme_stylebox_override("panel", _kutu(PANEL, 6, 0))
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); p.add_child(v)
-	var bas := "TRANSFER  ·  %s  ·  %s sezonu" if transfer else "ALTYAPI  ·  %s  ·  %s sezonu" if altyapi else "HABERLER  ·  %s  ·  %s sezonu" if haber else "KULÜP RAPORU  ·  %s  ·  %s sezonu" if kulup else "SEZON SEYRİ  ·  %s  ·  %s sezonu" if seyir else ("RAKİP RAPORU  ·  %s  ·  %s sezonu" if rakip else "İSTATİSTİKLER  ·  %s  ·  %s sezonu")
+	var bas := "YÖNETİM KURULU  ·  %s  ·  %s sezonu" if kurul else "TRANSFER  ·  %s  ·  %s sezonu" if transfer else "ALTYAPI  ·  %s  ·  %s sezonu" if altyapi else "HABERLER  ·  %s  ·  %s sezonu" if haber else "KULÜP RAPORU  ·  %s  ·  %s sezonu" if kulup else "SEZON SEYRİ  ·  %s  ·  %s sezonu" if seyir else ("RAKİP RAPORU  ·  %s  ·  %s sezonu" if rakip else "İSTATİSTİKLER  ·  %s  ·  %s sezonu")
 	v.add_child(_serit(bas % [lig.lig_veri().ad, lig.sezon_adi()]))
-	var R := lig.transfer_raporu() if transfer else lig.altyapi_raporu() if altyapi else lig.haberler() if haber else lig.kulup_raporu() if kulup else lig.sezon_seyri() if seyir else (lig.rakip_raporu() if rakip else lig.istatistik())
+	var R := lig.kurul_raporu() if kurul else lig.transfer_raporu() if transfer else lig.altyapi_raporu() if altyapi else lig.haberler() if haber else lig.kulup_raporu() if kulup else lig.sezon_seyri() if seyir else (lig.rakip_raporu() if rakip else lig.istatistik())
 	if R.is_empty():
 		v.add_child(_ic(_etiket("Haberler ilk hafta oynanınca gelir." if haber else "Sezon seyri ilk hafta oynanınca başlar." if seyir else ("Sezon bitti; rakip raporu yeni sezonda." if rakip else "İstatistikler ilk hafta oynanınca dolar."), 15, SOLUK)))
 		return p

@@ -201,6 +201,10 @@ func _ready() -> void:
 	if _arg.has("ligaltal") and lig.var_mi():   # deneme: n genci A takıma al, ör. --ligaltal=2
 		for _i in int(_arg.ligaltal): lig.altyapi_yukselt(0)
 		lig.mesaj = ""
+	if _arg.has("ligkurul"): lig.gorunum = "kurul"   # 0.20.0
+	if _arg.has("ligkurulsun") and lig.var_mi():   # deneme (0.20.0): şu isteği kurula sun (0 bütçe, 1 tesis, 2 akademi, 3 güvenoyu), ör. --ligkurulsun=1
+		lig.kur_sec = maxi(0, lig.kurul_istekleri().find(int(_arg.ligkurulsun))); lig.kurul_sun(); lig.mesaj = ""
+	if _arg.has("ligkursec") and lig.var_mi(): lig.kur_sec = maxi(0, lig.kurul_istekleri().find(int(_arg.ligkursec)))   # deneme: seçili istek
 	if _arg.has("ligkupa"): lig.kip = "kupa"   # deneme: kupa kipi (Tam Sürüm kilidi: --magaza=sahte)
 	if _arg.has("milli"):
 		# deneme: Milletler Kupası, katılım listesindeki takımla; n maçımızı simüle et (milli=21:2)
