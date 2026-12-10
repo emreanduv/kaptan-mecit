@@ -1,4 +1,5 @@
 # App Store durumu (CI). KIP=durum: sürümleri, durumlarını ve bağlı derlemeyi yazar (hiçbir şeyi değiştirmez).
+# KIP=bagla: hazırlanan sürüme o sürümün en son geçerli derlemesini bağlar.
 # KIP=iptal: incelemedeki gönderimi geri çeker. KIP=gonder: hazırlanmış (PREPARE_FOR_SUBMISSION, derlemesi bağlı) iOS sürümünü incelemeye gönderir.
 import jwt, time, json, os, urllib.request, urllib.error
 KID=os.environ['ASC_KEY_ID']; ISS=os.environ['ASC_ISSUER_ID']; BUNDLE=os.environ['BUNDLE']; KIP=os.environ.get('KIP','durum'); VER=os.environ.get('VERSION','')
@@ -35,6 +36,22 @@ if KIP=='gonder':
             api('POST','v1/reviewSubmissionItems',{'data':{'type':'reviewSubmissionItems','relationships':{'reviewSubmission':{'data':{'type':'reviewSubmissions','id':RID}},'appStoreVersion':{'data':{'type':'appStoreVersions','id':v['id']}}}}})
             r=api('PATCH',f'v1/reviewSubmissions/{RID}',{'data':{'type':'reviewSubmissions','id':RID,'attributes':{'submitted':True}}})
             out['gonderildi']=bool(r) and v['attributes']['versionString']
+if KIP=='bagla':                                               # hazırlanan sürüme o sürümün en son geçerli derlemesini bağla (G135)
+    v=next((x for x in vs['data'] if x['attributes']['platform']=='IOS' and x['attributes']['appStoreState'] in ('PREPARE_FOR_SUBMISSION','DEVELOPER_REJECTED','REJECTED') and (not VER or x['attributes']['versionString']==VER)),None)
+    if not v: log.append('bağlanacak hazır sürüm yok')
+    else:
+        vv=v['attributes']['versionString']
+        pr=api('GET',f'v1/preReleaseVersions?filter[app]={AID}&filter[version]={vv}&limit=1')
+        if not (pr and pr['data']): log.append(f'{vv} için derleme yok')
+        else:
+            bl=api('GET',f"v1/builds?filter[preReleaseVersion]={pr['data'][0]['id']}&filter[processingState]=VALID&sort=-version&limit=1")
+            if not (bl and bl['data']): log.append(f'{vv} için geçerli derleme yok')
+            else:
+                B=bl['data'][0]
+                if B['attributes'].get('usesNonExemptEncryption') is None:
+                    api('PATCH',f"v1/builds/{B['id']}",{'data':{'type':'builds','id':B['id'],'attributes':{'usesNonExemptEncryption':False}}})
+                r=api('PATCH',f"v1/appStoreVersions/{v['id']}/relationships/build",{'data':{'type':'builds','id':B['id']}})
+                out['baglandi']=[vv,B['attributes']['version'],r is not None]
 if KIP=='iptal':                                               # incelemedeki gönderimi geri çek (derleme değiştirmek için)
     ex=api('GET',f'v1/reviewSubmissions?filter[app]={AID}&filter[state]=WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES&limit=5') or {'data':[]}
     out['iptal']=[]

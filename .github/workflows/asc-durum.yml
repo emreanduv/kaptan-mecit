@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       bundle: { description: "Paket kimliği (hepsi: bütün uygulamalar)", default: "com.championchess.manager" }
-      kip: { description: "durum, gonder ya da iptal", default: "durum" }
+      kip: { description: "durum, bagla, gonder ya da iptal", default: "durum" }
       version: { description: "Gönderilecek sürüm (gonder için)", required: false, default: "" }
 permissions:
   contents: write
