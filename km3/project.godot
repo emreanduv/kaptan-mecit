@@ -8,6 +8,11 @@ config/description="Bir Mr. Anduv! yapımıdır."
 run/main_scene="res://ana.tscn"
 config/features=PackedStringArray("4.3", "Mobile")
 config/icon="res://ikon.png"
+boot_splash/bg_color=Color(0.016, 0.031, 0.078, 1)
+boot_splash/show_image=true
+boot_splash/image="res://acilis.png"
+boot_splash/fullsize=true
+boot_splash/use_filter=true
 
 [display]
 
