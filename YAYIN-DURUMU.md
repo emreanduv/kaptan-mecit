@@ -1,5 +1,11 @@
 # Kaptan Mecit — Yayın durumu (6 Kasım 2026)
 
+
+## 10 Ara öğlen: CBM 4.27.0 (129) TestFlight'a yüklendi · Android AAB 4.27.0 (61) builds-champion dalında
+- İçerik: Blender'da çizilen KM3 stadyumlu açılış (35 görsel), KM3 0.20.0 Modern maç görünümü (modern-al-champion.sh), G128: uygulama arka plana gidince maç kendiliğinden duraklar, gizliyken otomatik devam işlemez.
+- App Store'da yayında: 4.25.2 (127). 4.26.0 (128) yalnız TestFlight'ta kaldı; 4.27.0 onu da içerir.
+- Sıradaki: TestFlight'ta cihazda bildirim/arama denemesi, sonra 4.27.0 incelemeye (asc-durum kip=gonder). Play'e AAB yüklemesi Play Console'dan.
+
 ## 10 Ara (günlük görev): KM3 0.20.0 — Yönetim kurulu toplantısı · Tam Sürüm hâlâ Emre'yi bekliyor
 - Tam Sürüm (1,99 $; ücretsiz indirme + oyun içinde Tam Sürüm) kodda hazır (0.11.0+). Add-on `tam_surum` taslakta; Data Use Checkup'taki satın alma beyanı ve add-on yayını Emre'nin. Bu oturum Meta'da hiçbir şeyi değiştirmedi; Quest derlemesi tetiklenmedi.
 - Lig: **Yönetim kurulu toplantısı** (km3/OKU.md → 0.20.0; Gelişim Defteri G58, CBM'de ✓): sezon başı ve devre arası toplantılarında tek istek (Transfer bütçesi / Antrenman tesisi / Altyapı akademisi / Güvenoyu); beş üye (başkan ×2) güvene, kendi işine ve başkanın tarzına göre oy verir, tutumlar istek seçilirken görünür. Kabul: kasa desteği ya da kalıcı yatırım (tesis: zindelik +1/hafta, sakatlık −%6; akademi: +1 genç, potansiyel +%4; en çok 2 seviye), güvenoyu +4 güven; ret güveni düşürür. Kulüp raporu, maliye, haberler; TR/EN, ekran + VR; Verilerimi sil siler. Deneme `dene/kurul_dene.gd` hata=0; lig, transfer, teklif, altyapı, maliye, rakip, antrenman, basın, sakatlık, disiplin, kaptan, moral, haber, ist, tamsurum, kupa, milli, karne, dil, camia denemeleri temiz. 844×390, 390×844 ve VR ekran görüntüsüyle bakıldı (VR'da "Beklenen sonuç" satırı menüye taşıyordu, kısaltıldı). Ekrandaki sürüm yazısı 0.15.0'da kalmıştı → 0.20.0.
