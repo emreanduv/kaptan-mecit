@@ -37,10 +37,15 @@ jobs:
           VERSION_CODE: ${{ inputs.version_code }}
           VERSION_NAME: ${{ inputs.version_name }}
         run: chmod +x gradlew && ./gradlew bundleRelease --no-daemon
+      - name: Yükleme anahtarıyla imzala (CBM_PLAY; anahtar Secrets'ta, depoya girmez)
+        env: { K: "${{ secrets.CBM_PLAY_KEYSTORE_B64 }}", P: "${{ secrets.CBM_PLAY_KEYSTORE_PASS }}" }
+        run: |
+          mkdir -p /tmp/b/android
+          cp android/app/build/outputs/bundle/release/app-release.aab /tmp/b/android/champion-battle-${{ inputs.version_name }}-${{ inputs.version_code }}-unsigned.aab
+          bash _ana/araclar/imzala.sh aab android/app/build/outputs/bundle/release/app-release.aab /tmp/b/android/champion-battle-${{ inputs.version_name }}-${{ inputs.version_code }}-imzali.aab
       - name: Paketi builds-champion dalına koy
         run: |
-          OUT=champion-battle-${{ inputs.version_name }}-${{ inputs.version_code }}-unsigned.aab
-          mkdir -p /tmp/b/android && cp android/app/build/outputs/bundle/release/app-release.aab /tmp/b/android/$OUT && cd /tmp/b
+          cd /tmp/b
           git init -q -b builds-champion && git config user.name "github-actions" && git config user.email "actions@github.com"
-          git add . && git commit -qm "Android paketi $OUT"
+          git add . && git commit -qm "Android paketi ${{ inputs.version_name }} (${{ inputs.version_code }})"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" builds-champion
