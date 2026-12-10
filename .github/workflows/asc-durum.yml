@@ -2,7 +2,7 @@ name: App Store durumu / incelemeye gönder
 on:
   workflow_dispatch:
     inputs:
-      bundle: { description: "Paket kimliği", default: "com.championchess.manager" }
+      bundle: { description: "Paket kimliği (hepsi: bütün uygulamalar)", default: "com.championchess.manager" }
       kip: { description: "durum, gonder ya da iptal", default: "durum" }
       version: { description: "Gönderilecek sürüm (gonder için)", required: false, default: "" }
 permissions:
@@ -21,4 +21,4 @@ jobs:
       - run: pip3 install --quiet pyjwt cryptography
       - name: Çalıştır
         env: { BUNDLE: "${{ inputs.bundle }}", KIP: "${{ inputs.kip }}", VERSION: "${{ inputs.version }}" }
-        run: python3 araclar/asc_durum.py
+        run: if [ "$BUNDLE" = hepsi ]; then python3 araclar/asc_hepsi.py; else python3 araclar/asc_durum.py; fi
