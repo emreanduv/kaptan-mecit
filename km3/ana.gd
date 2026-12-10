@@ -767,13 +767,27 @@ func _kamera_guncelle(dt: float) -> void:
 			poz = Vector3(39.5, 6.5, clampf(bw.z + 3, -48, 48)); bak = Vector3(bw.x, .8, bw.z); fov = clampf(46 - (39.5 - bw.x) * .38, 18, 46)
 		_:  # saha kenarı: göz hizası
 			poz = Vector3(PW / 2 + 5, 1.75, clampf(bw.z, -40, 40) * .7); bak = Vector3(bw.x, .9, bw.z); fov = 52
-	if dis and M == dis:
-		# CBM Modern telefonda dik ekranda izlenir: yatay görüş çok dar kalır, köşe vuruşunda top kadrajdan çıkar.
-		# Dik ekranda kamera topu ortalar ve görüş açısını ekran oranına göre genişletir.
+	if (dis and M == dis) or _arg.has("dikdene"):
+		# CBM Modern telefonda/tablette dik ekranda izlenir: yatay görüş çok dar kalır, köşe vuruşunda top kadrajdan çıkar.
+		# Dik ekranda görüş açısı ekran oranına göre genişler; ama yalnız genişletmek ekranın üst yarısını karşı tribüne
+		# verir (Emre, Aralık 2026: Android tablette saha alt yarıya sıkışmıştı). Bu yüzden kamera eğimi de ekrana göre
+		# kurulur: karşı taç çizgisi ekranın üst kenarının hemen altına oturur, üstte yalnız ince bir tribün şeridi kalır;
+		# top her zaman kadrajda tutulur.
 		var en_boy := get_viewport().get_visible_rect().size.aspect()
 		if en_boy < 1.0:
-			bak = Vector3(bw.x * (.55 if mod == 5 else 1.0), bak.y, bw.z)
 			fov = minf(fov / sqrt(maxf(en_boy, .35)) * .85, 72.0)
+			bak = Vector3(bw.x * (.55 if mod == 5 else 1.0), bak.y, bw.z)
+			if mod in [0, 1, 5]:
+				# yandan bakan kameralar: eğimi hesapla (dikey düzlemde, kameranın x-y düzlemi)
+				var yat := maxf(poz.x - (-PW / 2.0 - 2.5), 1.0)        # kameradan karşı taç çizgisinin biraz gerisine yatay uzaklık
+				var a_karsi := rad_to_deg(atan2(poz.y, yat))             # karşı çizgiye bakış açısı (aşağı doğru, derece)
+				var a_top := rad_to_deg(atan2(poz.y - maxf(bw.y, 0.0), maxf(poz.x - bw.x, 1.0)))
+				var merkez := a_karsi + fov * .5 - 2.0                    # karşı çizgi üst kenarın ~2° altında
+				merkez = maxf(merkez, a_top - fov * .5 + 5.0)             # top üst kenara kaçmasın
+				merkez = minf(merkez, a_top + fov * .5 - 6.0)             # top alt kenara kaçmasın
+				merkez = clampf(merkez, 5.0, 85.0)
+				var yer := poz.y / tan(deg_to_rad(merkez))               # bakış çizgisinin zemine değdiği yatay uzaklık
+				bak = Vector3(poz.x - yer, 0.0, bak.z)
 	if _arg.has("golcu") and M.gol_atan != null:
 		var g := W(M.gol_atan.x, M.gol_atan.y)
 		kam.position = g + Vector3(-9.0 if g.x > 0 else 9.0, 4.0, 6.0); kam.fov = 45; kam.look_at(g + Vector3(0, .9, 0)); return
