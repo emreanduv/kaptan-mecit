@@ -778,7 +778,8 @@ func _kamera_guncelle(dt: float) -> void:
 		if en_boy < 1.0:
 			fov = minf(fov / sqrt(maxf(en_boy, .35)) * .85, 72.0)
 			bak = Vector3(bw.x * (.55 if mod == 5 else 1.0), bak.y, bw.z)
-			if mod in [0, 1, 5]:
+			if mod in [0, 5]:
+				# yalnız yandan bakan kameralar (Tele köşeden bakar: bu hesap onu karşı tribüne çeviriyordu, Emre 11 Ara: "ekranlar kaydı")
 				# yandan bakan kameralar: eğimi hesapla (dikey düzlemde, kameranın x-y düzlemi)
 				var yat := maxf(poz.x - (-PW / 2.0 - 2.5), 1.0)        # kameradan karşı taç çizgisinin biraz gerisine yatay uzaklık
 				var a_karsi := rad_to_deg(atan2(poz.y, yat))             # karşı çizgiye bakış açısı (aşağı doğru, derece)
