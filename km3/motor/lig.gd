@@ -366,7 +366,7 @@ func kilit_metni() -> String:
 	return ilk + " " + "Tek seferlik" + " " + TamSurum.fiyat + ("." if kip == "kupa" else "; " + "kariyerin kayıtlı, kaldığın yerden sürer.")
 
 func _satirlar_lig() -> Array:
-	var r: Array = ["YENİ SEZON", "Kulüp raporu", "Haberler", "Kadro", "Altyapı", "Transfer", "Kurul", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"] if bitti() else ["MAÇA ÇIK", "Maçı simüle et", "Antrenman", "Basın", "Prim", "Rakip raporu", "Kulüp raporu", "Haberler", "Kadro", "Altyapı", "Transfer", "Kurul", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Ana menü", "Ligi bırak"]
+	var r: Array = ["YENİ SEZON", "Kulüp raporu", "Haberler", "Kadro", "Altyapı", "Transfer", "Kurul", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Arşiv", "Ana menü", "Ligi bırak"] if bitti() else ["MAÇA ÇIK", "Maçı simüle et", "Antrenman", "Basın", "Prim", "Rakip raporu", "Kulüp raporu", "Haberler", "Kadro", "Altyapı", "Transfer", "Kurul", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Arşiv", "Ana menü", "Ligi bırak"]
 	if son_rapor != "": r.insert(r.find("Ana menü"), "Maç raporu")
 	r.insert(r.find("Ana menü"), "Kupalar")
 	if gorunum == "kadro" and not kaptan().is_empty(): r.insert(r.find("Kadro") + 1, "Kaptan")   # 0.10.18: bandı kime verelim
@@ -375,6 +375,7 @@ func _satirlar_lig() -> Array:
 	if gorunum == "transfer" and not teklif().is_empty():   # 0.19.0: gelen teklif
 		var ti := r.find("Transfer yap") if r.has("Transfer yap") else r.find("Transfer")
 		for j in 3: r.insert(ti + 1 + j, ["Teklifi kabul et", "Pazarlık yap", "Teklifi reddet"][j])
+	if gorunum == "arsiv" and arsiv_sezonlari().size() > 1: r.insert(r.find("Arşiv") + 1, "Arşiv sezonu")   # 0.21.0
 	if gorunum == "kurul" and kurul_acik():   # 0.20.0: yönetim kurulu toplantısı
 		var ki := r.find("Kurul")
 		r.insert(ki + 1, "İstek"); r.insert(ki + 2, "Kurula sun")
@@ -422,6 +423,8 @@ func satir_metni(i: int, sec := false) -> String:
 		"Kurul": return ok + ("Puan durumu" if gorunum == "kurul" else _hb("Yönetim kurulu", "Board"))
 		"İstek": return ("‹  " if sec else "") + _hb("İstek:  ", "Request:  ") + istek_adi(kurul_istek()) + ("  ›" if sec else "")
 		"Kurula sun": return ok + _hb("Kurula sun", "Put to the board")
+		"Arşiv": return ok + ("Puan durumu" if gorunum == "arsiv" else _hb("Arşiv", "Archive"))
+		"Arşiv sezonu": return ("‹  " if sec else "") + _hb("Sezon:  ", "Season:  ") + sezon_adi_no(int(arsiv_kayit().get("s", 1))) + ("  ›" if sec else "")
 	return ok + s
 
 func kay(i: int, yon: int) -> void:
@@ -441,6 +444,7 @@ func kay(i: int, yon: int) -> void:
 	elif s == "A takıma al": alt_sec = posmod(alt_sec + yon, maxi(1, altyapi_adaylar().size()))
 	elif s == "Transfer yap": tr_sec = posmod(tr_sec + yon, maxi(1, transfer_adaylar().size()))
 	elif s == "İstek": kur_sec = posmod(kur_sec + yon, kurul_istekleri().size())
+	elif s == "Arşiv sezonu": ar_sec = posmod(ar_sec + yon, maxi(1, arsiv_sezonlari().size()))
 
 # döndürür: "mac" (maça çık), "menu" (ana menüye dön) ya da ""
 func bas(i: int) -> String:
@@ -450,7 +454,7 @@ func bas(i: int) -> String:
 	match s:
 		"TAM SÜRÜM": return "tam_al"
 		"Satın alımı geri yükle": return "tam_geri"
-		"Lig", "Takımın", "Kaptan", "Antrenman", "Basın", "Prim", "İstek": kay(i, 1)
+		"Lig", "Takımın", "Kaptan", "Antrenman", "Basın", "Prim", "İstek", "Arşiv sezonu": kay(i, 1)
 		"SEZONA BAŞLA": yeni_sezon(kur_lig, kur_takim)
 		"MAÇA ÇIK": return "mac"
 		"Maçı simüle et": haftayi_simule()
@@ -473,6 +477,7 @@ func bas(i: int) -> String:
 		"Teklifi reddet": teklif_ret()
 		"Kurul": gorunum = "tablo" if gorunum == "kurul" else "kurul"; kur_sec = 0
 		"Kurula sun": kurul_sun()
+		"Arşiv": gorunum = "tablo" if gorunum == "arsiv" else "arsiv"; ar_sec = 0
 		"YENİ SEZON": sonraki_sezon()
 		"Ana menü": gorunum = "tablo"; return "menu"
 		"Maç raporu": return "rapor"
@@ -1184,7 +1189,8 @@ func _tarihe_yaz() -> void:
 		if r.i == biz(): b = r
 	d.tarih.append({"s": int(d.sezon), "sira": sira_biz(), "n": (d.takimlar as Array).size(), "P": b.P, "G": b.G, "B": b.B, "M": b.M,
 		"A": b.A, "Y": b.Y, "sam": int(d.sampiyon), "kral": gol_krali_metni(), "hd": hedef_adi(), "hs": hedef_sira(),
-		"yo": yilin_oyuncusu_metni(), "mo": mo_lideri_metni(), "td": not yilin_td().is_empty() and int(yilin_td()[0]) == biz()})
+		"yo": yilin_oyuncusu_metni(), "mo": mo_lideri_metni(), "td": not yilin_td().is_empty() and int(yilin_td()[0]) == biz(),
+		"tb": tablo().map(func(r): return [int(r.i), int(r.G), int(r.B), int(r.M), int(r.A), int(r.Y), int(r.P)])})   # 0.21.0: arşiv için son puan durumu
 
 func sonraki_sezon() -> void:
 	if not var_mi(): return
@@ -3076,4 +3082,96 @@ func kurul_haberleri(w: int) -> Array:   # w: oynanan haftanın sırası (0'dan)
 			r.append(_hb("Yönetim kurulu \"%s\" isteğini kabul etti (%s).", "Board meeting: \"%s\" approved (%s).") % [istek_adi(i), oy_ozet(x.oy)] + ek)
 		else:
 			r.append(_hb("Yönetim kurulu \"%s\" isteğini reddetti (%s). Güven sarsıldı.", "Board meeting: \"%s\" turned down (%s). Confidence shaken.") % [istek_adi(i), oy_ozet(x.oy)])
+	return r
+
+# ---------- arşiv (0.21.0): biten sezonların kalıcı kaydı — son puan durumu, transferler, kurul kararları, karşılaştırma ----------
+# Champion Battle Manager'daki kalıcı arşivin (Gelişim Defteri G51) ve FM'deki kulüp/lig geçmişinin karşılığı. Kaynak d.tarih
+# (sezon sonunda "tb": [[kulüp, G, B, M, A, Y, P], ...] sırayla), d.tr / d.tg (transferler, "s" sezonu), d.kur (kurul kararları).
+# Ayrı kayıt yok: hepsi km3-lig.json'da; Ligi bırak / Verilerimi sil siler.
+var ar_sec := 0      # 0 = en yeni biten sezon
+func arsiv_sezonlari() -> Array:   # biten sezonlar, yeniden eskiye
+	if not var_mi(): return []
+	var T: Array = (d.get("tarih", []) as Array).duplicate()
+	T.reverse()
+	return T
+func arsiv_kayit() -> Dictionary:
+	var A := arsiv_sezonlari()
+	return {} if A.is_empty() else A[clampi(ar_sec, 0, A.size() - 1)]
+func _arsiv_onceki(s: int) -> Dictionary:
+	var o: Dictionary = {}
+	for x in d.get("tarih", []):
+		if int(x.s) < s and (o.is_empty() or int(x.s) > int(o.s)): o = x
+	return o
+static func _fark(a: int, b: int, ters := false) -> String:   # "+3" / "−2" / "="; ters: küçük iyidir (sıra)
+	var f := (b - a) if ters else (a - b)
+	return "=" if f == 0 else ("+%d" % f if f > 0 else "−%d" % -f)
+
+func arsiv_raporu(kisa := false) -> Array:   # sol panel: ["b"/"s"/"n", sol, sağ, vurgulu]; kisa: VR (tabloda ilk üç + biz)
+	var r: Array = []
+	if not var_mi(): return r
+	var x := arsiv_kayit()
+	if x.is_empty():
+		r.append(["b", "ARŞİV", "", false])
+		r.append(["n", _hb("İlk sezonun sürüyor. Sezon bitince son puan durumu, transferler, kurul kararları ve geçen sezonla karşılaştırma buraya yazılır.", "Your first season is under way. When it ends, the final table, transfers, board decisions and a comparison with the season before are kept here."), "", false])
+		return r
+	var s := int(x.s); var sam := int(x.sam)
+	r.append(["b", _hb("%s SEZONU", "%s SEASON") % sezon_adi_no(s), "", false])
+	r.append(["s", _hb("Şampiyon", "Champions"), takim(sam).ad if sam >= 0 else "—", sam == biz()])
+	r.append(["s", _hb("Sıramız · puan", "Our position · points"), "%d. / %d  ·  %d" % [int(x.sira), int(x.n), int(x.P)], false])
+	if str(x.get("kral", "")) != "": r.append(["s", _hb("Gol kralı", "Top scorer"), str(x.kral), false])
+	if str(x.get("mo", "")) != "": r.append(["s", _hb("Sezonun maçın adamı", "Most player of the match awards"), str(x.mo), false])
+	if x.has("hs"): r.append(["s", _hb("Yönetimin hedefi", "Board's target"), hedef_sonuc(int(x.sira), int(x.hs)), false])
+	r.append(["b", "SON PUAN DURUMU", "", false])
+	var tb: Array = x.get("tb", [])
+	if tb.is_empty():
+		r.append(["n", _hb("Bu sezon arşiv tutulmadan önce bitti; yalnız karnesi var.", "This season ended before the archive was kept; only its record survives."), "", false])
+	for k in tb.size():
+		var t: Array = tb[k]
+		var i := int(t[0])
+		if kisa and k >= 3 and i != biz(): continue
+		var o := int(t[1]) + int(t[2]) + int(t[3]); var av := int(t[4]) - int(t[5])
+		r.append(["s", "%d. %s" % [k + 1, takim(i).ad], "%d  %d-%d-%d  %s%d  %d" % [o, int(t[1]), int(t[2]), int(t[3]), "+" if av > 0 else "", av, int(t[6])], i == biz()])
+	if not kisa:
+		r.append(["b", "TRANSFERLER", "", false])
+		var gel := transferler().filter(func(y): return int(y.s) == s)
+		var git := gidenler().filter(func(y): return int(y.s) == s)
+		if gel.is_empty() and git.is_empty(): r.append(["n", _hb("Bu sezon transfer yapılmadı.", "No transfers this season."), "", false])
+		var net := 0.0
+		for y in gel:
+			net += float(y.b)
+			r.append(["s", _hb("Gelen · %s (%s) · %s", "In · %s (%s) · %s") % [str(y.n), mevki_adi(str(y.m)), takim(int(y.k)).kisa], para(float(y.b)), false])
+		for y in git:
+			net -= float(y.b)
+			r.append(["s", _hb("Giden · %s (%s) · %s", "Out · %s (%s) · %s") % [str(y.n), mevki_adi(str(y.m)), takim(int(y.k)).kisa], para(float(y.b)), false])
+		if not gel.is_empty() or not git.is_empty():
+			r.append(["s", _hb("Net harcama", "Net spend"), ("−" if net < 0 else "") + para(absf(net)), false])
+		var K := (d.get("kur", []) as Array).filter(func(y): return int(y.s) == s)
+		if not K.is_empty():
+			r.append(["b", "KURUL KARARLARI", "", false])
+			for y in K:
+				r.append(["s", "%s · %s" % [_hb("Sezon başı", "Pre-season") if int(y.dn) == 1 else _hb("Devre arası", "Mid-season"), istek_adi(int(y.i))], _hb("kabul", "approved") if bool(y.ok) else _hb("ret", "refused"), bool(y.ok)])
+	var o := _arsiv_onceki(s)
+	r.append(["b", "GEÇEN SEZONLA KARŞILAŞTIRMA", "", false])
+	if o.is_empty():
+		r.append(["n", _hb("Arşivdeki ilk sezon; karşılaştırılacak önceki sezon yok.", "The first season in the archive; there is no earlier one to compare."), "", false])
+	else:
+		var oav := int(o.A) - int(o.Y); var xav := int(x.A) - int(x.Y)
+		r.append(["s", _hb("Sıra", "Position") + "  (%s)" % sezon_adi_no(int(o.s)), "%d. → %d.  (%s)" % [int(o.sira), int(x.sira), _fark(int(x.sira), int(o.sira), true)], int(x.sira) < int(o.sira)])
+		r.append(["s", _hb("Puan", "Points"), "%d → %d  (%s)" % [int(o.P), int(x.P), _fark(int(x.P), int(o.P))], int(x.P) > int(o.P)])
+		r.append(["s", _hb("Atılan gol", "Goals scored"), "%d → %d  (%s)" % [int(o.A), int(x.A), _fark(int(x.A), int(o.A))], int(x.A) > int(o.A)])
+		r.append(["s", _hb("Yenilen gol", "Goals conceded"), "%d → %d  (%s)" % [int(o.Y), int(x.Y), _fark(int(x.Y), int(o.Y))], int(x.Y) < int(o.Y)])
+		r.append(["s", _hb("Averaj", "Goal difference"), "%s%d → %s%d" % ["+" if oav > 0 else "", oav, "+" if xav > 0 else "", xav], xav > oav])
+	if not kisa:
+		r.append(["b", "KULÜP REKORLARI", "", false])
+		var T: Array = d.get("tarih", [])
+		var bs: Dictionary = T[0]; var bp: Dictionary = T[0]; var bg: Dictionary = T[0]
+		for y in T:
+			if int(y.sira) < int(bs.sira): bs = y
+			if int(y.P) > int(bp.P): bp = y
+			if int(y.A) > int(bg.A): bg = y
+		r.append(["s", _hb("En iyi sıra", "Highest finish"), "%d.  ·  %s" % [int(bs.sira), sezon_adi_no(int(bs.s))], int(bs.s) == s])
+		r.append(["s", _hb("En çok puan", "Most points"), "%d  ·  %s" % [int(bp.P), sezon_adi_no(int(bp.s))], int(bp.s) == s])
+		r.append(["s", _hb("En çok gol", "Most goals"), "%d  ·  %s" % [int(bg.A), sezon_adi_no(int(bg.s))], int(bg.s) == s])
+		r.append(["b", "ARŞİVCİNİN NOTU", "", false])
+		r.append(["n", _hb("Arşiv biten her sezonu saklar: son puan durumu, gelen ve giden oyuncular, kurulun kararları. Sezon satırında ‹ › ile eski sezonlara bak.", "The archive keeps every finished season: the final table, players in and out, and the board's decisions. Use ‹ › on the season row to look back."), "", false])
 	return r

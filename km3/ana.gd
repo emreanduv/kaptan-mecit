@@ -202,6 +202,7 @@ func _ready() -> void:
 		for _i in int(_arg.ligaltal): lig.altyapi_yukselt(0)
 		lig.mesaj = ""
 	if _arg.has("ligkurul"): lig.gorunum = "kurul"   # 0.20.0
+	if _arg.has("ligarsiv"): lig.gorunum = "arsiv"; lig.ar_sec = int(_arg.get("ligarsec", 0))   # 0.21.0: arşiv (--ligarsec=n: n sezon geriye)
 	if _arg.has("ligkurulsun") and lig.var_mi():   # deneme (0.20.0): şu isteği kurula sun (0 bütçe, 1 tesis, 2 akademi, 3 güvenoyu), ör. --ligkurulsun=1
 		lig.kur_sec = maxi(0, lig.kurul_istekleri().find(int(_arg.ligkurulsun))); lig.kurul_sun(); lig.mesaj = ""
 	if _arg.has("ligkursec") and lig.var_mi(): lig.kur_sec = maxi(0, lig.kurul_istekleri().find(int(_arg.ligkursec)))   # deneme: seçili istek

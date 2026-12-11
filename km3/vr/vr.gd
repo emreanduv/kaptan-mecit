@@ -307,7 +307,7 @@ func _lazer_guncelle() -> void:
 
 # ---------- 3B menü ----------
 const SATIRLAR := ["Lig", "Senin takımın", "Rakip", "Diziliş", "Süre", "Zorluk", "Koltuk", "Nasıl oynanır", "MAÇA BAŞLA", "LİG VE KUPALAR", "Dil / Language", "Maç saati"]
-const SURUM := "0.20.0"
+const SURUM := "0.21.0"
 var _bas: Label3D
 var _ipucu: Label3D
 var _mesaj: Label3D
@@ -518,12 +518,12 @@ func _lig_ciz() -> void:
 		for x in L.sezonun_11i():
 			var v := ["", Lig.mevki_adi(x[1]) + "  ·  " + x[2] + "  ·  " + x[3], "", "", "", "", "", str(x[4])]
 			for j in v.size(): sutun[j] += "\n" + v[j]
-	elif L.var_mi() and L.gorunum in ["ist", "rakip", "seyir", "kulup", "haber", "altyapi", "transfer", "kurul"]:
-		var rk: bool = L.gorunum == "rakip"; var sy: bool = L.gorunum == "seyir"; var ku: bool = L.gorunum == "kulup"; var hb: bool = L.gorunum == "haber"; var al: bool = L.gorunum == "altyapi"; var tf: bool = L.gorunum == "transfer"; var kb: bool = L.gorunum == "kurul"
-		if L.mesaj == "": _mesaj.text = ("YÖNETİM KURULU  ·  " if kb else "TRANSFER  ·  " if tf else "ALTYAPI  ·  " if al else "HABERLER  ·  " if hb else "KULÜP RAPORU  ·  " if ku else "SEZON SEYRİ  ·  " if sy else ("RAKİP RAPORU  ·  " if rk else "İSTATİSTİKLER  ·  ")) + L.lig_veri().ad + "  ·  " + L.sezon_adi()
-		sutun = ["", "YÖNETİM KURULU" if kb else "TRANSFER" if tf else "ALTYAPI" if al else "HABERLER" if hb else "KULÜP RAPORU" if ku else "SEZON SEYRİ" if sy else ("RAKİP RAPORU" if rk else "İSTATİSTİKLER"), "", "", "", "", "", ""]
+	elif L.var_mi() and L.gorunum in ["ist", "rakip", "seyir", "kulup", "haber", "altyapi", "transfer", "kurul", "arsiv"]:
+		var rk: bool = L.gorunum == "rakip"; var sy: bool = L.gorunum == "seyir"; var ku: bool = L.gorunum == "kulup"; var hb: bool = L.gorunum == "haber"; var al: bool = L.gorunum == "altyapi"; var tf: bool = L.gorunum == "transfer"; var kb: bool = L.gorunum == "kurul"; var ar: bool = L.gorunum == "arsiv"
+		if L.mesaj == "": _mesaj.text = ("ARŞİV  ·  " if ar else "YÖNETİM KURULU  ·  " if kb else "TRANSFER  ·  " if tf else "ALTYAPI  ·  " if al else "HABERLER  ·  " if hb else "KULÜP RAPORU  ·  " if ku else "SEZON SEYRİ  ·  " if sy else ("RAKİP RAPORU  ·  " if rk else "İSTATİSTİKLER  ·  ")) + L.lig_veri().ad + "  ·  " + L.sezon_adi()
+		sutun = ["", "ARŞİV" if ar else "YÖNETİM KURULU" if kb else "TRANSFER" if tf else "ALTYAPI" if al else "HABERLER" if hb else "KULÜP RAPORU" if ku else "SEZON SEYRİ" if sy else ("RAKİP RAPORU" if rk else "İSTATİSTİKLER"), "", "", "", "", "", ""]
 		var kr: Array = L.kulup_raporu().filter(func(x): return x[0] != "n" and not str(x[1]) in VR_KULUP_ATLA) if ku else []   # 0.16.0: VR'da uzun notlar ve ayrıntı satırları yok; maliye sığsın
-		for x in (L.kurul_raporu().filter(func(x): return x[0] != "n" and x[1] != "KURUL SEKRETERİNİN NOTU") if kb else L.transfer_raporu().filter(func(x): return x[0] != "n" and x[1] != "SPORTİF DİREKTÖRÜN NOTU") if tf else L.altyapi_raporu().filter(func(x): return x[0] != "n" and x[1] != "ALTYAPI ŞEFİNİN NOTU") if al else L.haberler(2).slice(0, 9) if hb else kr.slice(0, 20) if ku else L.sezon_seyri() if sy else (L.rakip_raporu() if rk else L.istatistik())).slice(0, 20 if ku else 18):
+		for x in (L.arsiv_raporu(true).filter(func(x): return x[0] != "n") if ar else L.kurul_raporu().filter(func(x): return x[0] != "n" and x[1] != "KURUL SEKRETERİNİN NOTU") if kb else L.transfer_raporu().filter(func(x): return x[0] != "n" and x[1] != "SPORTİF DİREKTÖRÜN NOTU") if tf else L.altyapi_raporu().filter(func(x): return x[0] != "n" and x[1] != "ALTYAPI ŞEFİNİN NOTU") if al else L.haberler(2).slice(0, 9) if hb else kr.slice(0, 20) if ku else L.sezon_seyri() if sy else (L.rakip_raporu() if rk else L.istatistik())).slice(0, 20 if ku else 18):
 			var v := ["", (("\u2014 " + x[1] + " \u2014") if x[0] == "b" else (x[1] if x[0] == "n" else x[1] + ":  " + x[2])), "", "", "", "", "", ""]
 			if hb and Dil.cevir(v[1]).length() > 58: v[1] = Dil.cevir(v[1]).left(57).strip_edges() + "…"   # haber satırı sağdaki menüye taşmasın
 			for j in v.size(): sutun[j] += "\n" + v[j]
@@ -593,7 +593,7 @@ func _lig_eylemler(L: Lig) -> void:
 		if L.satirlar()[i] in ["A takıma al", "Transfer yap", "Teklifi kabul et"] and " (" in l.text: l.text = l.text.left(l.text.find(" (")) + ("  ›" if sec else "")   # 0.17.0: VR'da yalnız ad (sütuna sığsın)
 		if Dil.cevir(l.text).length() > 24: l.font_size = mini(l.font_size, 30)
 		if _lig_iki_sutun and Dil.cevir(l.text).length() > 22 and (L.satirlar().has("A takıma al") or L.satirlar().has("Transfer yap") or L.satirlar().has("Teklifi kabul et")): l.font_size = mini(l.font_size, 22)   # altyapı görünümünde iki uzun satır yan yana
-		if _lig_iki_sutun and L.satirlar()[i] in ["Teklifi kabul et", "Pazarlık yap", "Teklifi reddet", "İstek", "Kurula sun"]: l.font_size = mini(l.font_size, 20)   # 0.20.0: kurul satırları da   # 0.19.0: teklif satırları sağ sütuna sığsın
+		if _lig_iki_sutun and L.satirlar()[i] in ["Teklifi kabul et", "Pazarlık yap", "Teklifi reddet", "İstek", "Kurula sun", "Arşiv sezonu"]: l.font_size = mini(l.font_size, 20)   # 0.20.0: kurul satırları da   # 0.19.0: teklif satırları sağ sütuna sığsın
 		if _lig_iki_sutun and i < ss and Dil.cevir(l.text).length() > 20: l.font_size = mini(l.font_size, 26)   # sol sütunda uzun satır (Satın alımı geri yükle) tabloya binmesin
 		if _lig_iki_sutun: l.position = Vector3(.26 if i < ss else .62, -.08 - (i % ss) * adim, .001)
 		else: l.position = Vector3(.45, -.08 - i * adim, .001)
