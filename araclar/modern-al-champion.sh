@@ -11,5 +11,26 @@ rm -rf "$H/modern" && mkdir -p "$H/modern"
 cp "$T/site/kaptan-mecit-3/"index.* "$H/modern/"
 rm -rf "$T"
 test -s "$H/modern/index.wasm" && test -s "$H/modern/index.pck"
+# Ses koruyucu (G90) Modern görünümün içine de: Godot'un sesi iframe'in kendi AudioContext'inde. Ana sayfadaki
+# ses-kurtarici iframe'e ulaşmıyordu; bildirim/arama dönüşünde maç sesi gidiyordu (Emre, 11 Ara 2026, CBM 4.27.1).
+# Aynı çekirdek dosya iframe'de de yüklenir; ana sayfanın sesKurtar() çağrısı, dokunuşu ve görünürlük dönüşü iframe'e de iletilir.
+python3 - "$H/modern/index.html" <<'PY'
+import sys
+p = sys.argv[1]; s = open(p, encoding="utf-8").read()
+if "ses-kurtarici.js" not in s:
+    ek = ('<script src="../ses-kurtarici.js"></script>'
+          '<script>(function(){try{var P=window.parent;if(!P||P===window)return;'
+          'var o=P.sesKurtar;P.sesKurtar=function(){try{o&&o()}catch(e){}try{window.sesKurtar&&window.sesKurtar()}catch(e){}};'
+          'var u=function(){try{window.SesKurtarici&&window.SesKurtarici.uyandir()}catch(e){}};'
+          'P.document.addEventListener("pointerdown",u,{capture:true,passive:true});'
+          'P.document.addEventListener("touchend",u,{capture:true,passive:true});'
+          'P.document.addEventListener("visibilitychange",function(){if(!P.document.hidden)u()});'
+          'P.addEventListener("focus",u);}catch(e){}})();</script>')
+    i = s.index("</title>") + len("</title>")   # charset meta ilk baytlarda kalsın
+    s = s[:i] + ek + s[i:]
+    open(p, "w", encoding="utf-8").write(s)
+print("ses koruyucu Modern görünüme eklendi")
+PY
+grep -q "ses-kurtarici.js" "$H/modern/index.html"
 grep -q "dis_mac" "$H/modern/index.pck" || { echo "UYARI: bu Kaptan Mecit 3 derlemesinde CBM izleme modu yok"; exit 1; }
 ls -la "$H/modern"
