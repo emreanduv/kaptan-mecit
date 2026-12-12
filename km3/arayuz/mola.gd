@@ -66,7 +66,7 @@ func deger(i: int) -> String:
 			return "%d hak · %d ara kaldı" % [k.hak, maxi(0, k.ara)]
 		4: return "Açık" if M.asistan[BIZ] else "Kapalı (sakatlıkta yine girer)"
 		5: return ana.vr.KOLTUKLAR[ana.vr.koltuk] if ana.vr else ana.KAMERALAR[ana.kam_mod]
-		10: return ("On  (Turkish only for now)" if ana.spiker.acik else "Off") if Dil.en else ("Açık" if ana.spiker.acik else "Kapalı")
+		10: return ("On" if ana.spiker.acik else "Off") if Dil.en else ("Açık" if ana.spiker.acik else "Kapalı")
 		9: return "oyun kolu" if ana.vr else ("Klasik kumanda" if ana.klasik else "Dokunmatik çubuk")
 		6:
 			var an := konus_an()
@@ -204,7 +204,7 @@ Oyuncular yorulur: molada kondisyonlarına bakıp değişiklik yap
 (5 hak, devre arası dışında 3 ara). Asistanı kapatırsan değişiklikler senin.
 
 Spiker:  maç anlatımı önceden kaydedilmiştir (ElevenLabs ile üretildi);
-molada Spiker satırından kapatılır. Şimdilik yalnız Türkçe.
+molada Spiker satırından kapatılır. Türkçe ve İngilizce.
 
 Verilerin: oyun seninle ilgili hiçbir veri toplamaz; cihazda yalnızca
 gördüğün ipuçları tutulur. Silmek için: Verilerimi sil.

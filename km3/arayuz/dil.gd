@@ -187,7 +187,7 @@ Players tire: check their fitness at the break and make substitutions
 (5 subs, 3 windows outside half-time). Turn the assistant off and the subs are yours.
 
 Commentary:  pre-recorded match commentary (made with ElevenLabs);
-turn it off from the Commentary row in the pause menu. Turkish only for now.
+turn it off from the Commentary row in the pause menu. Turkish and English.
 
 Your data: the game collects no data about you; the device only keeps
 which tips you have seen. To delete it: Delete my data.
