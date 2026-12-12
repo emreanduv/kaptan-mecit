@@ -1,0 +1,28 @@
+name: App Store — incelemeye gönder (paket kimliğiyle)
+# YALNIZ Emre "gönder" dedikten sonra elle tetiklenir. Önce asc_surum.py sürümü açar/"Yenilikler"i yazar,
+# sonra asc_gonder.py o sürümün işlenmiş son derlemesini bağlar ve Tam Sürüm ile birlikte incelemeye gönderir.
+on:
+  workflow_dispatch:
+    inputs:
+      bundle: { description: "Paket kimliği", required: true }
+      version: { description: "Sürüm (ör. 1.0.4)", required: true }
+      not_tr: { description: "Yenilikler (TR)", required: false, default: "" }
+      not_en: { description: "What's new (EN)", required: false, default: "" }
+env:
+  ASC_KEY_ID: DJSHKK6T3P
+  ASC_ISSUER_ID: f4943ef8-df6f-42c8-a561-58554097ea35
+jobs:
+  gonder:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Anahtar
+        env: { P8: "${{ secrets.ASC_KEY_P8 }}" }
+        run: mkdir -p ~/private_keys && printf '%s' "$P8" > ~/private_keys/AuthKey_${ASC_KEY_ID}.p8
+      - run: pip3 install --quiet pyjwt cryptography
+      - name: Sürümü hazırla (metin)
+        env: { BUNDLE: "${{ inputs.bundle }}", VERSION: "${{ inputs.version }}", BUILD_NO: "", NOT_TR: "${{ inputs.not_tr }}", NOT_EN: "${{ inputs.not_en }}" }
+        run: python3 araclar/asc_surum.py
+      - name: Derlemeyi bağla ve gönder
+        env: { BUNDLE: "${{ inputs.bundle }}", VERSION: "${{ inputs.version }}" }
+        run: python3 araclar/asc_gonder.py
