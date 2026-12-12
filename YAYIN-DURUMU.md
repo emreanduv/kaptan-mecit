@@ -2,6 +2,9 @@
 
 
 
+
+## 13 Ara gece: sıradaki sürüm (1.7.12) birikiyor
+- Emre: maçta Mr. Anduv! FM çalıyordu (geciken çalma/jingle yarışı). Düzeltildi + stat hoparlörü müziği (sahaya çıkış, gol sonrası, son düdük). Web'de yayında; uygulama için 1.7.11 onaylanınca 1.7.12 olarak iki mağazaya gönderilecek.
 ## 12 Ara akşam: KM 1.7.11 (maç spikeri TR/EN) App Store incelemesinde · Play kapalı test incelemede
 - App Store: 1.7.11 (52) WAITING_FOR_REVIEW (Emre "gönder" dedi, asc-gonder).
 - Google Play: kapalı test (Alpha) 1.7.11 (36) + uygulama düzeyinde tacirlik beyanı ("satıcı durumum bu uygulama için geçerli", Emre seçti) incelemeye gönderildi.
