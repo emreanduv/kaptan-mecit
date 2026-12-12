@@ -3,8 +3,8 @@
 extends RefCounted
 class_name Mola
 
-const SATIRLAR := ["DEVAM ET", "Çıkan", "Giren", "DEĞİŞİKLİĞİ YAP", "Asistan değişiklikleri", "Kamera", "Takım konuşması", "Nasıl oynanır", "MAÇI BIRAK", "Kontrol"]
-const SIRA := [0, 1, 2, 3, 4, 5, 6, 7, 8]   # ekrandaki sıra; 9 (Kontrol) gizli: Emre, 11 Kas 2026 — futbolda dokunmatik daha iyi, klasik kumanda yok
+const SATIRLAR := ["DEVAM ET", "Çıkan", "Giren", "DEĞİŞİKLİĞİ YAP", "Asistan değişiklikleri", "Kamera", "Takım konuşması", "Nasıl oynanır", "MAÇI BIRAK", "Kontrol", "Spiker"]
+const SIRA := [0, 1, 2, 3, 4, 5, 10, 6, 7, 8]   # ekrandaki sıra; 9 (Kontrol) gizli: Emre, 11 Kas 2026 — futbolda dokunmatik daha iyi, klasik kumanda yok
 # takım konuşması (Champion Battle Manager 4.6'daki gibi): ilk yarının başında maç önü, devre arası / ikinci yarının başında devre arası
 const KONUSMA := {"once": ["Sakin olun, oyununuzu oynayın", "Size güveniyorum", "Hırslı olun, her topa basın"],
 	"devre": ["Aynen devam", "Daha fazlasını istiyorum", "Hayal kırıklığına uğradım"]}
@@ -66,6 +66,7 @@ func deger(i: int) -> String:
 			return "%d hak · %d ara kaldı" % [k.hak, maxi(0, k.ara)]
 		4: return "Açık" if M.asistan[BIZ] else "Kapalı (sakatlıkta yine girer)"
 		5: return ana.vr.KOLTUKLAR[ana.vr.koltuk] if ana.vr else ana.KAMERALAR[ana.kam_mod]
+		10: return ("On  (Turkish only for now)" if ana.spiker.acik else "Off") if Dil.en else ("Açık" if ana.spiker.acik else "Kapalı")
 		9: return "oyun kolu" if ana.vr else ("Klasik kumanda" if ana.klasik else "Dokunmatik çubuk")
 		6:
 			var an := konus_an()
@@ -76,7 +77,7 @@ func deger(i: int) -> String:
 func satir_metni(i: int, secili: bool) -> String:
 	var d := deger(i)
 	var ad: String = ("Koltuk" if ana.vr else "Kamera") if i == 5 else SATIRLAR[i]
-	if i in [1, 2, 4, 5, 9] or (i == 6 and konus_an() != ""): return ("‹  " if secili else "") + ad + ":  " + d + ("  ›" if secili else "")
+	if i in [1, 2, 4, 5, 9, 10] or (i == 6 and konus_an() != ""): return ("‹  " if secili else "") + ad + ":  " + d + ("  ›" if secili else "")
 	return ("»  " if secili else "") + SATIRLAR[i] + (("   ·   " + d) if d != "" else "")
 
 func kay(i: int, d: int) -> void:
@@ -89,6 +90,10 @@ func kay(i: int, d: int) -> void:
 			else: ana._kamera(posmod(ana.kam_mod + d, ana.KAMERALAR.size()))
 		6: konus_sec += d
 		9: pass     # klasik kumanda kaldırıldı
+		10:
+			ana.spiker.acik = not ana.spiker.acik
+			if not ana.spiker.acik: ana.spiker.sustur()
+			var c := ConfigFile.new(); c.load(AYAR); c.set_value("ses", "spiker", ana.spiker.acik); c.save(AYAR)
 
 func bas(i: int) -> void:
 	var M = ana.M
@@ -111,10 +116,13 @@ func bas(i: int) -> void:
 			ana.mola_bilgi(t); konus_sec = 0
 		7: ana.yardim_goster(not ana.yardim_acik)
 		8: ana.maci_birak()
-		9: kay(i, 1)
+		9, 10: kay(i, 1)
 
 # ---------- rehber: ilk maçlarda, yeri gelince bir kez gösterilen ipuçları ----------
 const AYAR := "user://km3-ayar.cfg"
+static func spiker_ayar() -> bool:
+	var c := ConfigFile.new()
+	return c.get_value("ses", "spiker", true) if c.load(AYAR) == OK else true
 const IPUCU := {
 	"kos": ["KOŞ", "Sol çubuk: baktığın yöne koş", "WASD / oklar ya da sol çubuk: koş", "Ekranın soluna parmağını koy ve kaydır: koş", "Yön haçı: koş (çaprazlar dahil)"],
 	"pas": ["PAS VE ŞUT", "A ya da tetik: pas  ·  B ya da kavrama: şut", "X: pas  ·  Z / boşluk: şut", "Sağ altta PAS ve ŞUT", "Sağda A: şut  ·  B: pas"],
@@ -194,6 +202,9 @@ Duran topta rakip 9,15 m uzakta bekler; serbest vuruşta baraj kurulur.
 Arkadan ve kutu içinde kayarak müdahale karta gider.
 Oyuncular yorulur: molada kondisyonlarına bakıp değişiklik yap
 (5 hak, devre arası dışında 3 ara). Asistanı kapatırsan değişiklikler senin.
+
+Spiker:  maç anlatımı önceden kaydedilmiştir (ElevenLabs ile üretildi);
+molada Spiker satırından kapatılır. Şimdilik yalnız Türkçe.
 
 Verilerin: oyun seninle ilgili hiçbir veri toplamaz; cihazda yalnızca
 gördüğün ipuçları tutulur. Silmek için: Verilerimi sil.

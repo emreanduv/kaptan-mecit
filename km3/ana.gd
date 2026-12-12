@@ -25,6 +25,7 @@ var _onceki: PackedVector2Array = PackedVector2Array()
 var _onceki_top := Vector3.ZERO
 var _ara := 1.0
 var ses: Ses
+var spiker: Spiker
 var sec := {"lig": 0, "ev": 0, "dep": 1, "sure": 1, "zor": 1}
 var menu_acik := true
 var dunya: Node3D
@@ -130,6 +131,7 @@ func _ready() -> void:
 	isaret.material_override = im; isaret.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	dunya.add_child(isaret)
 	ses = Ses.new(); add_child(ses)
+	spiker = Spiker.new(); add_child(spiker); spiker.acik = Mola.spiker_ayar()
 	mola = Mola.new(self); mola.rehber_yukle()
 	_arayuz()
 	if mobil_web or _arg.has("mobil"):
@@ -270,8 +272,10 @@ func _ready() -> void:
 			if n % 90 == 0: M.giris.x = randf_range(-1, 1); M.giris.y = randf_range(-1, 1); M.giris.pasE = randf() < .3; M.giris.sutE = randf() < .2
 			M.step(ADIM)
 			for o in M.olaylar:
+				if _arg.has("spikerdene"): _spiker_olay(o)
 				if o[0] == "banner" and o[1] in ["PENALTI", "OFSAYT", "VAR", "SAKATLIK"] or o[0] == "kart": print("  ", M.min_label(), "' ", o[1], " · ", o[2])
 			M.olaylar.clear(); n += 1
+			if _arg.has("spikerdene"): spiker.adim(ADIM, M.state == "play")
 		print("TEST bitti: ", M.T[0].t.kisa, " ", M.T[0].score, "-", M.T[1].score, " ", M.T[1].t.kisa, " adım=", n, " dk=", M.min_label(), " goller=", M.events, " süre(ms)=", Time.get_ticks_msec() - t0, " faul=", M.faul, " ofsayt=", M.ofsayt, " kart=", M.kartlar, " korner=", M.korner, " değişiklik=", M.degisiklikler.map(func(d): return str(d.min) + "' " + d.in + "↔" + d.out))
 		if lig_maci:
 			_lig_bitir()
@@ -523,6 +527,7 @@ func _process(dt: float) -> void:
 		_adim()
 	_ara = 1.0 if (tekrarda or _donuk or (menu_acik and M != null and not M.demo)) else clampf(_birikim / ADIM, 0.0, 1.0)
 	_ciz(dt)
+	if M != null and not M.demo and not menu_acik and not tekrarda: spiker.adim(dt, M.state == "play")
 	if not _arg.has("temiz"): mola.rehber(dt, 1 if vr != null else (2 if dokunmatik else 0))
 	if mola_panel.visible: _mola_ciz()
 	if lig_maci and M and M.state == "over":
@@ -555,6 +560,7 @@ func _adim() -> void:
 		_mac_kur(Taktik.kadro_kur(L[a], lg.id), Taktik.kadro_kur(L[b], lg.id), 4, 1, true)
 
 func _olay(o: Array) -> void:
+	if M != null and not M.demo: _spiker_olay(o)
 	match o[0]:
 		"banner": afis_goster(o[1], o[2], 2.2)
 		"flash": afis_goster(o[1], "", 1.0)
@@ -584,6 +590,28 @@ func _olay(o: Array) -> void:
 		"atildi":
 			for f in oyuncular:
 				if f.get_meta("oy") == o[1]: f.visible = false
+
+# maç spikeri (Emre'nin sesi): motorun olaylarını spikerin cümlelerine çevirir
+func _spiker_olay(o: Array) -> void:
+	match o[0]:
+		"banner":
+			match str(o[1]):
+				"BAŞLAMA VURUŞU": pass
+				"GOOOL!": spiker.soyle("gol")
+				"FAUL": spiker.soyle("faul")
+				"PENALTI": spiker.soyle("penalti")
+				"DEVRE ARASI": spiker.soyle("devre")
+				"2. YARI": spiker.soyle("ikinci")
+				"MAÇ SONU": spiker.soyle("bitis")
+			if str(o[2]).begins_with("BAŞLAMA VURUŞU"):
+				spiker.soyle("acilis")
+		"flash":
+			match str(o[1]):
+				"TAÇ": spiker.soyle("tac")
+				"KORNER": spiker.soyle("korner")
+				"AUT": spiker.soyle("aut")
+		"ooo": spiker.soyle("kurtaris")
+		"sut": spiker.soyle("uzak")
 
 # tekrar oynarken herhangi bir tuş / dokunuş tekrarı geçer
 # Parmakla kaydırma: menü, düzenleme, yardım ve rapor panelleri ekrandan uzunsa parmak sürüklenince kayar
@@ -1251,6 +1279,7 @@ func basla() -> void:
 
 func menu_goster(v: bool) -> void:
 	menu_acik = v
+	if v and spiker: spiker.sustur()
 	var mol: bool = v and M != null and not M.demo
 	if mol or not v: lig_acik = false
 	menu.visible = v and not mol and not lig_acik

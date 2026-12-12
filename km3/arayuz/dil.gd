@@ -93,7 +93,7 @@ const SOZLUK := {
 	"ŞUT'u ne kadar tutarsan şut o kadar sert  ·  PAS'ı basılı tutup bırak: ara pas": "Hold SHOOT longer for a harder shot  ·  hold and release PASS: through ball",
 	# mola
 	"MOLA": "PAUSE", "DEVAM ET": "RESUME", "Çıkan": "Off", "Giren": "On", "DEĞİŞİKLİĞİ YAP": "MAKE THE SUBSTITUTION", "Asistan değişiklikleri": "Assistant substitutions",
-	"MAÇI BIRAK": "QUIT MATCH", "Kontrol": "Controls", "Klasik kumanda": "Classic pad", "Dokunmatik çubuk": "Touch stick", "oyun kolu": "controller", "Açık": "On", "Kapalı (sakatlıkta yine girer)": "Off (still steps in for injuries)", "kondisyon": "fitness", "SAKAT": "INJURED",
+	"MAÇI BIRAK": "QUIT MATCH", "Kontrol": "Controls", "Spiker": "Commentary", "Klasik kumanda": "Classic pad", "Dokunmatik çubuk": "Touch stick", "oyun kolu": "controller", "Açık": "On", "Kapalı (sakatlıkta yine girer)": "Off (still steps in for injuries)", "kondisyon": "fitness", "SAKAT": "INJURED",
 	"kaleci": "goalkeeper", "defans": "defender", "orta saha": "midfielder", "forvet": "forward", "kulübede kimse kalmadı": "nobody left on the bench",
 	"hak kalmadı": "no substitutions left", "şu an yapılamaz": "not possible now", "hak kaldı": "left", "hak": "subs", "ara kaldı": "windows left",
 	"oyuna girdi,": "comes on,", "çıktı": "goes off", "Değişiklik şu an yapılamıyor": "Substitution not possible right now",
@@ -185,6 +185,9 @@ At set pieces opponents stay 9.15 m away; free kicks get a wall.
 Sliding in from behind or inside the box gets a card.
 Players tire: check their fitness at the break and make substitutions
 (5 subs, 3 windows outside half-time). Turn the assistant off and the subs are yours.
+
+Commentary:  pre-recorded match commentary (made with ElevenLabs);
+turn it off from the Commentary row in the pause menu. Turkish only for now.
 
 Your data: the game collects no data about you; the device only keeps
 which tips you have seen. To delete it: Delete my data.
