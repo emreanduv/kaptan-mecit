@@ -1,6 +1,6 @@
 # KM ↔ CBM eşleme raporu
 
-12.12.2026 11:52 (İstanbul) · durum: **KIRMIZI**
+12.12.2026 14:01 (İstanbul) · durum: **KIRMIZI**
 
 Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak kümenin iki tarafa da yansıyıp yansımadığını denetler. Kaynak: `araclar/esleme-denetimi.py`, iş akışı `esleme-denetimi.yml` (her gün, her main/champion-4 gönderiminde).
 
@@ -10,6 +10,7 @@ Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak k
 
 ## Uyarı
 
+- ! Kaptan Mecit 3 web derlemesi (2026-12-12) CBM'in son derlemesinden (2026-12-11) yeni; bir sonraki CBM sürümüyle girecek.
 - ! Gelişim Defteri'nde bir tarafta yapılıp ötekinde bekleyen 15 iş:
     - G17 düzenleme + paket (KM ✓ · CBM ⏳)
     - G22 gece/gündüz (KM ✓ · CBM ⏳)
@@ -29,7 +30,6 @@ Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak k
 
 ## Tamam
 
-- ✓ CBM'in maç görünümü Kaptan Mecit 3'ün son web derlemesini içeriyor.
 - ✓ Kaptan Mecit 3'te CBM izleme modu (dis_mac) var.
 - ✓ CBM derlemesindeki 5 betiğin hepsi kaynağında da var.
 - ✓ ses-kurtarici.js iki tarafta birebir aynı.
