@@ -1,6 +1,11 @@
 # Kaptan Mecit — Yayın durumu (6 Kasım 2026)
 
 
+
+## 12 Ara akşam: KM 1.7.11 (maç spikeri TR/EN) App Store incelemesinde · Play kapalı testte kaydedildi
+- App Store: 1.7.11 (52) WAITING_FOR_REVIEW (Emre "gönder" dedi, asc-gonder).
+- Google Play: kapalı test (Alpha) 1.7.11 (36) kaydedildi, yayın özetinde bekliyor. İncelemeye göndermeyi "uygulama düzeyinde tacirlik durumu beyanı" engelliyor; beyan Emre'nin kararı (sorun yoksayılmadı).
+- İçerik: KM3 maç spikeri (Emre'nin TR ve EN ses klonu), KM3 0.20–0.22 lig işleri.
 ## 10 Ara öğlen: CBM 4.27.0 (129) TestFlight'a yüklendi · Android AAB 4.27.0 (61) builds-champion dalında
 - İçerik: Blender'da çizilen KM3 stadyumlu açılış (35 görsel), KM3 0.20.0 Modern maç görünümü (modern-al-champion.sh), G128: uygulama arka plana gidince maç kendiliğinden duraklar, gizliyken otomatik devam işlemez.
 - App Store'da yayında: 4.25.2 (127). 4.26.0 (128) yalnız TestFlight'ta kaldı; 4.27.0 onu da içerir.
