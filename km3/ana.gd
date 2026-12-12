@@ -13,6 +13,7 @@ var M = null     # Mac; CBM Modern izleme modunda DisMac (motor/dis_mac.gd)
 var stad: Stadyum = null
 var oyuncular: Array = []
 var top: MeshInstance3D
+var _top_ekran_say := 0
 var isaret: MeshInstance3D
 var kam: Camera3D
 var kam_mod := 0
@@ -389,6 +390,13 @@ func _dis_kare(dt: float) -> void:
 				var c := dis.olay(o)
 				if c.size(): _olay(c)
 	_ciz(dt * _dis_hiz)
+	# CBM'in üst bilgi alanı top altındayken saydamlaşsın diye topun ekrandaki yeri (0–1 oranı) iframe penceresine yazılır
+	_top_ekran_say += 1
+	if OS.has_feature("web") and _top_ekran_say % 6 == 0 and is_instance_valid(top) and is_instance_valid(kam):
+		var vp := get_viewport().get_visible_rect().size
+		var g := top.global_position
+		var yer := Vector2(-1, -1) if kam.is_position_behind(g) else kam.unproject_position(g)
+		JavaScriptBridge.eval("window.__kmTop=[%.3f,%.3f]" % [yer.x / maxf(vp.x, 1.0), yer.y / maxf(vp.y, 1.0)])
 
 # saç modeli oyuncunun adından (her maçta aynı oyuncu aynı görünür): %45 kısa, %15 kazınmış, %20 dolgun, %10 kıvırcık, %10 arkadan uzun
 static func _sac_stili(ad: String) -> int:
