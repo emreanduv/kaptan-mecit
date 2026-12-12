@@ -144,6 +144,17 @@ var kartlar: Array = []   # [takım, ad, "S"/"K"]
 var sakatlar: Array = []  # [takım, ad] maçta sakatlananlar (lig sakatlık kaydı, 0.13.0)
 # maç raporu (Champion Battle Manager 4.5.1'deki gibi): istatistik + oyuncu başına
 var ist := {"sut": [0, 0], "isabet": [0, 0], "pas": [0, 0], "pas_ok": [0, 0], "top": [0.0, 0.0], "kurtar": [0, 0], "xg": [0.0, 0.0]}
+# 0.22.0 maçın akışı (G129): 15 dakikalık altı dönemde baskı (topa sahip olma, topun rakip kaleye yakınlığıyla ağırlıklı), xG, şut, gol
+var akis := []
+func akis_sifirla() -> void:
+	akis = []
+	for i in 6: akis.append({"bs": [0.0, 0.0], "xg": [0.0, 0.0], "sut": [0, 0], "gol": [0, 0]})
+func donem() -> int:
+	var m := minute()
+	return mini(2, m / 15) if half == 1 else clampi(m / 15, 3, 5)
+func baski_agirlik(ti: int, by: float) -> float:   # kendi yarısında top tutmak az, rakip ceza sahası önünde çok sayılır
+	var dd := clampf(depth_of(ti, by) / PL, 0.0, 1.0)
+	return .2 + 1.8 * dd * dd
 const XG_K := 2.4     # bu motorun gol oranına göre ayar (dene/xg_dene.gd ile ölçülür)
 # gol beklentisi: kaleye uzaklık ve açı (CBM ile aynı model), baskı altında düşer
 func xg_hesap(p: Oy, gy: float) -> float:
@@ -234,6 +245,7 @@ static func forma_sec(A: Dictionary, B: Dictionary) -> Array:
 
 func _init(ev: Dictionary, dep: Dictionary, sure_dk: float, zorluk: int, gosterim: bool, deplasman := false) -> void:
 	demo = gosterim
+	akis_sifirla()
 	kul_dep = deplasman
 	diff = zorluk
 	dur = sure_dk * 60.0
@@ -435,7 +447,9 @@ func step(dt: float) -> void:
 		if P.has(p): move_player(p, dt)
 	separate()
 	mesafe_kurali()
-	if poss_team != null: ist.top[poss_team] += dt
+	if poss_team != null:
+		ist.top[poss_team] += dt
+		if not demo: akis[donem()].bs[poss_team] += dt * baski_agirlik(poss_team, ball.y)
 	ball_step(dt)
 	mesafe_kurali()
 	giris.pasE = false; giris.sutE = false; giris.pasS = 0.0; giris.sutG = -1.0
@@ -1063,7 +1077,10 @@ func do_shoot(p: Oy, aim_x: float, pow := 1.0, kuruldu := false) -> void:
 		p.kur = KURULMA; p.kur_a = aim_x; p.kur_g = pow; p.kur_son = true; return
 	p.kur = 0.0
 	var gy := goal_y_of(p.team)
-	if not demo: ist.sut[p.team] += 1; oy_k(p).s += 1; ist.xg[p.team] += xg_hesap(p, gy)
+	if not demo:
+		var xg := xg_hesap(p, gy)
+		ist.sut[p.team] += 1; oy_k(p).s += 1; ist.xg[p.team] += xg
+		var ak: Dictionary = akis[donem()]; ak.xg[p.team] += xg; ak.sut[p.team] += 1
 	var f := fwd_of(p.team)
 	var Tt: Dictionary = T[p.team]
 	var dG := hyp(PW / 2 - p.x, gy - p.y)
@@ -1442,6 +1459,7 @@ func score_goal(ti: int, scorer: Oy, own: Oy) -> void:
 			if who != null: oy_k(who).g += 1; oy_k(who).i += 1
 		if asist != null: oy_k(asist).a += 1
 	events.append({"min": maxi(1, minute()), "n": name, "team": ti, "as": asist.n if asist != null else ""})
+	if not demo: akis[donem()].gol[ti] += 1
 	gol_atan = who if (who != null and P.has(who)) else null
 	if gol_atan != null:
 		var gy := goal_y_of(ti)
@@ -1821,10 +1839,65 @@ func rapor_metni(ev := 0) -> String:
 	t += "\nİSTATİSTİK  (%s - %s)\n" % [T[ev].t.kisa, T[dep].t.kisa]
 	for ad in R.ist: t += "  %s:  %d - %d\n" % [ad, R.ist[ad][ev], R.ist[ad][dep]]
 	t += "  %s:  %.2f - %.2f\n" % [Dil.cevir("Gol beklentisi (xG)"), ist.xg[ev], ist.xg[dep]]
+	t += akis_metni(ev)
 	for ti in [ev, dep]:
 		t += "\nNOTLAR · %s\n" % T[ti].t.kisa
 		var sat := []
 		for o in R.oy:
 			if o.team == ti: sat.append("%d %s %.1f%s%s" % [o.no, o.n, o.not_, " G" + str(o.g) if o.g > 0 else "", " A" + str(o.a) if o.a > 0 else ""])
 		for i in range(0, sat.size(), 3): t += "  " + "   ·   ".join(sat.slice(i, i + 3)) + "\n"
+	return t
+
+# 0.22.0 maçın akışı (G129; CBM'deki baskı + xG yarışı grafiğinin rapor karşılığı): dönem dönem baskı çubuğu, xG, şut, gol;
+# xG yarışı (biriken), en baskılı dönem ve skorun oyuna uygun olup olmadığı. ev: soldaki takım
+const DONEM_AD := ["0–15'", "15–30'", "30–45'", "45–60'", "60–75'", "75–90'"]
+static func baski_cubugu(oran: float, n := 10) -> String:   # soldaki takımın payı kadar █, kalanı ░ (yazi/simge.ttf)
+	var k := clampi(roundi(oran * n), 0, n)
+	return "█".repeat(k) + "░".repeat(n - k)
+static func yuzde_m(x: int) -> String: return ("%d%%" % x) if Dil.en else ("%%%d" % x)
+func akis_ozet(ev := 0) -> Dictionary:   # deneme ve lig için: dönemler soldaki takıma göre
+	var dep := 1 - ev; var D := []; var top := [0.0, 0.0]
+	for a in akis:
+		var b: float = a.bs[ev] + a.bs[dep]
+		D.append({"o": (a.bs[ev] / b) if b > 0.01 else -1.0, "xg": [a.xg[ev], a.xg[dep]], "sut": [a.sut[ev], a.sut[dep]], "gol": [a.gol[ev], a.gol[dep]]})
+		top[0] += a.bs[ev]; top[1] += a.bs[dep]
+	return {"d": D, "o": top[0] / maxf(top[0] + top[1], .001)}
+func akis_metni(ev := 0) -> String:
+	if akis.is_empty(): return ""
+	var dep := 1 - ev; var A := akis_ozet(ev); var D: Array = A.d
+	var son := 0
+	for i in 6:
+		if float(D[i].o) >= 0.0: son = i
+	var t := "\n%s  (%s - %s)\n" % ["MAÇIN AKIŞI", T[ev].t.kisa, T[dep].t.kisa]
+	var bir := [0.0, 0.0]; var yaris := []
+	var en := -1; var en_o := 0.0; var en_t := ev
+	for i in son + 1:
+		var x: Dictionary = D[i]
+		bir[0] += x.xg[0]; bir[1] += x.xg[1]
+		yaris.append("%s %.1f-%.1f" % [DONEM_AD[i].split("–")[1], bir[0], bir[1]])
+		if float(x.o) < 0.0: continue
+		var o: float = x.o
+		var gs := ""
+		for k in int(x.gol[0]): gs += "  ⚽ " + str(T[ev].t.kisa)
+		for k in int(x.gol[1]): gs += "  ⚽ " + str(T[dep].t.kisa)
+		t += "  %s   %s  %s - %s  ·  xG %.2f - %.2f  ·  %s %d - %d%s\n" % [DONEM_AD[i], baski_cubugu(o), yuzde_m(roundi(o * 100)), yuzde_m(100 - roundi(o * 100)),
+			x.xg[0], x.xg[1], "shots" if Dil.en else "şut", int(x.sut[0]), int(x.sut[1]), gs]
+		var u := maxf(o, 1.0 - o)
+		if u > en_o: en_o = u; en = i; en_t = ev if o >= .5 else dep
+	t += "  %s  %s\n" % ["xG race:" if Dil.en else "xG yarışı:", "  ·  ".join(yaris)]
+	if en >= 0:
+		t += ("  Most dominant spell: %s  ·  %s  %s\n" if Dil.en else "  En baskılı dönem: %s  ·  %s  %s\n") % [DONEM_AD[en], T[en_t].t.kisa, yuzde_m(roundi(en_o * 100))]
+	var xa: float = ist.xg[ev]; var xb: float = ist.xg[dep]; var ga: int = T[ev].score; var gb: int = T[dep].score
+	var yorum := ""
+	var xl := ev if xa > xb else dep; var xlg: int = ga if xl == ev else gb; var xog: int = gb if xl == ev else ga
+	if absf(xa - xb) >= .6 and xlg < xog:
+		yorum = ("%s created more (xG %.1f - %.1f) but the score went the other way." if Dil.en else "%s daha çok fırsat buldu (xG %.1f - %.1f) ama skor öbür tarafa güldü.") % [T[xl].t.kisa, maxf(xa, xb), minf(xa, xb)]
+	elif absf(xa - xb) < .3:
+		yorum = "Chances were even; the finishing decided it." if Dil.en and ga != gb else ("Chances were even." if Dil.en else ("Fırsatlar dengeliydi; farkı bitiricilik yaptı." if ga != gb else "Fırsatlar dengeliydi."))
+	else:
+		yorum = "The score reflects the run of play." if Dil.en else "Skor oyunun akışına uygun."
+	for k in [[ev, ga, xa], [dep, gb, xb]]:
+		if float(k[1]) - float(k[2]) >= 1.2:
+			yorum += (" %s were clinical (%d goals from xG %.1f)." if Dil.en else " %s bitiricilikte parladı (xG %.1f'den %d gol).") % ([T[k[0]].t.kisa, k[1], k[2]] if Dil.en else [T[k[0]].t.kisa, k[2], k[1]])
+	t += "  " + yorum + "\n"
 	return t

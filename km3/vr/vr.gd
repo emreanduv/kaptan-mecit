@@ -307,7 +307,7 @@ func _lazer_guncelle() -> void:
 
 # ---------- 3B menü ----------
 const SATIRLAR := ["Lig", "Senin takımın", "Rakip", "Diziliş", "Süre", "Zorluk", "Koltuk", "Nasıl oynanır", "MAÇA BAŞLA", "LİG VE KUPALAR", "Dil / Language", "Maç saati"]
-const SURUM := "0.21.0"
+const SURUM := "0.22.0"
 var _bas: Label3D
 var _ipucu: Label3D
 var _mesaj: Label3D
@@ -450,7 +450,7 @@ static func _tarih_vr_satir(x: Array) -> String:
 	if s.length() > TARIH_VR_UZUNLUK: s = s.left(TARIH_VR_UZUNLUK - 1).strip_edges() + "…"
 	return s
 
-const VR_KULUP_ATLA := ["Yönetim kurulu", "Kurulun bütçe desteği", "Tesis ve akademi yatırımı", "Derbiler (kazanılan · oynanan)", "Maaş bütçesi (sezon)", "Ödenen primler", "Altyapı"]
+const VR_KULUP_ATLA := ["xG · atılan - yenilen", "xG · for - against", "Yönetim kurulu", "Kurulun bütçe desteği", "Tesis ve akademi yatırımı", "Derbiler (kazanılan · oynanan)", "Maaş bütçesi (sezon)", "Ödenen primler", "Altyapı"]
 func _lig_ciz() -> void:
 	var L: Lig = ana.lig
 	_yardim.visible = false; _yardim_alt.visible = false

@@ -202,6 +202,10 @@ func _ready() -> void:
 		for _i in int(_arg.ligaltal): lig.altyapi_yukselt(0)
 		lig.mesaj = ""
 	if _arg.has("ligkurul"): lig.gorunum = "kurul"   # 0.20.0
+	if _arg.has("ligxg") and lig.var_mi():   # deneme (0.22.0): n tane 3B lig maçının xG kaydı
+		lig.d.xgm = []
+		for _i in int(_arg.ligxg): lig.d.xgm.append([_i + 1, 1.1 + 0.3 * (_i % 4), 0.9 + 0.2 * (_i % 3), 1 + _i % 3, _i % 2])
+		lig.kaydet()
 	if _arg.has("ligarsiv"): lig.gorunum = "arsiv"; lig.ar_sec = int(_arg.get("ligarsec", 0))   # 0.21.0: arşiv (--ligarsec=n: n sezon geriye)
 	if _arg.has("ligkurulsun") and lig.var_mi():   # deneme (0.20.0): şu isteği kurula sun (0 bütçe, 1 tesis, 2 akademi, 3 güvenoyu), ör. --ligkurulsun=1
 		lig.kur_sec = maxi(0, lig.kurul_istekleri().find(int(_arg.ligkurulsun))); lig.kurul_sun(); lig.mesaj = ""
@@ -288,6 +292,17 @@ func _ready() -> void:
 		if _arg.has("yardim"): yardim_goster(true)
 		if _arg.has("rapor"):   # deneme: uzun maç raporu (kariyer satırı ekranı aşacak kadar uzun)
 			son_rapor = "MAÇ RAPORU\nAnkara Siyah  1 - 3  İstanbul Sarı-Lacivert\n\nMAÇIN YILDIZI:  I. Yokzek  (İSL)  ·  8.1\n  Kariyeri: " + " · ".join(range(8).map(func(i): return "2021–22 Bursa Spor (29 M · 3 G) kiralık")) + "\n" + "\nSATIR".repeat(40)
+			rapor_goster()
+		if _arg.has("macrapor"):   # deneme (0.22.0): gerçek bir yapay zekâ maçının raporu (maçın akışı dahil)
+			var v = JSON.parse_string(FileAccess.get_file_as_string("res://veri/takimlar.json"))
+			seed(int(_arg.get("tohum", "3")))
+			var R := Mac.new(Taktik.kadro_kur(v.ligler[0].takimlar[0], "tr"), Taktik.kadro_kur(v.ligler[0].takimlar[3], "tr"), 4, 1, false)
+			R.T[0].human = false
+			for _i in 60 * 60 * 8:
+				R.step(1.0 / 60.0)
+				if R.state == "over": break
+			son_rapor = R.rapor_metni(0)
+			if str(_arg.macrapor) == "akis": son_rapor = "MAÇ RAPORU\n" + son_rapor.substr(son_rapor.find("\nİSTATİSTİK") + 1)   # ekran görüntüsü için akışa kaydır
 			rapor_goster()
 		await get_tree().create_timer(float(_arg.get("bekle", "1.5"))).timeout
 		await RenderingServer.frame_post_draw
@@ -1433,7 +1448,7 @@ func _lig_bitir() -> void:
 		return
 	son_rapor = M.rapor_metni(1 if M.kul_dep else 0); lig.son_rapor = son_rapor
 	lig.kullanici_sonuc(M.T[0].score, M.T[1].score, M.events, M.rapor().oy.filter(func(o): return int(o.team) == 0), M.kartlar.filter(func(k): return int(k[0]) == 0),
-		M.sakatlar.filter(func(k): return int(k[0]) == 0).map(func(k): return str(k[1])))
+		M.sakatlar.filter(func(k): return int(k[0]) == 0).map(func(k): return str(k[1])), [M.ist.xg[0], M.ist.xg[1]])
 	_gosterim_kur()
 	lig_goster(true)
 	rapor_goster()

@@ -231,9 +231,10 @@ static func _poisson(l: float, rng: RandomNumberGenerator) -> int:
 # oyuncular: maç raporundaki bizim oyuncular [{"n", "not_", "a"}, ...] — oyuncu karnesine (maç, asist, not ortalaması) yazılır.
 # kartlar: maç motorunun bizim kartlarımız [[0, ad, "S"/"K"], ...] (boş olabilir); null ise (eski çağrı) simüle maçtaki gibi üretilir.
 # sakatlar: maç motorunda sakatlanan oyuncularımızın adları (0.13.0); motor sakatlık üretmediyse boş.
-func kullanici_sonuc(g_biz: int, g_rakip: int, golcuk: Array = [], oyuncular: Array = [], kartlar = null, sakatlar: Array = []) -> void:
+func kullanici_sonuc(g_biz: int, g_rakip: int, golcuk: Array = [], oyuncular: Array = [], kartlar = null, sakatlar: Array = [], xg: Array = []) -> void:
 	var mc := sonraki_mac()
 	if mc.is_empty(): return
+	if xg.size() == 2: xg_yaz(float(xg[0]), float(xg[1]), g_biz, g_rakip)   # 0.22.0
 	_mac_kartlari = kartlar
 	_mac_sakatlari = sakatlar
 	_karne_yaz(oyuncular)
@@ -1190,6 +1191,7 @@ func _tarihe_yaz() -> void:
 	d.tarih.append({"s": int(d.sezon), "sira": sira_biz(), "n": (d.takimlar as Array).size(), "P": b.P, "G": b.G, "B": b.B, "M": b.M,
 		"A": b.A, "Y": b.Y, "sam": int(d.sampiyon), "kral": gol_krali_metni(), "hd": hedef_adi(), "hs": hedef_sira(),
 		"yo": yilin_oyuncusu_metni(), "mo": mo_lideri_metni(), "td": not yilin_td().is_empty() and int(yilin_td()[0]) == biz(),
+		"xg": xg_sezon(),   # 0.22.0
 		"tb": tablo().map(func(r): return [int(r.i), int(r.G), int(r.B), int(r.M), int(r.A), int(r.Y), int(r.P)])})   # 0.21.0: arşiv için son puan durumu
 
 func sonraki_sezon() -> void:
@@ -1644,6 +1646,10 @@ func kulup_raporu() -> Array:
 	for x in gk:
 		if x[2] == takim(biz()).kisa and x[3] == takim(biz()).ad: golcu = "%s  ·  %d" % [x[1], x[4]]; break
 	r.append(["s", "En golcümüz", golcu, true])
+	var X := xg_sezon()   # 0.22.0: 3B oynanan lig maçlarının gol beklentisi
+	if int(X[4]) > 0:
+		r.append(["s", _hb("xG · atılan - yenilen", "xG · for - against"), "%.1f - %.1f  ·  %s %d - %d  (%d %s)" % [X[0], X[1], _hb("gol", "goals"), X[2], X[3], X[4], _hb("maç", "matches")], true])
+		r.append(["n", xg_yorum(), "", true])
 	var mc := sonraki_mac()
 	if not mc.is_empty():
 		var ev := int(mc[0]) == biz(); var rk: int = int(mc[1]) if ev else int(mc[0])
@@ -3121,6 +3127,8 @@ func arsiv_raporu(kisa := false) -> Array:   # sol panel: ["b"/"s"/"n", sol, sa�
 	if str(x.get("kral", "")) != "": r.append(["s", _hb("Gol kralı", "Top scorer"), str(x.kral), false])
 	if str(x.get("mo", "")) != "": r.append(["s", _hb("Sezonun maçın adamı", "Most player of the match awards"), str(x.mo), false])
 	if x.has("hs"): r.append(["s", _hb("Yönetimin hedefi", "Board's target"), hedef_sonuc(int(x.sira), int(x.hs)), false])
+	var ax: Array = x.get("xg", [])
+	if ax.size() == 5 and int(ax[4]) > 0: r.append(["s", _hb("xG · atılan - yenilen", "xG · for - against"), "%.1f - %.1f  ·  %s %d - %d" % [float(ax[0]), float(ax[1]), _hb("gol", "goals"), int(ax[2]), int(ax[3])], false])   # 0.22.0
 	r.append(["b", "SON PUAN DURUMU", "", false])
 	var tb: Array = x.get("tb", [])
 	if tb.is_empty():
@@ -3175,3 +3183,28 @@ func arsiv_raporu(kisa := false) -> Array:   # sol panel: ["b"/"s"/"n", sol, sa�
 		r.append(["b", "ARŞİVCİNİN NOTU", "", false])
 		r.append(["n", _hb("Arşiv biten her sezonu saklar: son puan durumu, gelen ve giden oyuncular, kurulun kararları. Sezon satırında ‹ › ile eski sezonlara bak.", "The archive keeps every finished season: the final table, players in and out, and the board's decisions. Use ‹ › on the season row to look back."), "", false])
 	return r
+
+# ---------- 0.22.0 gol beklentisi (G129: maçın akışı, xG yarışı; CBM'deki xG tablosunun lig karşılığı) ----------
+# Yalnız 3B oynanan lig maçlarımız: [hafta, xG biz, xG rakip, gol biz, gol rakip]. Simüle maçlarda xG yok.
+func xg_yaz(xa: float, xy: float, ga: int, gy: int) -> void:
+	if not var_mi(): return
+	if not d.has("xgm"): d.xgm = []
+	d.xgm.append([int(d.hafta) + 1, snappedf(xa, .01), snappedf(xy, .01), ga, gy])
+func xg_maclari() -> Array: return d.get("xgm", []) if var_mi() else []
+func xg_sezon() -> Array:   # [xG atılan, xG yenilen, gol atılan, gol yenilen, maç]
+	var r := [0.0, 0.0, 0, 0, 0]
+	for m in xg_maclari():
+		r[0] += float(m[1]); r[1] += float(m[2]); r[2] += int(m[3]); r[3] += int(m[4]); r[4] += 1
+	r[0] = snappedf(r[0], .01); r[1] = snappedf(r[1], .01)
+	return r
+func xg_yorum() -> String:   # analistin notu: bitiricilik ve savunma beklentiye göre
+	var X := xg_sezon()
+	if int(X[4]) == 0: return ""
+	var h: float = float(X[2]) - float(X[0]); var s: float = float(X[1]) - float(X[3])
+	var a := ""
+	if h >= 1.0: a = _hb("Forvetler beklentinin %.1f gol üstünde bitiriyor.", "The forwards are finishing %.1f goals above expectation.") % h
+	elif h <= -1.0: a = _hb("Fırsatlar harcanıyor: beklentinin %.1f gol altındayız.", "Chances are going begging: %.1f goals below expectation.") % -h
+	else: a = _hb("Attığımız gol, yarattığımız fırsatlara denk.", "Our goals match the chances we create.")
+	if s >= 1.0: a += " " + _hb("Savunma ve kaleci beklenenden %.1f gol az yedirdi.", "The defence and keeper have conceded %.1f fewer than expected.") % s
+	elif s <= -1.0: a += " " + _hb("Beklenenden %.1f gol fazla yedik.", "We have conceded %.1f more than expected.") % -s
+	return a
