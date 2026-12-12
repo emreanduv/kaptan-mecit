@@ -29,6 +29,7 @@
   var liste = null, sira = [], idx = -1, mod = 'yok'; // yok | acilis | radyo
   var a = new Audio(); a.preload = 'auto'; a.setAttribute('playsinline', '');
   var duck = 1, muted = false, dokunuldu = false, bekleyen = null, ac = null;
+  var oyunda = false; // v1.2 (Emre, 13 Ara 2026): maç sırasında hiçbir yoldan şarkı çalmaz (geciken çalma, ilk dokunuş, jingle sonrası dahil)
 
   function hedefSes() { return muted ? 0 : st.vol * duck * (mod === 'acilis' ? 0.8 : 1); }
   function sesUygula(hizli) {
@@ -72,8 +73,9 @@
 
   function cal(p, yeniJingle) {
     var basla = function () {
+      if (oyunda) return;
       a.src = url(p); a.loop = mod === 'acilis'; a.volume = 0; sesUygula(true);
-      var pr = a.play(); if (pr && pr.catch) pr.catch(function () { bekleyen = function () { a.play(); }; });
+      var pr = a.play(); if (pr && pr.catch) pr.catch(function () { if (!oyunda) bekleyen = function () { if (!oyunda) a.play(); }; });
       sesUygula(); bildir();
     };
     if (yeniJingle) jingle(basla); else basla();
@@ -87,7 +89,7 @@
 
   a.addEventListener('ended', function () { if (mod === 'radyo') radyoCal(1, Math.random() < 0.35); });
   var hataSay = 0;
-  a.addEventListener('playing', function () { hataSay = 0; });
+  a.addEventListener('playing', function () { hataSay = 0; if (oyunda) a.pause(); });
   a.addEventListener('error', function () { // çevrimdışı uzak parça ya da bozuk dosya: atla
     if (mod !== 'radyo') return; var p = sira[idx]; if (p && p.uzak) sira = sira.filter(function (x) { return !x.uzak; }), idx = -1;
     if (++hataSay >= 3) { hataSay = 0; mod = 'yok'; a.pause(); bildir(); return; } // v1.1: art arda 3 parça açılmadıysa (bağlantı yok) dur, boşuna dönme
@@ -116,8 +118,9 @@
     degistir: function () { st.acik && mod === 'radyo' ? API.kapat() : API.ac(); return st.acik; },
     sonraki: function () { st.acik = true; kaydet(); radyoCal(1, false); },
     onceki: function () { st.acik = true; kaydet(); radyoCal(-1, false); },
-    oyunBasladi: function () { if (mod === 'acilis') API.acilisBitir(); else if (st.acik && mod !== 'radyo') radyoCal(1, true); },
-    oyunBitti: function () { if (mod === 'radyo') { a.pause(); mod = 'yok'; bildir(); } },
+    // adlar eski: oyunBasladi = menüye dönüldü (müzik çalabilir), oyunBitti = maça çıkıldı (müzik susar)
+    oyunBasladi: function () { oyunda = false; if (mod === 'acilis') API.acilisBitir(); else if (st.acik && mod !== 'radyo') radyoCal(1, true); },
+    oyunBitti: function () { oyunda = true; bekleyen = null; a.pause(); if (mod !== 'yok') { mod = 'yok'; bildir(); } },
     ses: function (v) { if (v == null) return st.vol; st.vol = Math.max(0, Math.min(1, v)); kaydet(); sesUygula(); },
     kis: function (on) { duck = on ? 0.3 : 1; sesUygula(); },
     sustur: function (on) { muted = !!on; sesUygula(true); },

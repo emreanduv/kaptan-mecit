@@ -27,6 +27,7 @@ var _onceki_top := Vector3.ZERO
 var _ara := 1.0
 var ses: Ses
 var spiker: Spiker
+var stad_muzik: StadMuzik
 var sec := {"lig": 0, "ev": 0, "dep": 1, "sure": 1, "zor": 1}
 var menu_acik := true
 var dunya: Node3D
@@ -133,6 +134,7 @@ func _ready() -> void:
 	dunya.add_child(isaret)
 	ses = Ses.new(); add_child(ses)
 	spiker = Spiker.new(); add_child(spiker); spiker.acik = Mola.spiker_ayar()
+	stad_muzik = StadMuzik.new(); add_child(stad_muzik)
 	mola = Mola.new(self); mola.rehber_yukle()
 	_arayuz()
 	if mobil_web or _arg.has("mobil"):
@@ -599,20 +601,26 @@ func _olay(o: Array) -> void:
 			for f in oyuncular:
 				if f.get_meta("oy") == o[1]: f.visible = false
 
+func _stad(ad: String, gecikme := 0.0) -> void:
+	if stad_muzik: stad_muzik.acik = ses.acik; stad_muzik.cal(ad, gecikme)
+
+func _mac_bitti_mi() -> bool:
+	return M != null and str(M.state) == "over"
+
 # maç spikeri (Emre'nin sesi): motorun olaylarını spikerin cümlelerine çevirir
 func _spiker_olay(o: Array) -> void:
 	match o[0]:
 		"banner":
 			match str(o[1]):
 				"BAŞLAMA VURUŞU": pass
-				"GOOOL!": spiker.soyle("gol")
+				"GOOOL!": spiker.soyle("gol"); _stad("gol", 1.2)
 				"FAUL": spiker.soyle("faul")
 				"PENALTI": spiker.soyle("penalti")
 				"DEVRE ARASI": spiker.soyle("devre")
 				"2. YARI": spiker.soyle("ikinci")
-				"MAÇ SONU": spiker.soyle("bitis")
+				"MAÇ SONU": spiker.soyle("bitis"); _stad("bitis", .8)
 			if str(o[2]).begins_with("BAŞLAMA VURUŞU"):
-				spiker.soyle("acilis")
+				spiker.soyle("acilis"); _stad("giris")
 		"flash":
 			match str(o[1]):
 				"TAÇ": spiker.soyle("tac")
@@ -1288,6 +1296,7 @@ func basla() -> void:
 func menu_goster(v: bool) -> void:
 	menu_acik = v
 	if v and spiker: spiker.sustur()
+	if v and stad_muzik and M != null and not M.demo and not _mac_bitti_mi(): stad_muzik.sustur()
 	var mol: bool = v and M != null and not M.demo
 	if mol or not v: lig_acik = false
 	menu.visible = v and not mol and not lig_acik
