@@ -2,7 +2,7 @@
 # Sırası: sürümü bul (asc_surum.py önce açmış ve "Yenilikler"i yazmış olur) → o sürümün işlenmiş (VALID) en son derlemesini bağla
 # → şifreleme beyanı (yalnız standart HTTPS: muaf) → inceleme gönderimi aç, sürümü ve Tam Sürüm uygulama içi ürününü ekle → gönder.
 import jwt, time, json, os, urllib.request, urllib.error
-KID=os.environ['ASC_KEY_ID']; ISS=os.environ['ASC_ISSUER_ID']; BUNDLE=os.environ['BUNDLE']; VER=os.environ['VERSION']
+BNO=os.environ.get('BUILD_NO','').strip();KID=os.environ['ASC_KEY_ID']; ISS=os.environ['ASC_ISSUER_ID']; BUNDLE=os.environ['BUNDLE']; VER=os.environ['VERSION']
 KEY=open(os.path.expanduser(f'~/private_keys/AuthKey_{KID}.p8')).read()
 def tok(): return jwt.encode({'iss':ISS,'exp':int(time.time())+900,'aud':'appstoreconnect-v1'},KEY,algorithm='ES256',headers={'kid':KID})
 def api(m,p,b=None,izin=()):
@@ -21,7 +21,7 @@ if st in ('WAITING_FOR_REVIEW','IN_REVIEW','PENDING_DEVELOPER_RELEASE','READY_FO
 b=None
 for i in range(40):
     r=api('GET',f'v1/builds?filter[app]={AID}&filter[preReleaseVersion.version]={VER}&sort=-uploadedDate&limit=5')
-    bs=[x for x in (r or {}).get('data',[]) if x['attributes']['processingState']=='VALID']
+    bs=[x for x in (r or {}).get('data',[]) if x['attributes']['processingState']=='VALID' and (not BNO or x['attributes']['version']==BNO)]
     if bs: b=bs[0]; break
     time.sleep(30)
 if not b: raise SystemExit('İşlenmiş derleme yok: '+VER)

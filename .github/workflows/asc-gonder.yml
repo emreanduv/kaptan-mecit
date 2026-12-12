@@ -6,6 +6,7 @@ on:
     inputs:
       bundle: { description: "Paket kimliği", required: true }
       version: { description: "Sürüm (ör. 1.0.4)", required: true }
+      build_number: { description: "Yalnız bu derleme (boşsa işlenmiş en son)", required: false, default: "" }
       not_tr: { description: "Yenilikler (TR)", required: false, default: "" }
       not_en: { description: "What's new (EN)", required: false, default: "" }
 env:
@@ -24,5 +25,5 @@ jobs:
         env: { BUNDLE: "${{ inputs.bundle }}", VERSION: "${{ inputs.version }}", BUILD_NO: "", NOT_TR: "${{ inputs.not_tr }}", NOT_EN: "${{ inputs.not_en }}" }
         run: python3 araclar/asc_surum.py
       - name: Derlemeyi bağla ve gönder
-        env: { BUNDLE: "${{ inputs.bundle }}", VERSION: "${{ inputs.version }}" }
+        env: { BUNDLE: "${{ inputs.bundle }}", VERSION: "${{ inputs.version }}", BUILD_NO: "${{ inputs.build_number }}" }
         run: python3 araclar/asc_gonder.py
