@@ -73,7 +73,7 @@ def bolge(bas, p):
     # 0 forma, 1 şerit (yaka), 2 şort, 3 tozluk, 4 krampon, 5 ten, 6 saç, 7 eldiven
     if bas.startswith('omuz') or bas.startswith('dirsek'):
         return 0 if y > 1.26 else (7 if y < .92 else 5)
-    if bas == 'bas': return 6 if (y > 1.752 or (z < -.035 and y > 1.64)) else 5
+    if bas == 'bas': return 6 if (y > 1.742 or (z < -.035 and y > 1.64)) else 5
     if bas == 'boyun':
         return 1 if y < 1.515 else 5
     if y < .125: return 4
@@ -95,7 +95,7 @@ def uret(oran):
     # bölge sınırlarında temiz kesik: yatay düzlemlerle böl (Blender z = Godot y)
     import bmesh
     bm = bmesh.new(); bm.from_mesh(me)
-    for h in (.125, .44, .66, .92, .985, 1.26, 1.515, 1.752):
+    for h in (.125, .44, .66, .92, .985, 1.26, 1.515, 1.742):
         geo = bm.verts[:] + bm.edges[:] + bm.faces[:]
         bmesh.ops.bisect_plane(bm, geom=geo, plane_co=(0, 0, h), plane_no=(0, 0, 1))
     bm.to_mesh(me); bm.free()

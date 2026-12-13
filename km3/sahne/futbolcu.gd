@@ -294,10 +294,16 @@ func _yuz_ve_sac(renk: Dictionary, stil: int) -> void:
 	var sac := Color(renk.sac); var ten := Color(renk.ten)
 	# baş küresinin merkezi kemiğe göre (0, .1, .005); yüz +Z
 	var goz := Color("#141414")
+	var golge := ten.darkened(.22)
 	for sx in [-1.0, 1.0]:
-		_parca(ba, _km(.012, 6), goz, Vector3(.034 * sx, .112, .103))
-		var kas := BoxMesh.new(); kas.size = Vector3(.034, .007, .01)
-		_parca(ba, kas, sac.darkened(.25), Vector3(.035 * sx, .136, .101))
+		_parca(ba, _km(.016, 8), Color("#ece8e0"), Vector3(.034 * sx, .09, .097), Vector3(1.15, .7, .5))   # göz akı
+		_parca(ba, _km(.0095, 6), goz, Vector3(.034 * sx, .09, .103))                                        # göz bebeği
+		var kas := BoxMesh.new(); kas.size = Vector3(.038, .009, .012)
+		_parca(ba, kas, sac.darkened(.25), Vector3(.036 * sx, .11, .1))
+		_parca(ba, _km(.024, 6), golge, Vector3(.104 * sx, .08, .0), Vector3(.45, 1.0, .75))                  # kulak
+	_parca(ba, _km(.019, 6), golge, Vector3(0, .066, .11), Vector3(.75, 1.35, 1.0))             # burun
+	var agiz := BoxMesh.new(); agiz.size = Vector3(.04, .008, .01)
+	_parca(ba, agiz, ten.darkened(.55), Vector3(0, .036, .1))
 	var seg := 8 if hafif else 12
 	match stil:
 		2:  # dolgun, üstü uzun
