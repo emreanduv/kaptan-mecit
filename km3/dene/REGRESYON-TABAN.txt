@@ -1,0 +1,2 @@
+# KM3 regresyon tabanı: bu denemeler her beta PR'ında geçmek zorunda (araclar/km3-regresyon.sh).
+# İlk taban, CI'daki ilk ölçümden (beta e1f23fb) doldurulur. Küçültülmez; yeni özellik kendi denemesini ekler.

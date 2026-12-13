@@ -5,7 +5,12 @@
 set -u
 DAL="$1"; SURUM="$2"; HTML="$3"; SON="$4"; HATA=0
 hata() { echo "::error::$1"; HATA=1; }
-[ "$DAL" = "champion-4" ] || hata "Champion derlemesi yalnız champion-4 dalından alınır (verilen: $DAL)"
+# Kümülatif beta (AGENTS.md "Beta"): KIP=beta yalnız champion-beta dalını kabul eder ve yalnız TestFlight'a gider.
+if [ "${KIP:-yayin}" = "beta" ]; then
+  [ "$DAL" = "champion-beta" ] || hata "Champion beta derlemesi yalnız champion-beta dalından alınır (verilen: $DAL)"
+else
+  [ "$DAL" = "champion-4" ] || hata "Champion derlemesi yalnız champion-4 dalından alınır (verilen: $DAL)"
+fi
 [ -f "$HTML" ] || { echo "::error::$HTML yok"; exit 1; }
 for k in "Bir Mr. Anduv! yapımıdır." "Nasıl Oynanır" "Rehberi baştan göster" "Puan ver" "Arkadaşına öner" "Bize yaz" "Verilerimi sil"; do
   grep -q "$k" "$HTML" || hata "Standart özellik eksik: \"$k\""

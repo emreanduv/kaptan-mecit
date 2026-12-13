@@ -5,7 +5,12 @@
 set -u
 DAL="$1"; SURUM="$2"; SON="$3"; HATA=0
 hata() { echo "::error::$1"; HATA=1; }
-[ "$DAL" = "main" ] || hata "Kaptan Mecit derlemesi yalnız main dalından alınır (verilen: $DAL)"
+# Kümülatif beta (AGENTS.md "Beta"): KIP=beta yalnız beta dalını kabul eder ve yalnız TestFlight'a gider; mağaza derlemesi hep main.
+if [ "${KIP:-yayin}" = "beta" ]; then
+  [ "$DAL" = "beta" ] || hata "Beta derlemesi yalnız beta dalından alınır (verilen: $DAL)"
+else
+  [ "$DAL" = "main" ] || hata "Kaptan Mecit derlemesi yalnız main dalından alınır (verilen: $DAL)"
+fi
 grep -q "Bir Mr. Anduv! yapımıdır." www/index.html || hata "Açılış ekranında \"Bir Mr. Anduv! yapımıdır.\" yok"
 K=www/klasik/index.html
 for k in "Bir Mr. Anduv! yapımıdır." "NASIL OYNANIR" "REHBERİ BAŞTAN GÖSTER" "PUAN VER" "ARKADAŞINA ÖNER" "BİZE YAZ" "VERİLERİMİ SİL"; do
