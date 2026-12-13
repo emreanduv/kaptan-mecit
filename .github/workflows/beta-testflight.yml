@@ -44,7 +44,7 @@ jobs:
           echo "::notice::Onaylı commit ${{ github.sha }} · ${{ needs.regresyon.outputs.urun }} ${{ needs.regresyon.outputs.surum }}"
       - uses: actions/checkout@v4
         with: { ref: "${{ github.sha }}" }
-      - name: Araçlar (CBM: beta dalından)
+      - name: "Araçlar (CBM: beta dalından)"
         if: needs.regresyon.outputs.urun == 'cbm'
         uses: actions/checkout@v4
         with: { ref: beta, path: _km, sparse-checkout: "araclar\nstore" }
@@ -137,7 +137,7 @@ jobs:
           T=araclar; [ -d _km ] && T=_km/araclar
           export NEYI_TEST="$(head -c 3900 $RUNNER_TEMP/not/beta-not.md)"
           python3 $T/testflight_dagit.py
-      - name: Kayıt: etiket ve ön-sürüm (derleme ↔ commit ↔ değişiklik ↔ test)
+      - name: "Kayıt: etiket ve ön-sürüm (derleme ↔ commit ↔ değişiklik ↔ test)"
         if: success()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
