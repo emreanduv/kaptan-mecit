@@ -3,6 +3,10 @@
 
 
 
+## 13 Ara (günlük görev): KM3 0.23.0 — Mali denetim (başabaş kuralı) · Tam Sürüm hâlâ Emre'yi bekliyor
+- Tam Sürüm (1,99 $; ücretsiz indirme + oyun içinde Tam Sürüm) kodda hazır (0.11.0+). Add-on `tam_surum` taslakta; Data Use Checkup'taki satın alma beyanı ve add-on yayını Emre'nin. Bu oturum Meta'da hiçbir şeyi değiştirmedi; Quest derlemesi tetiklenmedi.
+- Lig: **Mali denetim** (km3/OKU.md → 0.23.0; Gelişim Defteri G76, CBM'de ✓): son 3 sezonun gelir − gideri maaş bütçesinin %10'undan fazla zarar gösteremez (model rakam, kurum adı yok). Kulüp raporu MALİYE'de tahmin (uygun / sınırda / aşıyor), aşacaksa denetçi uyarısı ve not; sezon sonunda karar tarihçe + arşivde; ihlalde yeni sezon başında para cezası, üst üste ikincisinde 1,5 kat + yaz transfer yasağı (satış serbest). Güvene etkisi var. TR/EN, ekran + VR (VR kulüp raporunda sağ panelle yinelenen satırlar çıkarıldı, MALİYE sığdı). Deneme `dene/mali_denetim_dene.gd` hata=0; lig, maliye, transfer, teklif, kurul, arşiv, tamsurum, rakip, rapor, haber, altyapı, basın, antrenman, moral, kaptan, dil, maçın akışı, karne, ist, sakatlık, disiplin, kupa, milli, camia denemeleri temiz (karne/dil çıkışta Godot'nun bilinen başsız çökmesi; sonuç TAMAM). 844×390 TR/EN, 390×844 ve VR ekran görüntüsüyle bakıldı. Ekrandaki sürüm 0.23.0.
+
 ## 13 Ara öğle: 1.7.13 (59) TestFlight'ta — futbol kuralları
 - Emre: penaltıda rakip vuruştan önce topa koştu. Kural taraması (`motor/mac.gd`): penaltıda kullanan ve kaleci dışında herkes ceza sahası ve 9,15 m dışında, savunan kaleci çizgide; kale vuruşunda rakip ceza sahası dışında; takım arkadaşının bilerek attığı pası kaleci elle tutmaz (ayakla hemen oynar). Ofsayt, faul/kart, avantaj, taç, korner, aut, santra, VAR zaten doğruydu. Eksik: el topu kuralı yok. Testler: `dene/penalti_dene.gd`, `dene/kale_vurusu_dene.gd`. Web (742af0f) ve TestFlight 1.7.13 (59).
 - CBM 4.27.7 (136) TestFlight'ta: aynı kurallar CBM motorunda (kaynak legend-heads `cbm4-kaynak` cc344d8, `src/mac/motor.js` `kutuDisiNokta`; test `test/kural.test.mjs`: önce penaltıda 23, kale vuruşunda 61 ihlal, sonra 0). champion-4 1e8bbcc.
