@@ -221,6 +221,10 @@ func _ready() -> void:
 	if _arg.has("ligkurulsun") and lig.var_mi():   # deneme (0.20.0): şu isteği kurula sun (0 bütçe, 1 tesis, 2 akademi, 3 güvenoyu), ör. --ligkurulsun=1
 		lig.kur_sec = maxi(0, lig.kurul_istekleri().find(int(_arg.ligkurulsun))); lig.kurul_sun(); lig.mesaj = ""
 	if _arg.has("ligkursec") and lig.var_mi(): lig.kur_sec = maxi(0, lig.kurul_istekleri().find(int(_arg.ligkursec)))   # deneme: seçili istek
+	if _arg.has("ligmd") and lig.var_mi():   # deneme (0.23.0): mali denetim cezası (--ligmd=1 para cezası, 2 + yaz transfer yasağı) ve aşan bir tahmin
+		var n := int(_arg.ligmd)
+		lig.d.mdc = {"c": snappedf(lig.maas_butcesi() * lig.MD_CEZA * (1.5 if n >= 2 else 1.0), .01), "y": n >= 2, "a": n}
+		lig._mal_ekle("mc", float(lig.d.mdc.c)); lig._mal_ekle("t", lig.maas_butcesi() * .3); lig.d.prim = 3; lig.mesaj = ""; lig.kaydet()
 	if _arg.has("ligkupa"): lig.kip = "kupa"   # deneme: kupa kipi (Tam Sürüm kilidi: --magaza=sahte)
 	if _arg.has("milli"):
 		# deneme: Milletler Kupası, katılım listesindeki takımla; n maçımızı simüle et (milli=21:2)
@@ -319,6 +323,9 @@ func _ready() -> void:
 			son_rapor = R.rapor_metni(0)
 			if str(_arg.macrapor) == "akis": son_rapor = "MAÇ RAPORU\n" + son_rapor.substr(son_rapor.find("\nİSTATİSTİK") + 1)   # ekran görüntüsü için akışa kaydır
 			rapor_goster()
+		if _arg.has("kaydir") and lig_ekran:   # deneme (0.23.0): lig ekranının gövdesini n piksel aşağı kaydır (uzun raporun altı)
+			await get_tree().create_timer(.5).timeout
+			for sc in lig_ekran.find_children("*", "ScrollContainer", true, false): (sc as ScrollContainer).scroll_vertical = int(_arg.kaydir)
 		await get_tree().create_timer(float(_arg.get("bekle", "1.5"))).timeout
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(_arg.ekran)

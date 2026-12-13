@@ -271,6 +271,7 @@ func hafta_bitir() -> void:
 	_gk_yaz()
 	d.hafta = int(d.hafta) + 1
 	_teklif_uret()   # 0.19.0: transfer döneminde gelen teklifler
+	if not bitti() and not d.has("mdw") and md_durum() == 2: d.mdw = int(d.hafta) - 1   # 0.23.0: denetçilerin uyarısı (bir kez)
 	_camia_ses()
 	if bitti():
 		if gorunum == "rakip": gorunum = "tablo"
@@ -949,6 +950,79 @@ func maliye_haberleri(w: int) -> Array:   # w: maçın haftası (0'dan)
 		else: r.append(_hb("%s prim de yetmedi; prim kasada kaldı.", "Even a %s bonus wasn't enough; the money stays in the bank.") % prim_adi(int(g[1])).to_lower())
 	if int(d.get("kasaw", -1)) == w: r.append(_hb("Kulübün kasası eksiye düştü (%s); yönetim harcamaları yakından izliyor.", "The club's balance has gone negative (%s); the board is watching spending closely.") % para(kasa()))
 	return r
+# ---------- mali denetim (0.23.0): Champion Battle Manager'daki finansal sürdürülebilirlik kuralının (Gelişim Defteri G76) ----------
+# ve FM'deki mali kuralların lig karşılığı. Başabaş kuralı: son 3 sezonun (bu sezon dahil) mali sonucu (gelir − gider) toplamı
+# maaş bütçesinin %10'undan fazla zarar gösteremez (model; gerçek bir federasyonun rakamı değil). Gelir: yayın, bilet, sıra ödülü,
+# transfer geliri, kurulun bütçe desteği; gider: maaş, primler, transfer harcaması, tesis/akademi yatırımı, denetim cezası.
+# Sezon boyunca tahmin (kalan haftaların yayın/bilet/maaşı + bugünkü sıranın ödülü) kulüp raporunda; sezon sonunda karar
+# tarihçeye yazılır (mr, mdt, mds, mdi). Aşıldıysa yeni sezonun başında para cezası (maaş bütçesinin %4'ü), üst üste ikinci
+# kez aşılırsa ceza 1,5 kat ve yaz transfer dönemi yasağı (satış serbest). Ceza yönetim güvenini düşürür (mali disiplinci
+# başkanda 1,5 kat). Kayıt: d.mdc ({c, y, a}), d.mdw (uyarı haftası), d.mal.mc — user://km3-lig.json; Verilerimi sil siler.
+const MD_SEZON := 3
+const MD_TOLERANS := .10
+const MD_CEZA := .04
+func mali_sonuc() -> float:   # bu sezonun gelir − gideri
+	return mal("g") + mal("o") + mal("ts") + mal("kd") - mal("m") - mal("p") - mal("t") - mal("ky") - mal("mc")
+func _md_onceki() -> Array:   # bu sezondan önceki son MD_SEZON − 1 sezonun tarihçe kaydı (0.23.0 öncesi sezonlarda mr yok: denetime girmez)
+	var T: Array = (d.get("tarih", []) as Array).filter(func(x): return int(x.s) < int(d.sezon))
+	return T.slice(maxi(0, T.size() - (MD_SEZON - 1)))
+func md_sinir() -> float: return -maas_butcesi() * MD_TOLERANS
+func md_tahmin() -> float:   # bu sezonun beklenen mali sonucu (bitince gerçek sonuç)
+	var r := mali_sonuc()
+	if not var_mi() or bitti(): return r
+	var H := hafta_sayisi(); var B := maas_butcesi()
+	r += (H - int(d.hafta)) * (haftalik_yayin() - B / maxf(1.0, H))
+	for w in range(int(d.hafta), H):
+		for mc in d.fikstur[w]:
+			if int(mc[0]) == biz(): r += bilet_geliri()
+	if not d.has("odul"):
+		var n: int = (d.takimlar as Array).size(); var s := sira_biz()
+		r += B * (.25 * float(n - s + 1) / n + (.15 if s == 1 else 0.0))
+	return r
+func md_toplam(tahmin := false) -> float:
+	var t := md_tahmin() if tahmin else mali_sonuc()
+	for x in _md_onceki(): t += float(x.get("mr", 0.0))
+	return t
+func md_durum() -> int:   # 0 uygun, 1 sınırda, 2 aşıyor (tahmine göre)
+	if not var_mi(): return 0
+	var t := md_toplam(true); var s := md_sinir()
+	return 0 if t >= s * .5 else (1 if t >= s else 2)
+static func md_durum_adi(k: int) -> String: return Lig._hb(["uygun", "sınırda", "aşıyor"][clampi(k, 0, 2)], ["compliant", "borderline", "in breach"][clampi(k, 0, 2)])
+func md_ozet() -> String:   # "−2,1 mn € / sınır −4,0 mn € · uygun"
+	return "%s / %s %s  ·  %s" % [para(md_toplam(true)), _hb("sınır", "limit"), para(md_sinir()), md_durum_adi(md_durum())]
+func md_ard() -> int:   # tarihçenin sonunda üst üste kaç sezon kural aşıldı
+	var n := 0
+	var T: Array = d.get("tarih", [])
+	for i in range(T.size() - 1, -1, -1):
+		if not bool(T[i].get("mdi", false)): break
+		n += 1
+	return n
+func _md_ceza() -> void:   # yeni sezonun başında (sonraki_sezon)
+	var T: Array = d.get("tarih", [])
+	if T.is_empty() or not bool(T[-1].get("mdi", false)) or d.has("mdc"): return
+	var a := md_ard()
+	var c := maas_butcesi() * MD_CEZA * (1.5 if a >= 2 else 1.0)
+	d.mdc = {"c": snappedf(c, .01), "y": a >= 2, "a": a}
+	d.kasa = snappedf(kasa() - c, .001); _mal_ekle("mc", c)
+	kaydet()
+func md_yasak() -> bool: return var_mi() and bool(d.get("mdc", {}).get("y", false))
+func md_guven() -> float:
+	if not var_mi() or not d.has("mdc"): return 0.0
+	return -(4.0 + (2.0 if md_yasak() else 0.0)) * (1.5 if baskan()[1] == "Mali disiplinci" else 1.0)
+func md_haberleri(w: int) -> Array:   # w: oynanan haftanın sırası (0'dan)
+	var r: Array = []
+	if w == 0 and d.has("mdc"):
+		var t := _hb("Mali denetim: geçen sezon başabaş sınırı aşıldı; kulübe %s para cezası.", "Financial rules: the break-even limit was broken last season; the club is fined %s.") % para(float(d.mdc.c))
+		if md_yasak(): t += " " + _hb("Üst üste ikinci ihlal: bu yaz transfer yasağı.", "Second breach in a row: no signings this summer.")
+		if baskan()[1] == "Mali disiplinci": t += " " + _hb("Başkan %s öfkeli.", "Chairman %s is furious.") % str(baskan()[0])
+		r.append(t)
+	if int(d.get("mdw", -1)) == w: r.append(_hb("Mali denetçiler uyardı: bu gidişle üç sezonluk başabaş sınırı (%s) aşılacak.", "The financial auditors warn: on this course the three-season break-even limit (%s) will be broken.") % para(md_sinir()))
+	if bitti() and w == hafta_sayisi() - 1:
+		for x in d.get("tarih", []):
+			if int(x.s) == int(d.sezon) and x.has("mdi"):
+				if bool(x.mdi): r.append(_hb("Mali denetim kararı: üç sezonun sonucu %s, sınır %s; kural aşıldı. Ceza yeni sezonun başında kesilecek.", "Financial rules verdict: three-season result %s against a limit of %s; the rule was broken. The penalty comes at the start of next season.") % [para(float(x.mdt)), para(float(x.mds))])
+				elif float(x.mdt) < float(x.mds) * .5: r.append(_hb("Mali denetim: üç sezonun sonucu %s; sınırın (%s) hemen içinde kaldık.", "Financial rules: three-season result %s; we stayed just inside the limit (%s).") % [para(float(x.mdt)), para(float(x.mds))])
+	return r
 func maliye_ozet() -> String:   # "Kasa 12,4 mn € · prim: Normal"
 	return _hb("Kasa %s", "Balance %s") % para(kasa())
 
@@ -1192,6 +1266,7 @@ func _tarihe_yaz() -> void:
 		"A": b.A, "Y": b.Y, "sam": int(d.sampiyon), "kral": gol_krali_metni(), "hd": hedef_adi(), "hs": hedef_sira(),
 		"yo": yilin_oyuncusu_metni(), "mo": mo_lideri_metni(), "td": not yilin_td().is_empty() and int(yilin_td()[0]) == biz(),
 		"xg": xg_sezon(),   # 0.22.0
+		"mr": snappedf(mali_sonuc(), .01), "mdt": snappedf(md_toplam(), .01), "mds": snappedf(md_sinir(), .01), "mdi": md_toplam() < md_sinir(),   # 0.23.0: mali denetim
 		"tb": tablo().map(func(r): return [int(r.i), int(r.G), int(r.B), int(r.M), int(r.A), int(r.Y), int(r.P)])})   # 0.21.0: arşiv için son puan durumu
 
 func sonraki_sezon() -> void:
@@ -1212,6 +1287,7 @@ func sonraki_sezon() -> void:
 	_sakatlik_devret(sak)
 	if ant != 0: d.ant = ant; kaydet()   # program yeni sezonda da sürer; zindelik hazırlık kampıyla ZIN_BASLA
 	if kap.size() == 2: d.kap = kap; d.kapg = [[0, str(kap[0])]]; kaydet()   # kaptan yeni sezonda da bantta (ilk 11'de değilse kaptan() yenisini seçer)
+	_md_ceza()   # 0.23.0: geçen sezon başabaş kuralı aşıldıysa para cezası (üst üste ikincisinde yaz transfer yasağı)
 
 # ---------- camia (Champion Battle Manager ile aynı başkan; derbi ülkeye göre) ----------
 # veri/camia.json: "lig-kulüp" → [başkan, tarz, büyük kulüp mü (0/1), şehir]. Türkiye'de derbi yalnız dört büyük arasında;
@@ -1364,7 +1440,7 @@ func guven() -> int:
 			var p := 3 if a > y else (1 if a == y else 0)
 			fark += p - beklenen_puan(int(mc[0]), int(mc[1]), ev)
 			bas_g += basin_etki(w, a, y)[1]
-	var g := 60.0 + 3.0 * fark + bas_g + maliye_guven() + altyapi_guven() + satis_guven() + kurul_guven()   # 0.15.0: basın toplantısında söylenenler; 0.16.0: kasa
+	var g := 60.0 + 3.0 * fark + bas_g + maliye_guven() + altyapi_guven() + satis_guven() + kurul_guven() + md_guven()   # 0.23.0: mali denetim cezası; 0.15.0: basın toplantısında söylenenler; 0.16.0: kasa
 	if int(d.hafta) * 2 >= hafta_sayisi():
 		var sf := hedef_sira() - sira_biz()
 		g += sf * (1.0 if sf > 0 else 2.0)
@@ -1658,7 +1734,9 @@ func kulup_raporu() -> Array:
 		r.append(["s", "Kazanma olasılığı", yuzde(roundi(100 * (ol[0] if ev else ol[2]))), true])
 	r.append(["b", "MALİYE", "", false])
 	r.append(["s", "Kasa", para(kasa()), false])
-	r.append(["s", "Bu sezon gelir · gider", "%s  ·  %s" % [para(mal("g") + mal("o") + mal("ts") + mal("kd")), para(mal("m") + mal("p") + mal("t") + mal("ky"))], false])
+	r.append(["s", "Bu sezon gelir · gider", "%s  ·  %s" % [para(mal("g") + mal("o") + mal("ts") + mal("kd")), para(mal("m") + mal("p") + mal("t") + mal("ky") + mal("mc"))], false])
+	r.append(["s", "Mali denetim (3 sezon)", md_ozet(), false])   # 0.23.0
+	if d.has("mdc"): r.append(["s", "Denetim cezası", para(float(d.mdc.c)) + (_hb("  ·  yaz transfer yasağı", "  ·  summer transfer ban") if md_yasak() else ""), false])
 	r.append(["s", "Maaş bütçesi (sezon)", para(maas_butcesi()), false])
 	r.append(["s", "Ödenen primler", para(mal("p")), false])
 	if mal("t") > 0.0: r.append(["s", "Transfer harcaması", para(mal("t")), false])
@@ -1673,6 +1751,7 @@ func kulup_raporu() -> Array:
 	if g < 40: bek.append("Board confidence is low; the next matches are critical." if Dil.en else "Yönetimin güveni düşük; önümüzdeki maçlar kritik.")
 	if zindelik() < 60: bek.append("The squad is worn out; a recovery week would lower the injury risk." if Dil.en else "Takım yorgun düştü; bir dinlenme haftası sakatlık riskini düşürür.")
 	if mo < 35: bek.append("Morale in the dressing room is low; a win would lift the squad." if Dil.en else "Soyunma odasında moral düşük; bir galibiyet takımı ayağa kaldırır.")
+	if md_durum() == 2: bek.append(_hb("Bu gidişle mali denetimin başabaş sınırı aşılacak: primleri ve transfer harcamasını kıs ya da oyuncu sat.", "On this course we will break the financial rules' break-even limit: cut bonuses and transfer spending, or sell a player."))
 	if kasa() < 0.0: bek.append("The club is in the red; the board expects spending to be kept in check." if Dil.en else "Kasa ekside; yönetim harcamaların kısılmasını bekliyor.")
 	if t < 40: bek.append("The fans are restless; a home win is a must." if Dil.en else "Taraftar huzursuz; iç sahada galibiyet şart.")
 	if not mc.is_empty() and derbi_mi(int(mc[0]), int(mc[1])): bek.append("The next match is a derby: the game of the season for the club." if Dil.en else "Sıradaki maç derbi: camia için sezonun maçı.")
@@ -1816,6 +1895,7 @@ func haber_haftalari() -> Array:   # [[hafta, [[metin, biz], ...]], ...] eskiden
 		for th in transfer_haberleri(w): H.append([th, true])  # 0.18.0
 		for th in teklif_haberleri(w): H.append([th, true])   # 0.19.0
 		for th in kurul_haberleri(w): H.append([th, true])    # 0.20.0
+		for th in md_haberleri(w): H.append([th, true])       # 0.23.0
 		# kaptanlık bandı (0.10.18): sezon başında kaptan, sonra her değişiklik
 		for kg in d.get("kapg", []):
 			var kh := int(kg[0])
@@ -2587,6 +2667,7 @@ func transfer_kalan_hafta() -> int:
 	return 0
 func transfer_hak() -> int:   # bu dönemde kalan transfer hakkı
 	var dn := transfer_donemi(); if dn == 0: return 0
+	if dn == 1 and md_yasak(): return 0   # 0.23.0: mali denetim cezası
 	var n := 0
 	for x in transferler():
 		if int(x.s) == int(d.sezon) and (1 if int(x.h) < TR_YAZ else 2) == dn: n += 1
@@ -2711,7 +2792,8 @@ func transfer_raporu() -> Array:   # sol panel: ["b"/"s"/"n", sol, sağ, vurgulu
 	if dn > 0:
 		r.append(["b", "GÖZLEMCİNİN LİSTESİ", "", false])
 		var A := transfer_adaylar()
-		if transfer_hak() <= 0: r.append(["n", _hb("Bu dönemin transfer hakları kullanıldı.", "No more signings this window."), "", false])
+		if dn == 1 and md_yasak(): r.append(["n", _hb("Mali denetim cezası: bu yaz transfer yasağımız var. Oyuncu satabiliriz; ara transfer döneminde yasak kalkar.", "Financial rules penalty: we are banned from signing players this summer. We can still sell; the ban is lifted in the winter window."), "", true])
+		elif transfer_hak() <= 0: r.append(["n", _hb("Bu dönemin transfer hakları kullanıldı.", "No more signings this window."), "", false])
 		elif A.is_empty(): r.append(["n", _hb("Gözlemci ilk 11'imizi güçlendirecek bir oyuncu bulamadı.", "The scout found no one who would improve our starting XI."), "", false])
 		else:
 			for i in A.size():
@@ -3129,6 +3211,7 @@ func arsiv_raporu(kisa := false) -> Array:   # sol panel: ["b"/"s"/"n", sol, sa�
 	if x.has("hs"): r.append(["s", _hb("Yönetimin hedefi", "Board's target"), hedef_sonuc(int(x.sira), int(x.hs)), false])
 	var ax: Array = x.get("xg", [])
 	if ax.size() == 5 and int(ax[4]) > 0: r.append(["s", _hb("xG · atılan - yenilen", "xG · for - against"), "%.1f - %.1f  ·  %s %d - %d" % [float(ax[0]), float(ax[1]), _hb("gol", "goals"), int(ax[2]), int(ax[3])], false])   # 0.22.0
+	if x.has("mr"): r.append(["s", _hb("Mali sonuç · denetim", "Financial result · rules"), "%s  ·  %s" % [para(float(x.mr)), _hb("kural aşıldı", "limit broken") if bool(x.get("mdi", false)) else _hb("uygun", "compliant")], bool(x.get("mdi", false))])   # 0.23.0
 	r.append(["b", "SON PUAN DURUMU", "", false])
 	var tb: Array = x.get("tb", [])
 	if tb.is_empty():
