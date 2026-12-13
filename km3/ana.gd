@@ -659,6 +659,7 @@ var _seremoni_t := -1.0
 var _seremoni_oldu := false
 var _seremoni_olay: Array = []
 var _seremoni_yer: Array = []
+var _seremoni_hud: Array = [true, true]
 
 func _seremoni_baslat() -> void:
 	if M == null or M.demo or vr != null or dis != null or _arg.has("seremonisiz"): return
@@ -680,6 +681,8 @@ func _seremoni_baslat() -> void:
 			var z := -(1.6 + (n - 1 - i) * .95) if _y(t) == 0 else (1.6 + i * .95)
 			p.x = PW / 2 + 9.0; p.y = PL / 2 + z; p.vx = 0; p.vy = 0; p.dx = 1.0; p.dy = 0.0; p.cd = 0; p.slide = 0; p.stun = 0
 	for f: Futbolcu in oyuncular: f.yaw = PI / 2
+	_seremoni_hud = [_tp.visible, bilgi.visible]
+	_tp.visible = false; bilgi.visible = false      # sinema: skor ve tuş bilgisi seremonide gizli (imza kalır)
 	_stad("giris")
 	ses.heyecan(1.0)
 	ses.taraftar(0, "tezahurat", 1.5); ses.taraftar(1, "alkis", 3.0)
@@ -696,6 +699,7 @@ func _seremoni_bitir() -> void:
 	for i in mini(M.P.size(), _seremoni_yer.size()):
 		var p = M.P[i]; p.x = _seremoni_yer[i].x; p.y = _seremoni_yer[i].y; p.dx = 0; p.dy = M.fwd_of(p.team)
 	_onceki.clear()
+	_tp.visible = _seremoni_hud[0]; bilgi.visible = _seremoni_hud[1]
 	for o in _seremoni_olay: _olay(o)
 	_seremoni_olay.clear()
 	ses.heyecan(.3)

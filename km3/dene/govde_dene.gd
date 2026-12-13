@@ -19,7 +19,7 @@ func _init() -> void:
 	var renkler := [
 		{"forma": "#c8102e", "serit": "#f4c430", "sort": "#f4f4f4", "tozluk": "#c8102e", "ten": "#e0b08a", "sac": "#2a1b10", "stil": 2},
 		{"forma": "#1d3a8a", "serit": "#ffffff", "sort": "#1d3a8a", "tozluk": "#ffffff", "ten": "#8d5a3b", "sac": "#141010", "stil": 3},
-		{"forma": "#f0d020", "serit": "#123d8c", "sort": "#123d8c", "tozluk": "#f0d020", "ten": "#f1c9a5", "sac": "#7a4a20", "stil": 0},
+		{"forma": "#f0d020", "serit": "#123d8c", "sort": "#123d8c", "tozluk": "#f0d020", "ten": "#f5d6b8", "sac": "#7a4a20", "stil": 2},
 		{"forma": "#2b2b2b", "serit": "#7fe27f", "sort": "#2b2b2b", "tozluk": "#2b2b2b", "ten": "#d9a47c", "sac": "#3a2614", "stil": 1, "eldiven": "#7fe27f"}]
 	for i in 4:
 		var f := Futbolcu.new(); kok.add_child(f); f.kur(renkler[i], [10, 7, 9, 1][i])
