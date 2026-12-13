@@ -3,6 +3,10 @@
 
 
 
+## 13 Ara öğle: 1.7.13 (59) TestFlight'ta — futbol kuralları
+- Emre: penaltıda rakip vuruştan önce topa koştu. Kural taraması (`motor/mac.gd`): penaltıda kullanan ve kaleci dışında herkes ceza sahası ve 9,15 m dışında, savunan kaleci çizgide; kale vuruşunda rakip ceza sahası dışında; takım arkadaşının bilerek attığı pası kaleci elle tutmaz (ayakla hemen oynar). Ofsayt, faul/kart, avantaj, taç, korner, aut, santra, VAR zaten doğruydu. Eksik: el topu kuralı yok. Testler: `dene/penalti_dene.gd`, `dene/kale_vurusu_dene.gd`. Web (742af0f) ve TestFlight 1.7.13 (59).
+- CBM: kaynak (`ChampionChess-main/fm2010`) yalnız Emre'nin Mac'inde; aynı kural taraması Mac bağlanınca yapılacak.
+
 ## 13 Ara gece: sıradaki sürüm (1.7.12) birikiyor
 - KM3 maç görevlileri: hakem (sarı ve kırmızı kart gösterir, kolu kalkar, düdükte kol göğse gelir) ve iki yan hakem (ofsayt bayrağı; kart ve bayrak kolu el yapımı poz). `km3/sahne/hakemler.gd`; maç kuralına ve skora dokunmaz. Forma: sırtta soyad, sırt ve göğüste numara, kumaş dokusu (triplanar, 1 cm ağ). Test: `dene/hakem_dene.gd`.
 - KM3 futbolcuları gerçek gövdede (G137): Quaternius UAL mankeni (CC0) `araclar/futbolcu/govde.py` ile KM3'ün 16 kemikli iskeletine taşındı (`km3/veri/govde.json`, tam 9.8k / hafif 5k köşe); forma bölgeleri temiz kesikli, hareket kodu aynı. Yardım'a "Lisanslar ve kaynaklar" eklendi. CBM Modern görünümü bir sonraki `modern-al-champion` ile alır.
