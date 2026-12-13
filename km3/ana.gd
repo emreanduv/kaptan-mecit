@@ -685,8 +685,9 @@ var _seremoni_yer: Array = []
 var _seremoni_hud: Array = [true, true]
 
 func _seremoni_baslat() -> void:
+	Futbolcu.seremoni = false
 	if M == null or M.demo or vr != null or dis != null or _arg.has("seremonisiz"): return
-	_seremoni_t = 0.0; _seremoni_oldu = true
+	_seremoni_t = 0.0; _seremoni_oldu = true; Futbolcu.seremoni = true
 	_seremoni_olay = M.olaylar.duplicate(); M.olaylar.clear()      # başlama afişi ve düdük seremoniden sonra
 	_seremoni_yer.clear()
 	var sira := [0, 0]
@@ -717,6 +718,7 @@ func _seremoni_kare(dt: float) -> void:
 	if _seremoni_t >= SEREMONI: _seremoni_bitir()
 
 func _seremoni_bitir() -> void:
+	Futbolcu.seremoni = false
 	if _seremoni_t < 0.0: return
 	_seremoni_t = -1.0
 	for i in mini(M.P.size(), _seremoni_yer.size()):

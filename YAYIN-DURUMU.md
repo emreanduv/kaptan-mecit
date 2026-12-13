@@ -12,6 +12,10 @@
 - Emre: penaltıda rakip vuruştan önce topa koştu. Kural taraması (`motor/mac.gd`): penaltıda kullanan ve kaleci dışında herkes ceza sahası ve 9,15 m dışında, savunan kaleci çizgide; kale vuruşunda rakip ceza sahası dışında; takım arkadaşının bilerek attığı pası kaleci elle tutmaz (ayakla hemen oynar). Ofsayt, faul/kart, avantaj, taç, korner, aut, santra, VAR zaten doğruydu. Eksik: el topu kuralı yok. Testler: `dene/penalti_dene.gd`, `dene/kale_vurusu_dene.gd`. Web (742af0f) ve TestFlight 1.7.13 (59).
 - CBM 4.27.7 (136) TestFlight'ta: aynı kurallar CBM motorunda (kaynak legend-heads `cbm4-kaynak` cc344d8, `src/mac/motor.js` `kutuDisiNokta`; test `test/kural.test.mjs`: önce penaltıda 23, kale vuruşunda 61 ihlal, sonra 0). champion-4 1e8bbcc.
 
+## 13 Ara gece: 1.7.16 TestFlight
+- Maç önü seremonisinde kaleciler de düz duruyor (hazır duruşa geçmiyor; `Futbolcu.seremoni`).
+- Faulle düşme (çelme yiyip öne kapaklanma) ve taç atışı (top başın arkasında bekleyiş, iki elle atış) gerçek hareket kaydı: Mixamo Futbol Oyun Paketi (soccer trip, throw in).
+- Top vuruşu üç ayrı gerçek kayıt, gol filesi iki kayıt (ElevenLabs); art arda aynı kayıt çalmaz, üstüne perde ±%6.
 ## 13 Ara akşam: 1.7.15 TestFlight
 - Emre (TestFlight 1.7.14): hakem koşarken kolları iki yana açık dolaşıyordu. Görevlilerin katettiği yol (adım evresi) hiç ilerlemiyordu, koşu kaydı ilk karede donuyordu; düzeltildi, görevliler takımsız (gol sevinci onlara geçmez).
 ## 13 Ara akşam: 1.7.14 TestFlight (Mixamo + ElevenLabs)

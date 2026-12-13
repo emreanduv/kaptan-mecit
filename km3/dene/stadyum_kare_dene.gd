@@ -11,6 +11,7 @@ const KAMERALAR := [
 var cam: Camera3D
 var t := 0
 var cikti := "/tmp/stadyum_kare"
+var kaydedilen_kare := 0
 func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--cikti="): cikti = a.substr(8)
@@ -30,9 +31,21 @@ func _process(_d: float) -> bool:
 	t += 1
 	var i := int(t / 40)
 	if i >= KAMERALAR.size():
+		if kaydedilen_kare != KAMERALAR.size():
+			push_error("Stadyum çizim denemesi: %d/%d kare kaydedildi" % [kaydedilen_kare, KAMERALAR.size()])
+			quit(1); return false
 		print("STADYUM_KARE TAMAM ", KAMERALAR.size(), " kare → ", cikti)
 		quit(0); return false
 	cam.position = KAMERALAR[i][0]; cam.look_at(KAMERALAR[i][1])
 	if t % 40 == 39:
-		root.get_viewport().get_texture().get_image().save_png(cikti + "/k%d.png" % i)
+		var img: Image = root.get_viewport().get_texture().get_image()
+		if img == null or img.is_empty():
+			push_error("Stadyum çizim denemesi: kamera %d için görüntü alınamadı" % (i + 1))
+			quit(1); return false
+		var yol := cikti + "/k%d.png" % i
+		var sonuc := img.save_png(yol)
+		if sonuc != OK or not FileAccess.file_exists(yol):
+			push_error("Stadyum çizim denemesi: kamera %d karesi kaydedilemedi (hata %d)" % [i + 1, sonuc])
+			quit(1); return false
+		kaydedilen_kare += 1
 	return false
