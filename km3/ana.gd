@@ -839,16 +839,20 @@ func _kamera_guncelle(dt: float) -> void:
 			bak = Vector3(bw.x * (.55 if mod == 5 else 1.0), bak.y, bw.z)
 			if mod in [0, 5]:
 				# yalnız yandan bakan kameralar (Tele köşeden bakar: bu hesap onu karşı tribüne çeviriyordu, Emre 11 Ara: "ekranlar kaydı")
-				# yandan bakan kameralar: eğimi hesapla (dikey düzlemde, kameranın x-y düzlemi)
-				var yat := maxf(poz.x - (-PW / 2.0 - 2.5), 1.0)        # kameradan karşı taç çizgisinin biraz gerisine yatay uzaklık
-				var a_karsi := rad_to_deg(atan2(poz.y, yat))             # karşı çizgiye bakış açısı (aşağı doğru, derece)
-				var a_top := rad_to_deg(atan2(poz.y - maxf(bw.y, 0.0), maxf(poz.x - bw.x, 1.0)))
+				# dik ekranda kamera topun hizasına daha çok yaklaşır: kaleye yakın akınlarda yandan çapraz bakış topu kadrajın kenarına itiyordu (Emre 13 Ara)
+				if mod == 5: poz.z = clampf(bw.z * .85, -40, 40)
+				# eğim, kameradan topa giden düzlemde hesaplanır (yön sabit kalır, top yatayda hep ortada)
+				var yon := Vector2(bw.x - poz.x, bw.z - poz.z)
+				var d_top := maxf(yon.length(), 1.0); yon = yon / d_top
+				var t_karsi := (poz.x - (-PW / 2.0 - 2.5)) / maxf(-yon.x, .15)   # bu yönde karşı taç çizgisine yatay uzaklık
+				var a_karsi := rad_to_deg(atan2(poz.y, t_karsi))
+				var a_top := rad_to_deg(atan2(poz.y - maxf(bw.y, 0.0), d_top))
 				var merkez := a_karsi + fov * .5 - 2.0                    # karşı çizgi üst kenarın ~2° altında
-				merkez = maxf(merkez, a_top - fov * .5 + 5.0)             # top üst kenara kaçmasın
+				merkez = maxf(merkez, a_top - fov * .5 + fov * .24)       # top üst kenara kaçmasın: üstteki ~%20 CBM bilgi alanının altında kalır
 				merkez = minf(merkez, a_top + fov * .5 - 6.0)             # top alt kenara kaçmasın
 				merkez = clampf(merkez, 5.0, 85.0)
-				var yer := poz.y / tan(deg_to_rad(merkez))               # bakış çizgisinin zemine değdiği yatay uzaklık
-				bak = Vector3(poz.x - yer, 0.0, bak.z)
+				var yer := poz.y / tan(deg_to_rad(merkez))
+				bak = Vector3(poz.x + yon.x * yer, 0.0, poz.z + yon.y * yer)
 	if _arg.has("golcu") and M.gol_atan != null:
 		var g := W(M.gol_atan.x, M.gol_atan.y)
 		kam.position = g + Vector3(-9.0 if g.x > 0 else 9.0, 4.0, 6.0); kam.fov = 45; kam.look_at(g + Vector3(0, .9, 0)); return
