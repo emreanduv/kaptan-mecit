@@ -208,4 +208,9 @@ molada Spiker satırından kapatılır. Türkçe ve İngilizce.
 
 Verilerin: oyun seninle ilgili hiçbir veri toplamaz; cihazda yalnızca
 gördüğün ipuçları tutulur. Silmek için: Verilerimi sil.
-Görüş ve öneri: emreanduvart@gmail.com"""
+Görüş ve öneri: emreanduvart@gmail.com
+
+LİSANSLAR VE KAYNAKLAR
+Futbolcu gövdesi: Quaternius, Universal Animation Library mankeni (CC0 1.0).
+Hareket yakalama: Carnegie Mellon Üniversitesi hareket veritabanı (mocap.cs.cmu.edu).
+Kod, çizim, stadyum ve sesler: Mr. Anduv! (kendi üretimi)."""

@@ -191,7 +191,12 @@ turn it off from the Commentary row in the pause menu. Turkish and English.
 
 Your data: the game collects no data about you; the device only keeps
 which tips you have seen. To delete it: Delete my data.
-Feedback and ideas: emreanduvart@gmail.com"""
+Feedback and ideas: emreanduvart@gmail.com
+
+LICENCES AND SOURCES
+Player body: Quaternius, Universal Animation Library mannequin (CC0 1.0).
+Motion capture: Carnegie Mellon University motion database (mocap.cs.cmu.edu).
+Code, art, stadium and sounds: Mr. Anduv! (own work)."""
 
 static var _sirali: Array = []
 static var _onbellek := {}

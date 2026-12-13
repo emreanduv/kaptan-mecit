@@ -1,4 +1,4 @@
-# Kaptan Mecit 3 — iskeletli futbolcu (tamamen kendi üretimimiz; dış model / lisans yok).
+# Kaptan Mecit 3 — iskeletli futbolcu. Gövde: Quaternius UAL mankeni (CC0), araclar/futbolcu/govde.py ile bu iskelete taşınır (veri/govde.json); yoksa yordamsal gövde.
 # Gövde, uzuvlar ve baş yordamsal üretilir; köşelere renk bölgesi işlenir (forma, şerit, şort, tozluk, krampon, ten, saç, eldiven).
 # Hareketler motorun oyuncu durumundan üretilir: koşu/depar, nefes, kaleci hazır duruşu ve uçuşu, şut, kayma, düşme, gol sevinci.
 extends Node3D
@@ -16,6 +16,45 @@ const EBEVEYN := {"kalca": "kok", "bel": "kalca", "gogus": "bel", "boyun": "gogu
 # ---------- taban geometri (bir kez üretilir, tüm futbolcular paylaşır) ----------
 static var _taban: Dictionary = {}
 static var hafif := false   # Quest / telefon: daha az üçgen
+# Gerçek gövde modeli (Quaternius UAL mankeni, CC0; araclar/futbolcu/govde.py ile KM3 iskeletine taşınır). Yoksa yordamsal gövde.
+static var _model: Dictionary = {}
+static var _bag: Dictionary = BAG
+static var _bas_fark := Vector3.ZERO   # göz/kaş/saç ekleri: yeni baş merkezi − eski baş merkezi (baş kemiğine göre)
+static var _sirt_z := -.138
+static func _model_yukle() -> void:
+	if not _model.is_empty(): return
+	_model = {"yok": true}
+	if not FileAccess.file_exists("res://veri/govde.json"): return
+	var j = JSON.parse_string(FileAccess.get_file_as_string("res://veri/govde.json"))
+	if j == null or not j.has("BAG"): return
+	_model = j
+	var b := {}
+	for k in j.BAG: b[k] = Vector3(j.BAG[k][0], j.BAG[k][1], j.BAG[k][2])
+	_bag = b
+	var m: Array = j.bas_merkez
+	_bas_fark = Vector3(m[0], m[1], m[2]) - b["bas"] - Vector3(0, .1, .005)
+	_bas_fark.z = float(j.get("goz_z", .11)) - .006 - b["bas"].z - .103
+	_sirt_z = float(j.sirt_z) - b["gogus"].z - .008
+static func _modelden(Y: Yapici) -> bool:
+	_model_yukle()
+	if _model.has("yok"): return false
+	var d: Dictionary = _model.hafif if hafif else _model.tam
+	Y.pos = _v3(Marshalls.base64_to_raw(d.pos).to_float32_array())
+	Y.nor = _v3(Marshalls.base64_to_raw(d.nor).to_float32_array())
+	var bi := Marshalls.base64_to_raw(d.bi); var bw := Marshalls.base64_to_raw(d.bw)
+	Y.bones = PackedInt32Array(); Y.weights = PackedFloat32Array()
+	Y.bones.resize(bi.size()); Y.weights.resize(bw.size())
+	for i in bi.size():
+		Y.bones[i] = bi[i]; Y.weights[i] = bw[i] / 255.0
+	Y.bolge = Marshalls.base64_to_raw(d.bol)
+	var ix := Marshalls.base64_to_raw(d.idx)
+	Y.idx = PackedInt32Array(); Y.idx.resize(ix.size() / 2)
+	for i in Y.idx.size(): Y.idx[i] = ix.decode_u16(i * 2)
+	return true
+static func _v3(f: PackedFloat32Array) -> PackedVector3Array:
+	var r := PackedVector3Array(); r.resize(f.size() / 3)
+	for i in r.size(): r[i] = Vector3(f[i * 3], f[i * 3 + 1], f[i * 3 + 2])
+	return r
 
 static func _k(ad: String) -> int: return KEMIK.find(ad)
 
@@ -106,6 +145,8 @@ static func _kutu(boyut: Vector3, merkez: Vector3) -> Array:
 
 static func _taban_uret() -> void:
 	var Y := Yapici.new()
+	if _modelden(Y):
+		_taban = {"Y": Y}; return
 	# gövde: profil boyunca eliptik kesit
 	var prof := [[.86, .15], [.95, .165], [.965, .163], [.975, .161], [1.05, .15], [1.18, .165], [1.3, .195], [1.4, .205], [1.46, .19], [1.5, .1]]
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var ix := PackedInt32Array()
@@ -191,9 +232,9 @@ func kur(renk: Dictionary, no: int, boy := 1.0) -> Futbolcu:
 		var i := _k(k)
 		if EBEVEYN.has(k):
 			iskelet.set_bone_parent(i, _k(EBEVEYN[k]))
-			iskelet.set_bone_rest(i, Transform3D(Basis(), BAG[k] - BAG[EBEVEYN[k]]))
+			iskelet.set_bone_rest(i, Transform3D(Basis(), _bag[k] - _bag[EBEVEYN[k]]))
 		else:
-			iskelet.set_bone_rest(i, Transform3D(Basis(), BAG[k]))
+			iskelet.set_bone_rest(i, Transform3D(Basis(), _bag[k]))
 	iskelet.reset_bone_poses()
 	govde = MeshInstance3D.new()
 	govde.mesh = mesh
@@ -213,7 +254,7 @@ func kur(renk: Dictionary, no: int, boy := 1.0) -> Futbolcu:
 	lab.outline_size = 0
 	var fc := Color(renk.forma)
 	lab.modulate = Color("#141414") if fc.get_luminance() > .6 else Color("#f4f4f4")
-	lab.position = Vector3(0, .1, -.138)
+	lab.position = Vector3(0, .1, _sirt_z)
 	lab.rotation = Vector3(0, PI, 0)
 	lab.double_sided = false
 	lab.shaded = true
@@ -245,7 +286,8 @@ static func _km(r: float, seg: int) -> SphereMesh:
 	return _kure_m[k]
 
 func _yuz_ve_sac(renk: Dictionary, stil: int) -> void:
-	var ba := BoneAttachment3D.new(); ba.bone_name = "bas"; iskelet.add_child(ba)
+	var ba0 := BoneAttachment3D.new(); ba0.bone_name = "bas"; iskelet.add_child(ba0)
+	var ba := Node3D.new(); ba.position = _bas_fark; ba0.add_child(ba)
 	var sac := Color(renk.sac); var ten := Color(renk.ten)
 	# baş küresinin merkezi kemiğe göre (0, .1, .005); yüz +Z
 	var goz := Color("#141414")
