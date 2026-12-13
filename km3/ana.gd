@@ -639,8 +639,10 @@ func _olay(o: Array) -> void:
 			if vr == null and dokunmatik and not M.demo: Input.vibrate_handheld(25)
 			if vr and not M.demo: vr.sag.trigger_haptic_pulse("haptic", 0.0, .8, .06, 0.0)
 		"ooo": ses.ooo()
+		"direk":
+			ses.direk(); _sarsinti = maxf(_sarsinti, .35)
 		"gol":
-			ses.gol(); _sarsinti = 1.0
+			ses.file(); ses.gol(); _sarsinti = 1.0
 			if not M.demo: _yavas = .9      # top ağlara gidince bir an ağır çekim
 			if vr == null and dokunmatik and not M.demo: Input.vibrate_handheld(90)
 			if vr and not M.demo:

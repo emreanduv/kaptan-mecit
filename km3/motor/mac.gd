@@ -1316,6 +1316,16 @@ func out_of_play(b: Top) -> bool:
 			if b.kicker != null and b.kicker.team == ti: goal_kick(1 - ti)
 			else: corner_kick(ti, 0.0 if b.x < PW / 2 else PW)
 			return true
+		# direk / üst direk: top direğe (çap 12 cm, top yarıçapı 11 cm) çarparsa geri seker, oyun sürer
+		var d_direk := minf(absf(b.x - GX0), absf(b.x - GX1))
+		var d_ust := absf(b.z - GH) if (b.x > GX0 and b.x < GX1) else 99.0
+		if (d_direk < .17 and b.z < GH + .06) or d_ust < .14:
+			b.y = clampf(b.y, .12, PL - .12)
+			b.vy = -b.vy * .5; b.vx = b.vx * .6 + (rnd(-3, 3) if d_direk < .17 else 0.0)
+			if d_ust < .14: b.vz = -absf(b.vz) * .4 - 1.0
+			b.shot = false; b.intended = null
+			olay("direk"); olay("ooo")
+			return false
 		if b.x > GX0 and b.x < GX1 and b.z < GH:
 			var k := b.kicker
 			score_goal(ti, k if (k != null and k.team == ti) else null, k if (k != null and k.team != ti) else null)

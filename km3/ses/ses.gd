@@ -55,7 +55,13 @@ func _ready() -> void:
 	for i in v.size():
 		var t := float(i) / HZ
 		v[i] = (r.randf() * 2 - 1) * exp(-t * 45) * .5 + sin(TAU * 90 * t) * exp(-t * 30) * .7
-	_klip.vurus = _wav(v)
+	_klip.vurus_sentez = _wav(v)     # yedek: gerçek kayıt yüklenemezse
+	# gerçek kayıtlar (ElevenLabs ses efekti, Emre'nin hesabı): deri top + krampon, file, direk, tribün "ooo"
+	_klip.vurus = _yukle_ya("res://ses/klip/vurus_gercek.wav", _klip.vurus_sentez)
+	_klip.file = load("res://ses/klip/file.wav")
+	_klip.direk1 = load("res://ses/klip/direk1.wav")
+	_klip.direk2 = load("res://ses/klip/direk2.wav")
+	_klip.ooo2 = load("res://ses/klip/ooo2.wav")
 	# "ooo" ve gol: bağıran kalabalık
 	_klip.ooo = load("res://ses/klip/ooo.wav")
 	_klip.gol = load("res://ses/klip/gol.wav")
@@ -105,20 +111,40 @@ func baslat() -> void:
 	_basladi = true
 	_tribun.play()
 
-func _cal(ad: String, db := 0.0, gecikme := 0.0) -> void:
-	if not acik or not _basladi: return
+func _yukle_ya(yol: String, yedek: AudioStream) -> AudioStream:
+	var a = load(yol) if ResourceLoader.exists(yol) else null
+	return a if a != null else yedek
+
+var _son_ad := ""
+var _son_perde := 1.0
+func _cal(ad: String, db := 0.0, gecikme := 0.0, perde := 1.0) -> void:
+	if not acik or not _basladi or not _klip.has(ad): return
 	if gecikme > 0:
-		get_tree().create_timer(gecikme).timeout.connect(func(): _cal(ad, db))
+		get_tree().create_timer(gecikme).timeout.connect(func(): _cal(ad, db, 0.0, perde))
 		return
 	for a: AudioStreamPlayer in _havuz:
 		if not a.playing:
-			a.stream = _klip[ad]; a.volume_db = db; a.play(); return
+			a.stream = _klip[ad]; a.volume_db = db; a.pitch_scale = perde; a.play(); return
+
+# aynı ses art arda aynı çalmasın: perde ±%6, bir öncekinden farklı
+func _degisken(ad: String) -> float:
+	var p := randf_range(.94, 1.06)
+	if ad == _son_ad and absf(p - _son_perde) < .025: p = 2.0 - p if absf(2.0 - p - 1.0) <= .06 else 1.0
+	_son_ad = ad; _son_perde = p
+	return p
 
 func heyecan(h: float) -> void: _hey_hedef = .08 + .22 * clampf(h, 0, 1)
 func duduk(kez := 1) -> void:
 	for k in kez: _cal("duduk_uzun" if (kez == 3 and k == 2) else "duduk", -6.0, k * .45)
-func vurus(guc := 1.0) -> void: _cal("vurus", linear_to_db(clampf(guc, .2, 1.0)) - 4)
-func ooo() -> void: _cal("ooo", -6.0)
+func vurus(guc := 1.0) -> void:
+	# güçlü vuruş tok ve yüksek, pas daha yumuşak ve biraz daha ince
+	var g := clampf(guc, .2, 1.2)
+	_cal("vurus", linear_to_db(clampf(g, .2, 1.0)) - 3, 0.0, _degisken("vurus") * lerpf(1.08, .96, clampf(g, 0, 1)))
+func ooo() -> void:
+	if randf() < .5: _cal("ooo", -6.0, 0.0, _degisken("ooo"))
+	else: _cal("ooo2", -5.0, 0.0, _degisken("ooo"))
+func file() -> void: _cal("file", -4.0, 0.0, _degisken("file"))
+func direk() -> void: _cal("direk1" if randf() < .5 else "direk2", -2.0, 0.0, _degisken("direk"))
 func tik() -> void: _cal("tik", -10.0)
 func gol() -> void: _cal("gol", 0.0)
 

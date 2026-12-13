@@ -571,6 +571,54 @@ func _kafa_mocap(p) -> void:
 		iskelet.set_bone_pose_rotation(i, r)
 	iskelet.set_bone_pose_position(0, Vector3(0, maxf(0.0, _klip_kok(K, k, false)) * .88, 0))
 
+# kaydın bir anını iskelete basar: kök = yön (+ isteğe bağlı yatma), öbür kemikler kayıttan, kök yüksekliği kayıttan
+func _klip_bas(K: Dictionary, ev: float, y_carp := 1.0) -> void:
+	var q := _ornek(K, ev, false)
+	iskelet.set_bone_pose_rotation(0, Quaternion(Vector3.UP, yaw))
+	for i in range(1, KEMIK.size()): iskelet.set_bone_pose_rotation(i, q[i])
+	iskelet.set_bone_pose_position(0, Vector3(0, _klip_kok(K, ev, false) * y_carp, 0))
+
+static func _klip_dizi(K: Dictionary, alan: String, ev: float) -> float:
+	var Y: Array = K[alan]
+	var x := clampf(ev, 0, 1) * (Y.size() - 1)
+	var i0 := int(floor(x))
+	return lerpf(float(Y[i0]), float(Y[mini(i0 + 1, Y.size() - 1)]), x - i0)
+
+# kayıt karesi (30 fps özgün) → evre; parça parça doğrusal zaman eşlemesi
+static func _zaman_esle(e: float, noktalar: Array) -> float:
+	for i in range(1, noktalar.size()):
+		var a: Vector2 = noktalar[i - 1]; var b: Vector2 = noktalar[i]
+		if e <= b.x or i == noktalar.size() - 1:
+			return lerpf(a.y, b.y, clampf((e - a.x) / maxf(b.x - a.x, .001), 0, 1))
+	return noktalar[-1].y
+
+func _kaleci_mocap(p, M) -> void:
+	var fwd: float = M.fwd_of(p.team)
+	yaw = 0.0 if fwd > 0 else PI
+	if p.ucus_tur == 0:
+		var T: Dictionary = _hareket.tutma
+		_klip_bas(T, clampf((.7 - p.ucus) / .7, 0, 1) * .9 + .05)
+		return
+	var e: float = UCUS_T - p.ucus
+	var s_: float = p.ucus_yan * (1.0 if fwd > 0 else -1.0)
+	var K: Dictionary = _hareket.plonjon_sol if s_ > 0 else _hareket.plonjon_sag
+	# oyunun 1,5 sn'lik kurtarışı: yük alma → uçuş (top elde) → yere iniş → kalkış; kayıt kareleri (30 fps) buna eşlenir
+	var f := _zaman_esle(e, [Vector2(0, 6), Vector2(.12, 16), Vector2(.55, 40), Vector2(1.05, 64), Vector2(1.5, 92)])
+	var ev := clampf((f / 2.0) / float(K.kare.size() - 1), 0, 1)
+	_klip_bas(K, ev)
+	# görüntü eski yerden iniş yerine, kaydın yanal yolu kadar süzülür
+	var o: Vector2 = p.ucus_ofs * (1.0 - clampf(_klip_dizi(K, "yan", ev), 0, 1))
+	position += Vector3(o.x, 0, o.y)
+
+func _kayma_mocap(p) -> void:
+	var dx: float = p.dx; var dy: float = p.dy
+	if dx != 0 or dy != 0: yaw = atan2(dx, dy)
+	var K: Dictionary = _hareket.kayma
+	var k: float = clampf(1.0 - p.slide / .42, 0, 1)
+	# kayıt: son adım → ayaklar önde kayış (özgün 3-36. kareler); oyunun 0,42 sn'lik kayışı bu aralığa eşlenir
+	var f := lerpf(3.0, 36.0, k)
+	_klip_bas(K, clampf((f / 2.0) / float(K.kare.size() - 1), 0, 1))
+
 func _poz_ham(p, M, now: float, gol_takim: int) -> void:
 	_hareket_yukle()
 	var spd := sqrt(p.vx * p.vx + p.vy * p.vy)
@@ -581,7 +629,23 @@ func _poz_ham(p, M, now: float, gol_takim: int) -> void:
 	if "kafa" in p and p.kafa > 0 and _hareket.has("kafa"):
 		_son_yol = p.anim
 		_kafa_mocap(p); return
-	# yere düşme, kayma, kaleci duruşu/uçuşu, gol sevinci ve duran oyuncu: el yapımı hareketler
+	# kaleci plonjonu / göğse alma ve kayarak müdahale: gerçek hareket kaydı (Mixamo Futbol Oyun Paketi)
+	if p.role == "G" and p.ucus > 0 and _hareket.has("plonjon_sol"):
+		_son_yol = p.anim
+		_kaleci_mocap(p, M); return
+	if p.slide > 0 and _hareket.has("kayma"):
+		_son_yol = p.anim
+		_kayma_mocap(p); return
+	# gol sevinci, dururken: gerçek kayıt (iki farklı sevinç, oyuncuya göre), döngü
+	if gol_takim == p.team and spd < .45 and _hareket.has("sevinc"):
+		_son_yol = p.anim
+		var dx0: float = p.dx; var dy0: float = p.dy
+		if dx0 != 0 or dy0 != 0: yaw += wrapf(atan2(dx0, dy0) - yaw, -PI, PI) * .3
+		var S: Dictionary = _hareket.sevinc if p.no % 2 == 0 else _hareket.sevinc2
+		_klip_bas(S, fposmod(now / float(S.sure) + float(p.no) * .13, 1.0))
+		iskelet.set_bone_pose_position(0, Vector3.ZERO)
+		return
+	# yere düşme, kaleci hazır duruşu, gol sevinci ve duran oyuncu: el yapımı hareketler
 	if _hareket.has("yok") or ("kafa" in p and p.kafa > 0) or p.slide > 0 or p.stun > .3 or kaleci_hazir or (p.role == "G" and (p.dive == 1 or p.ucus > 0)) or spd < .45 and not vuruyor:
 		_son_yol = p.anim
 		_poz_yordamsal(p, M, now, gol_takim); return
@@ -633,9 +697,15 @@ func _poz_ham(p, M, now: float, gol_takim: int) -> void:
 	iskelet.set_bone_pose_rotation(0, Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.BACK, _egim))
 	for i in range(1, KEMIK.size()): iskelet.set_bone_pose_rotation(i, poz_q[i])
 	iskelet.set_bone_pose_position(0, Vector3(0, ky, 0))
-	# gol sevinci koşarken: kollar havada
+	# gol sevinci koşarken: bacaklar koşu kaydından, kollar ve baş sevinç kaydından (yumruklar havada)
 	if gol_takim == p.team:
-		iskelet.set_bone_pose_rotation(_k("omuzL"), Basis.from_euler(Vector3(-2.8, 0, -.35), EULER_ORDER_XYZ).get_rotation_quaternion())
-		iskelet.set_bone_pose_rotation(_k("omuzR"), Basis.from_euler(Vector3(-2.8, 0, .35), EULER_ORDER_XYZ).get_rotation_quaternion())
-		iskelet.set_bone_pose_rotation(_k("dirsekL"), Quaternion(Vector3.RIGHT, -.2))
-		iskelet.set_bone_pose_rotation(_k("dirsekR"), Quaternion(Vector3.RIGHT, -.2))
+		if _hareket.has("sevinc"):
+			var S: Dictionary = _hareket.sevinc
+			var sq := _ornek(S, fposmod(now / float(S.sure) + float(p.no) * .13, 1.0))
+			for ad in ["omuzL", "dirsekL", "omuzR", "dirsekR", "boyun", "bas"]:
+				iskelet.set_bone_pose_rotation(_k(ad), sq[_k(ad)])
+		else:
+			iskelet.set_bone_pose_rotation(_k("omuzL"), Basis.from_euler(Vector3(-2.8, 0, -.35), EULER_ORDER_XYZ).get_rotation_quaternion())
+			iskelet.set_bone_pose_rotation(_k("omuzR"), Basis.from_euler(Vector3(-2.8, 0, .35), EULER_ORDER_XYZ).get_rotation_quaternion())
+			iskelet.set_bone_pose_rotation(_k("dirsekL"), Quaternion(Vector3.RIGHT, -.2))
+			iskelet.set_bone_pose_rotation(_k("dirsekR"), Quaternion(Vector3.RIGHT, -.2))

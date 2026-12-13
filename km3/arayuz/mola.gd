@@ -213,5 +213,7 @@ Görüş ve öneri: emreanduvart@gmail.com
 LİSANSLAR VE KAYNAKLAR
 Futbolcu gövdesi: Quaternius, Universal Animation Library mankeni (CC0 1.0).
 Hareket yakalama: Carnegie Mellon Üniversitesi hareket veritabanı (mocap.cs.cmu.edu).
+Kaleci, kayma ve gol sevinci hareketleri: Mixamo (Adobe), yalnız oyun içinde.
+Top, file ve direk sesleri, tribün "ooo"su: ElevenLabs ses efekti üretici (kendi hesabımız).
 Tribün sesleri: Gregor Quendel, Free Crowd Cheering Sounds (CC BY 4.0).
 Kod, çizim, stadyum ve diğer sesler: Mr. Anduv! (kendi üretimi)."""
