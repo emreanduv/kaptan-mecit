@@ -33,6 +33,9 @@ var menu_acik := true
 var dunya: Node3D
 var gunes: DirectionalLight3D
 var golgeler: MultiMeshInstance3D = null
+# gece maçı: dört köşe projektöründen dört soluk, uzun gölge (yayın görüntüsündeki "yıldız" gölge)
+var pgolge: MultiMeshInstance3D = null
+const PROJEKTOR := [Vector2(-50, -72), Vector2(50, -72), Vector2(-50, 72), Vector2(50, 72)]
 var vr: VR = null
 var vr_koltuk := 2
 # telefon / tablet tarayıcısı (mobil uygulamadaki Modern de budur): hafif çizim, düşük 3B çözünürlük
@@ -357,6 +360,7 @@ func _dis_kur(d: Dictionary) -> void:
 	oyuncular.clear()
 	for p in M.P: _futbolcu_kur(p)
 	if hafif: _golge_kur()
+	_pgolge_kur()
 	stad.skor(skor_yazi("-"))
 func _dis_kare(dt: float) -> void:
 	var kurulum := ""
@@ -442,6 +446,32 @@ func _golge_kur() -> void:
 	golgeler.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	dunya.add_child(golgeler)
 
+func _pgolge_kur() -> void:
+	if pgolge: pgolge.queue_free()
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
+	var q := PlaneMesh.new(); q.size = Vector2(1, 1); mm.mesh = q
+	mm.instance_count = (M.P.size() + 1) * PROJEKTOR.size()
+	pgolge = MultiMeshInstance3D.new(); pgolge.multimesh = mm
+	var sm := ShaderMaterial.new(); var sh := Shader.new()
+	# UV.y: 0 ayak ucu, 1 gölgenin ucu — ayakta koyu, uca doğru silinir; yanlar yumuşak
+	sh.code = "shader_type spatial;\nrender_mode unshaded, depth_draw_never, cull_disabled;\nvoid fragment(){ float x = abs(UV.x - .5) * 2.0; float y = UV.y; ALBEDO = vec3(0.0); ALPHA = .2 * (1.0 - smoothstep(.25, 1.0, x)) * (1.0 - smoothstep(.0, 1.0, y)) * smoothstep(-.02, .08, y); }"
+	sm.shader = sh; pgolge.material_override = sm
+	pgolge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dunya.add_child(pgolge)
+
+func _pgolge_guncelle(i: int, wp: Vector3, boy: float) -> void:
+	var mm := pgolge.multimesh
+	for j in PROJEKTOR.size():
+		var t: Vector2 = PROJEKTOR[j]
+		var yon := Vector2(wp.x - t.x, wp.z - t.y)
+		var uz := yon.length()
+		yon /= maxf(uz, .001)
+		# projektör yüksekliği ~40 m: gölge boyu = boy × uzaklık / yükseklik (yakın direğin gölgesi kısa)
+		var L := clampf(boy * uz / 40.0, .9, 4.0)
+		var x := Vector3(-yon.y, 0, yon.x) * .5
+		var z := Vector3(yon.x, 0, yon.y) * L
+		mm.set_instance_transform(i * PROJEKTOR.size() + j, Transform3D(Basis(x, Vector3.UP, z), wp + Vector3(yon.x, 0, yon.y) * (L * .5 - .05) + Vector3(0, .02 + j * .001, 0)))
+
 func _takim(lig: int, i: int) -> Dictionary: return veri.ligler[lig].takimlar[i]
 
 # ---------- ortam: gece maçı ----------
@@ -520,6 +550,7 @@ func _mac_kur(ev: Dictionary, dep: Dictionary, sure: int, zor: int, gosterim: bo
 	for p in M.P: _futbolcu_kur(p)
 	_birikim = 0.0
 	if hafif: _golge_kur()
+	_pgolge_kur()
 	_tabela()
 
 # ---------- döngü ----------
@@ -800,6 +831,13 @@ func _ciz(dt: float) -> void:
 			mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(.9, 1, .9) * (1.6 if p.slide > 0 else 1.0)), W(g.x, g.y, .03)))
 		mm.set_instance_transform(M.P.size(), Transform3D(Basis().scaled(Vector3(.28, 1, .28) * (1.0 / (1.0 + tg.z * .4))), W(tg.x, tg.y, .03)))
 		for i in range(M.P.size() + 1, mm.instance_count): mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * .001), Vector3(0, -5, 0)))
+	if pgolge:
+		pgolge.visible = sec_saat == null or sec_saat.selected == 0
+		if pgolge.visible:
+			for i in M.P.size():
+				var g := _gorunen(i, M.P[i])
+				_pgolge_guncelle(i, W(g.x, g.y, 0), .4 if M.P[i].slide > 0 else 1.8)
+			_pgolge_guncelle(M.P.size(), W(tg.x, tg.y, 0), .22 / (1.0 + tg.z * .4))
 	isaret.visible = M.ctrl != null and not M.demo
 	if isaret.visible:
 		var ig := _gorunen(M.P.find(M.ctrl), M.ctrl)

@@ -75,12 +75,11 @@ def bolge(bas, p):
         return 0 if y > 1.26 else (7 if y < .92 else 5)
     if bas == 'bas': return 6 if (y > 1.752 or (z < -.035 and y > 1.64)) else 5
     if bas == 'boyun':
-        return 1 if (1.475 < y < 1.53 and math.hypot(x, z + .01) < .088) else 5
+        return 1 if y < 1.515 else 5
     if y < .125: return 4
     if y < .44: return 3
     if y < .66: return 5
     if y < .985: return 2
-    if 1.475 < y < 1.53 and math.hypot(x, z + .01) < .088: return 1
     return 0
 
 def uret(oran):
@@ -96,7 +95,7 @@ def uret(oran):
     # bölge sınırlarında temiz kesik: yatay düzlemlerle böl (Blender z = Godot y)
     import bmesh
     bm = bmesh.new(); bm.from_mesh(me)
-    for h in (.125, .44, .66, .92, .985, 1.26, 1.46, 1.53, 1.752):
+    for h in (.125, .44, .66, .92, .985, 1.26, 1.515, 1.752):
         geo = bm.verts[:] + bm.edges[:] + bm.faces[:]
         bmesh.ops.bisect_plane(bm, geom=geo, plane_co=(0, 0, h), plane_no=(0, 0, 1))
     bm.to_mesh(me); bm.free()

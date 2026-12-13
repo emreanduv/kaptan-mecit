@@ -214,9 +214,12 @@ func kur(renk: Dictionary, no: int, boy := 1.0) -> Futbolcu:
 	var stil: int = int(renk.get("stil", 0))
 	var sac_bolge = renk.sac
 	if stil == 1: sac_bolge = Color(renk.ten).lerp(Color(renk.sac), .35).to_html(false)    # kazınmış / çok kısa
-	var R := [renk.forma, renk.serit, renk.sort, renk.tozluk, "#151515", renk.ten, sac_bolge, renk.get("eldiven", renk.ten)]
+	# ten: projektör ışığı ve filmik ton eşlemesinde açık tenler beyaza kaçıyordu; biraz koyulaştır, doygunluğu koru
+	var t0 := Color(renk.ten)
+	var ten := Color.from_hsv(t0.h, minf(1.0, t0.s * 1.2 + .04), t0.v * .84).to_html(false)
+	var R := [renk.forma, renk.serit, renk.sort, renk.tozluk, "#151515", ten, sac_bolge, renk.get("eldiven", ten)]
 	var C: Array = []
-	for c in R: C.append(Color(c if c != null else renk.ten))
+	for c in R: C.append(Color(c if c != null else ten))
 	var col := PackedColorArray(); col.resize(Y.bolge.size())
 	for i in Y.bolge.size(): col[i] = C[Y.bolge[i]]
 	var a := []; a.resize(Mesh.ARRAY_MAX)
