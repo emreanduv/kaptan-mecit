@@ -1,4 +1,5 @@
-# Kaptan Mecit 3 — ses: tamamen yordamsal (kayıt dosyası yok). Tribün uğultusu, heyecan, düdük, top vuruşu, "ooo", gol sevinci.
+# Kaptan Mecit 3 — ses. Tribün uğultusu, gol sevinci ve ritmik tezahürat gerçek stadyum kaydı (Gregor Quendel, CC BY 4.0; sesler/LISANSLAR-SES.md);
+# düdük, top vuruşu, "ooo" yordamsal.
 # Sesler açılışta BİR KEZ üretilip hazır dalga (AudioStreamWAV) olarak saklanır; maç sırasında örnek örnek hesap yapılmaz
 # (Quest'te işlemciyi yormamak için).
 extends Node
@@ -46,17 +47,9 @@ func _ready() -> void:
 	# tribün uğultusu: kalabalık mırıltısı döngüsü (araclar/ses/tezahurat.py), gürültü değil
 	_tribun = _oynatici(load("res://ses/klip/ugultu.wav"), -14)     # döngü: içe aktarma ayarında (edit/loop_mode=2)
 	_tribun2 = _oynatici(null, -80)
-	# düdük
-	var d := PackedFloat32Array(); d.resize(int(HZ * .32)); var faz := 0.0
-	for i in d.size():
-		var t := float(i) / HZ; faz += TAU * (2900 + 140 * sin(TAU * 32 * t)) / HZ
-		d[i] = signf(sin(faz)) * .35 * minf(1, t / .02) * minf(1, (.32 - t) / .05)
-	_klip.duduk = _wav(d)
-	var du := PackedFloat32Array(); du.resize(int(HZ * .9)); faz = 0.0
-	for i in du.size():
-		var t := float(i) / HZ; faz += TAU * (2900 + 140 * sin(TAU * 32 * t)) / HZ
-		du[i] = signf(sin(faz)) * .35 * minf(1, t / .02) * minf(1, (.9 - t) / .05)
-	_klip.duduk_uzun = _wav(du)
+	# düdük: hakem düdüğü (içinde bilye) — ~3.2 kHz temel + harmonikler, bilyenin 40 Hz civarı titreşimi, nefes hışırtısı
+	_klip.duduk = _wav(_duduk_ses(.32))
+	_klip.duduk_uzun = _wav(_duduk_ses(.95))
 	# vuruş
 	var v := PackedFloat32Array(); v.resize(int(HZ * .12)); var r := RandomNumberGenerator.new(); r.seed = 3
 	for i in v.size():
@@ -78,6 +71,21 @@ func _ready() -> void:
 			a.position = yer; a.unit_size = 38.0; a.max_db = 0.0; a.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 			a.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED; a.panning_strength = .8
 			add_child(a); _taraf[t].append(a)
+
+func _duduk_ses(sure: float) -> PackedFloat32Array:
+	var d := PackedFloat32Array(); d.resize(int(HZ * sure))
+	var r := RandomNumberGenerator.new(); r.seed = 11
+	var faz := 0.0; var nf := 0.0
+	for i in d.size():
+		var t := float(i) / HZ
+		var bilye := sin(TAU * (41.0 + 3.0 * sin(TAU * 1.3 * t)) * t)
+		faz += TAU * (3180.0 + 170.0 * bilye + 60.0 * minf(1, t / .06)) / HZ
+		var am := .62 + .38 * absf(bilye)
+		var ton := sin(faz) * .62 + sin(faz * 2.0) * .16 + sin(faz * 3.0) * .05
+		nf = lerpf(nf, r.randf() * 2 - 1, .55)                       # nefes: yumuşatılmış gürültü
+		var zarf := minf(1, t / .018) * minf(1, (sure - t) / .045)
+		d[i] = (ton * am + nf * .07) * zarf * .55
+	return d
 
 func _kalabalik(sure: float, guc: float) -> PackedFloat32Array:
 	var n := int(HZ * sure * 2.2)

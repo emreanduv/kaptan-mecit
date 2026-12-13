@@ -196,7 +196,8 @@ Feedback and ideas: emreanduvart@gmail.com
 LICENCES AND SOURCES
 Player body: Quaternius, Universal Animation Library mannequin (CC0 1.0).
 Motion capture: Carnegie Mellon University motion database (mocap.cs.cmu.edu).
-Code, art, stadium and sounds: Mr. Anduv! (own work)."""
+Crowd sounds: Gregor Quendel, Free Crowd Cheering Sounds (CC BY 4.0).
+Code, art, stadium and other sounds: Mr. Anduv! (own work)."""
 
 static var _sirali: Array = []
 static var _onbellek := {}

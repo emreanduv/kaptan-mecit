@@ -213,4 +213,5 @@ Görüş ve öneri: emreanduvart@gmail.com
 LİSANSLAR VE KAYNAKLAR
 Futbolcu gövdesi: Quaternius, Universal Animation Library mankeni (CC0 1.0).
 Hareket yakalama: Carnegie Mellon Üniversitesi hareket veritabanı (mocap.cs.cmu.edu).
-Kod, çizim, stadyum ve sesler: Mr. Anduv! (kendi üretimi)."""
+Tribün sesleri: Gregor Quendel, Free Crowd Cheering Sounds (CC BY 4.0).
+Kod, çizim, stadyum ve diğer sesler: Mr. Anduv! (kendi üretimi)."""
