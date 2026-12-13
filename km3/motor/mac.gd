@@ -413,7 +413,7 @@ func step(dt: float) -> void:
 			after = Callable()
 			if f.is_valid(): f.call()
 			else: state = "play"
-		if state == "pre": mesafe_kurali()
+		mesafe_kurali()   # duran top kuralı: geçiş karesinde de uygulanır (durum "play"e dönse bile kullanan topa vurmadan kısıt sürer)
 		giris.pasE = false; giris.sutE = false; giris.pasS = 0.0; giris.sutG = -1.0
 		return
 	clock += dt
@@ -992,7 +992,8 @@ func think_gk(p: Oy, dt: float) -> void:
 	var s := fwd_of(p.team)
 	if b.owner == p:
 		p.hold += dt; p.mx = 0; p.my = 0
-		if p.hold > 1.0:
+		# takım arkadaşının bilerek attığı pas: kaleci elle tutamaz, ayakla hemen oynar (dolaylı serbest vuruş olmasın)
+		if p.hold > (0.0 if p.ayak else 1.0):
 			var q := gk_pass(p)
 			if q != null: do_pass(p, q.x - p.x, q.y - p.y, q)
 			else: do_pass(p, 0, s)
@@ -1365,9 +1366,19 @@ func mesafe_kurali() -> void:
 	for q: Oy in P:
 		if pen:
 			# penaltı: topa vurulana dek kaleci ve kullanan dışında herkes (iki takım) ceza sahası dışında, topun 9,15 m dışında kalır
-			if q == set_piece.p or q.role == "G": continue
+			# savunan kaleci çizgide kalır (yanlara kayabilir)
+			if q == set_piece.p: continue
+			if q.role == "G":
+				if q.team != ti: q.y = .4 if goal_y_of(ti) == 0.0 else PL - .4
+				continue
 			q.slide = 0
 			penalti_kutu_disi(q, b, goal_y_of(ti))
+			q.vx *= .3; q.vy *= .3
+			continue
+		if set_piece.get("aut", false) and q.team != ti:
+			# aut (kale vuruşu): rakip, vuruş yapılana dek kendi kalesinin ceza sahası dışında ve topun 9,15 m dışında kalır
+			q.slide = 0
+			penalti_kutu_disi(q, b, own_goal_y(ti))
 			q.vx *= .3; q.vy *= .3
 			continue
 		if q.team == ti or bj_oy.has(q): continue
