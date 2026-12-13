@@ -48,9 +48,10 @@ void fragment(){
 	// saha dışı: biraz daha koyu, aşınmış
 	float dis = step(34.0, abs(wp.x)) + step(52.5, abs(wp.z));
 	c *= 1.0 - 0.18 * min(dis, 1.0);
-	float goalwear = exp(-pow(wp.x / 5.5, 2.0) - pow((abs(wp.z) - 49.0) / 5.0, 2.0));
+	vec2 wearpos = vec2(wp.x / 5.5, (abs(wp.z) - 49.0) / 5.0);
+	float goalwear = exp(-dot(wearpos, wearpos));
 	float centerwear = exp(-dot(wp.xz, wp.xz) / 14.0);
-	float wear = clamp((goalwear * 0.45 + centerwear * 0.12) * (0.65 + n * 0.7), 0.0, 0.55);
+	float wear = clamp((goalwear * 0.45 + centerwear * 0.22) * (0.65 + n * 0.7), 0.0, 0.55);
 	ALBEDO = mix(c, vec3(0.095, 0.083, 0.035), wear);
 	ROUGHNESS = mix(0.92, 0.82, wear);
 	SPECULAR = 0.25;
