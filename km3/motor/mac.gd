@@ -1361,7 +1361,15 @@ func mesafe_kurali() -> void:
 		q.x = e[1]; q.y = e[2]; q.vx = 0; q.vy = 0; q.dx = e[3]; q.dy = e[4]; q.slide = 0
 		var ex: float = q.x - b.x; var ey: float = q.y - b.y; var ed := maxf(hyp(ex, ey), .001)
 		if ed < DURAN_MESAFE: q.x = b.x + ex / ed * DURAN_MESAFE; q.y = b.y + ey / ed * DURAN_MESAFE
+	var pen: bool = set_piece.get("pen", false)
 	for q: Oy in P:
+		if pen:
+			# penaltı: topa vurulana dek kaleci ve kullanan dışında herkes (iki takım) ceza sahası dışında, topun 9,15 m dışında kalır
+			if q == set_piece.p or q.role == "G": continue
+			q.slide = 0
+			penalti_kutu_disi(q, b, goal_y_of(ti))
+			q.vx *= .3; q.vy *= .3
+			continue
 		if q.team == ti or bj_oy.has(q): continue
 		q.slide = 0
 		if ko:
@@ -1372,7 +1380,6 @@ func mesafe_kurali() -> void:
 		if d < DURAN_MESAFE:
 			if d < .01:
 				dx = 0.0; dy = -fwd_of(ti); d = 1.0
-			if set_piece.get("pen", false): continue   # penaltıda kaleci çizgide kalır, diğerleri ceza sahası dışına zaten dizilir
 			# çember üzerinde en yakın saha içi nokta (köşe/çizgi kenarında kayar)
 			var a0 := atan2(dy, dx)
 			for k in 24:
@@ -1382,6 +1389,19 @@ func mesafe_kurali() -> void:
 				if ko and (ny < PL / 2 if fwd_of(q.team) == -1.0 else ny > PL / 2): continue
 				q.x = nx; q.y = ny; break
 			q.vx *= .3; q.vy *= .3
+
+# penaltı: oyuncu ceza sahası dışına (kaleye bakan çizgiden BOXD ötesine) ve penaltı noktasının 9,15 m dışına itilir.
+# gy: savunan kale çizgisinin y'si; yon: kaleden saha içine doğru işaret
+func penalti_kutu_disi(q: Oy, b, gy: float) -> void:
+	var yon := 1.0 if gy == 0.0 else -1.0
+	var s := yon * (q.y - gy)                     # kaleden uzaklık
+	var s0: float = yon * (float(b.y) - gy)       # penaltı noktasının kaleden uzaklığı
+	var dx: float = q.x - float(b.x)
+	if absf(q.y - gy) < BOXD and q.x > (PW - BOXW) / 2 and q.x < (PW + BOXW) / 2:
+		s = maxf(s, BOXD + .6)
+	var need := sqrt(maxf(0.0, DURAN_MESAFE * DURAN_MESAFE - dx * dx))
+	s = maxf(s, s0 + need + .3)
+	q.y = gy + yon * s
 
 # baraj: kaleye yakın serbest vuruşta savunma, topla kale ortası arasına 9,15 m'de 2–4 kişilik duvar kurar
 func baraj(ti: int) -> void:
