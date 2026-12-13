@@ -204,11 +204,29 @@ static func _malzeme() -> StandardMaterial3D:
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true     # renkler (forma, ten) sRGB onaltılık: doğrusal okunursa açık renkler beyaza kaçıyordu
 	m.roughness = .78
+	# kumaş dokusu: ince dokuma ağı, üçlü (triplanar) izdüşüm; gövdenin UV'si yok, bu yüzden dünya koordinatından okunur
+	m.albedo_texture = _kumas_doku()
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3.ONE * 6.25     # dokuma ağının periyodu ≈1 cm
 	return m
+
+static var _kumas: ImageTexture = null
+static func _kumas_doku() -> ImageTexture:
+	if _kumas != null: return _kumas
+	var im := Image.create(64, 64, false, Image.FORMAT_RGB8)
+	var r := RandomNumberGenerator.new(); r.seed = 7
+	for y in 64:
+		for x in 64:
+			# 4 pikselde bir tekrar eden dokuma (çapraz ağ) + çok hafif lif gürültüsü; renk taşımaz, yalnız yüzeyi kırar
+			var agi := .5 + .5 * sin(x * TAU / 4.0) * sin(y * TAU / 4.0)
+			var g := .9 + .07 * agi + r.randf_range(-.015, .015)
+			im.set_pixel(x, y, Color(g, g, g))
+	_kumas = ImageTexture.create_from_image(im)
+	return _kumas
 
 static var _mat: StandardMaterial3D = null
 
-func kur(renk: Dictionary, no: int, boy := 1.0) -> Futbolcu:
+func kur(renk: Dictionary, no: int, boy := 1.0, ad := "") -> Futbolcu:
 	if _taban.is_empty(): _taban_uret()
 	if _mat == null: _mat = _malzeme()
 	var Y: Yapici = _taban.Y
@@ -247,26 +265,52 @@ func kur(renk: Dictionary, no: int, boy := 1.0) -> Futbolcu:
 	govde.skin = iskelet.create_skin_from_rest_transforms()
 	govde.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	govde.extra_cull_margin = 2.0
-	# sırt numarası
+	# sırt: soyadı (üstte) ve numara; göğüs: numara. Hakem ve yan hakemde (no = 0) yazı yok.
 	var ba := BoneAttachment3D.new()
 	ba.bone_name = "gogus"
 	iskelet.add_child(ba)
-	var lab := Label3D.new()
-	lab.text = str(no)
-	lab.font_size = 64
-	lab.pixel_size = .0026
-	lab.outline_size = 0
 	var fc := Color(renk.forma)
-	lab.modulate = Color("#141414") if fc.get_luminance() > .6 else Color("#f4f4f4")
-	lab.position = Vector3(0, .1, _sirt_z)
-	lab.rotation = Vector3(0, PI, 0)
-	lab.double_sided = false
-	lab.shaded = true
-	ba.add_child(lab)
+	var yazi := Color("#141414") if fc.get_luminance() > .6 else Color("#f4f4f4")
+	if no > 0:
+		_forma_yazi(ba, str(no), yazi, 64, .0026, Vector3(0, .06, _sirt_z), Vector3(0, PI, 0))      # sırt numarası
+		_forma_yazi(ba, str(no), yazi, 48, .0021, Vector3(0, .06, -_sirt_z), Vector3.ZERO)          # göğüs numarası
+	if ad != "":
+		var soyad := ad.strip_edges().split(" ")[-1].to_upper().left(12)
+		_forma_yazi(ba, soyad, yazi, 40, .0019, Vector3(0, .19, _sirt_z), Vector3(0, PI, 0))       # sırtta soyad
 	_yuz_ve_sac(renk, stil)
 	scale = Vector3.ONE * boy
 	_e.resize(KEMIK.size())
 	return self
+
+# forma yazısı: gövde kemiğine bağlı etiket (sırt / göğüs numarası, sırt soyadı)
+func _forma_yazi(ba: BoneAttachment3D, metin: String, renk: Color, boyut: int, piksel: float, poz: Vector3, don: Vector3) -> void:
+	var l := Label3D.new()
+	l.text = metin
+	l.font_size = boyut
+	l.pixel_size = piksel
+	l.outline_size = 0
+	l.modulate = renk
+	l.position = poz
+	l.rotation = don
+	l.double_sided = false
+	l.shaded = true
+	ba.add_child(l)
+
+# el ile poz (hakem kartı, yan hakem bayrağı): kemiği verilen Euler açısına w oranında karıştırır.
+# Her karede hareket kaydından sonra çağrılır; w = 0 ise hareket aynen kalır.
+func kol_bindir(kemik: String, e: Vector3, w: float) -> void:
+	if w <= 0.001 or iskelet == null: return
+	var i := _k(kemik)
+	if i < 0: return
+	var cur: Quaternion = iskelet.get_bone_pose_rotation(i)
+	iskelet.set_bone_pose_rotation(i, cur.slerp(Basis.from_euler(e, EULER_ORDER_XYZ).get_rotation_quaternion(), clampf(w, 0.0, 1.0)))
+
+# kemiğe bağlı küçük nesne (kart, bayrak) için bağlantı noktası
+func kemik_eki(kemik: String) -> BoneAttachment3D:
+	var ba := BoneAttachment3D.new()
+	ba.bone_name = kemik
+	iskelet.add_child(ba)
+	return ba
 
 # Yüz ve saç modeli: gözler, kaşlar ve oyuncuya göre saç (kısa / kazınmış / dolgun / kıvırcık / arkadan uzun).
 # Kaynak tek tip baş küresi; ekler baş kemiğine bağlı küçük şekiller (oyuncu başına birkaç yüz üçgen).

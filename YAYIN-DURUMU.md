@@ -4,6 +4,7 @@
 
 
 ## 13 Ara gece: sıradaki sürüm (1.7.12) birikiyor
+- KM3 maç görevlileri: hakem (sarı ve kırmızı kart gösterir, kolu kalkar, düdükte kol göğse gelir) ve iki yan hakem (ofsayt bayrağı; kart ve bayrak kolu el yapımı poz). `km3/sahne/hakemler.gd`; maç kuralına ve skora dokunmaz. Forma: sırtta soyad, sırt ve göğüste numara, kumaş dokusu (triplanar, 1 cm ağ). Test: `dene/hakem_dene.gd`.
 - KM3 futbolcuları gerçek gövdede (G137): Quaternius UAL mankeni (CC0) `araclar/futbolcu/govde.py` ile KM3'ün 16 kemikli iskeletine taşındı (`km3/veri/govde.json`, tam 9.8k / hafif 5k köşe); forma bölgeleri temiz kesikli, hareket kodu aynı. Yardım'a "Lisanslar ve kaynaklar" eklendi. CBM Modern görünümü bir sonraki `modern-al-champion` ile alır.
 - Emre: maçta Mr. Anduv! FM çalıyordu (geciken çalma/jingle yarışı). Düzeltildi + stat hoparlörü müziği (sahaya çıkış, gol sonrası, son düdük) + sinematik gol süreci ve stat anonsu (Emre'nin sesi, TR/EN, 1-99). Web'de yayında; uygulama için 1.7.11 onaylanınca 1.7.12 olarak iki mağazaya gönderilecek.
 ## 12 Ara akşam: KM 1.7.11 (maç spikeri TR/EN) App Store incelemesinde · Play kapalı test incelemede

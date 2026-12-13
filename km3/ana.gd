@@ -12,6 +12,7 @@ var veri: Dictionary
 var M = null     # Mac; CBM Modern izleme modunda DisMac (motor/dis_mac.gd)
 var stad: Stadyum = null
 var oyuncular: Array = []
+var hakemler: Hakemler = null      # hakem ve yan hakemler (görünüş)
 var top: MeshInstance3D
 var _top_ekran_say := 0
 var isaret: MeshInstance3D
@@ -361,6 +362,7 @@ func _dis_kur(d: Dictionary) -> void:
 	for f in oyuncular: f.queue_free()
 	oyuncular.clear()
 	for p in M.P: _futbolcu_kur(p)
+	_hakem_kur()
 	if hafif: _golge_kur()
 	_pgolge_kur()
 	stad.skor(skor_yazi("-"))
@@ -413,6 +415,12 @@ static func _sac_stili(ad: String) -> int:
 	var h := absi(ad.hash()) % 100
 	return 0 if h < 45 else (1 if h < 60 else (2 if h < 80 else (3 if h < 90 else 4)))
 
+func _hakem_kur() -> void:
+	if hakemler: hakemler.queue_free()
+	hakemler = Hakemler.new()
+	dunya.add_child(hakemler)
+	hakemler.kur()
+
 func _futbolcu_kur(p) -> Futbolcu:
 	var kit: Dictionary = M.T[p.team].kit
 	var gk: bool = p.role == "G"
@@ -423,7 +431,7 @@ func _futbolcu_kur(p) -> Futbolcu:
 		"stil": _sac_stili(str(p.n) if str(p.n) != "" else "%d-%d" % [p.team, p.no])}
 	var f := Futbolcu.new()
 	dunya.add_child(f)
-	f.kur(renk, p.no, .96 + float((p.no * 37) % 9) / 100.0)
+	f.kur(renk, p.no, .96 + float((p.no * 37) % 9) / 100.0, str(p.n))
 	oyuncular.append(f)
 	f.set_meta("oy", p)
 	return f
@@ -550,6 +558,7 @@ func _mac_kur(ev: Dictionary, dep: Dictionary, sure: int, zor: int, gosterim: bo
 	for f in oyuncular: f.queue_free()
 	oyuncular.clear()
 	for p in M.P: _futbolcu_kur(p)
+	_hakem_kur()
 	_birikim = 0.0
 	if hafif: _golge_kur()
 	_pgolge_kur()
@@ -609,9 +618,13 @@ func _adim() -> void:
 func _olay(o: Array) -> void:
 	if M != null and not M.demo: _spiker_olay(o)
 	match o[0]:
-		"banner": afis_goster(o[1], o[2], 2.2)
+		"banner":
+			afis_goster(o[1], o[2], 2.2)
+			if o[1] == "OFSAYT" and hakemler: hakemler.bayrak(M.ball.x < PW / 2)
 		"flash": afis_goster(o[1], "", 1.0)
-		"duduk": ses.duduk(int(o[1]))
+		"duduk":
+			ses.duduk(int(o[1]))
+			if hakemler: hakemler.duduk()
 		"vurus": ses.vurus(float(o[1]))
 		"sut":
 			# vuruşun ağırlığı (FIFA hissi): bir an ağır çekim, kamera hafifçe sarsılır, telefonda kısa titreşim
@@ -631,6 +644,7 @@ func _olay(o: Array) -> void:
 		"taraftar": ses.taraftar(_y(int(o[1])), o[2])
 		"tik": ses.tik()
 		"kart":
+			if hakemler: hakemler.kart(o[1] == "S")
 			afis_goster({"S": "SARI KART", "K": "KIRMIZI KART", "K2": "İKİNCİ SARI · KIRMIZI"}[o[1]], o[2], 2.6)
 		"degisiklik", "kaleci_degisti": _yeniden_kur(o[1])
 		"gol_iptal":
@@ -894,6 +908,7 @@ func _ciz(dt: float) -> void:
 		var g := _gorunen(M.P.find(p), p)
 		f.position = W(g.x, g.y)
 		f.poz(p, M, now, gol)
+	if hakemler: hakemler.guncelle(dt, M, M.ball.x, M.ball.y, _seremoni_t >= 0.0, now)
 	var b = M.ball
 	var tg := _gorunen_top()
 	top.position = W(tg.x, tg.y, tg.z + .12)
