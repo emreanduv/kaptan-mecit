@@ -29,6 +29,7 @@ func kur() -> void:
 		f.kur(renkler[i], 0, 1.0)
 		var p := Mac.Oy.new()
 		p.role = "O"
+		p.team = 9          # hiçbir takımdan değil: gol sevinci / üzüntüsü görevlilere geçmesin
 		# kart ve bayrak elde: önkol kemiğine bağlı (el kemiği hareketi kaydında güvenilir değil)
 		var kart := _kutu(Vector3(.025, .14, .1), Color("#e8c11a"))
 		var flama := Node3D.new()
@@ -78,6 +79,7 @@ func guncelle(dt: float, M, bx: float, by: float, cer: bool, now: float) -> void
 		if dt > 0.0 and mesafe > .15:
 			v = fark / mesafe * minf(HIZ, mesafe * 1.6)     # yaklaştıkça yavaşlar
 		h.pos += v * dt
+		p.anim += v.length() * dt      # katedilen yol: koşu adımının evresi buna bağlı (yoksa ayak kayar)
 		p.vx = v.x; p.vy = v.y
 		var bak: Vector2 = Vector2(bx, by) - (h.pos as Vector2)
 		if v.length() > .3:
