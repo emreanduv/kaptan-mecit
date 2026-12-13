@@ -1244,11 +1244,18 @@ func ball_step(dt: float) -> void:
 		b.vx *= dr; b.vy *= dr
 		if b.z <= 0:
 			b.z = 0
-			if b.vz < -2.5: b.vz = -b.vz * .42; olay("sekme")
+			if b.vz < -2.5:
+				b.vz = -b.vz * .42; olay("sekme")
+				b.vx *= .86; b.vy *= .86      # çimde sekme: yatay hız da bir miktar emilir (top "kayarak" yavaşlar)
 			else: b.vz = 0
 	else:
 		var f := exp(-1.15 * dt)
 		b.vx *= f; b.vy *= f
+		# çim yuvarlanma direnci: yavaş topta sabit bir fren (top uzun süre "süzülmez", gerçekçi durur)
+		var hz := hyp(b.vx, b.vy)
+		if hz > 0.0:
+			var yeni := maxf(0.0, hz - .55 * dt)
+			b.vx *= yeni / hz; b.vy *= yeni / hz
 	if b.shot: b.shot_t += dt
 	if hyp(b.vx, b.vy) < .6 and b.z == 0: b.vx = 0; b.vy = 0
 	for g: Oy in P:
