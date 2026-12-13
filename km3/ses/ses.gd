@@ -58,7 +58,10 @@ func _ready() -> void:
 	_klip.vurus_sentez = _wav(v)     # yedek: gerçek kayıt yüklenemezse
 	# gerçek kayıtlar (ElevenLabs ses efekti, Emre'nin hesabı): deri top + krampon, file, direk, tribün "ooo"
 	_klip.vurus = _yukle_ya("res://ses/klip/vurus_gercek.wav", _klip.vurus_sentez)
+	_klip.vurus2 = _yukle_ya("res://ses/klip/vurus_gercek2.wav", _klip.vurus)
+	_klip.vurus3 = _yukle_ya("res://ses/klip/vurus_gercek3.wav", _klip.vurus)
 	_klip.file = load("res://ses/klip/file.wav")
+	_klip.file2 = _yukle_ya("res://ses/klip/file2.wav", _klip.file)
 	_klip.direk1 = load("res://ses/klip/direk1.wav")
 	_klip.direk2 = load("res://ses/klip/direk2.wav")
 	_klip.ooo2 = load("res://ses/klip/ooo2.wav")
@@ -139,11 +142,16 @@ func duduk(kez := 1) -> void:
 func vurus(guc := 1.0) -> void:
 	# güçlü vuruş tok ve yüksek, pas daha yumuşak ve biraz daha ince
 	var g := clampf(guc, .2, 1.2)
-	_cal("vurus", linear_to_db(clampf(g, .2, 1.0)) - 3, 0.0, _degisken("vurus") * lerpf(1.08, .96, clampf(g, 0, 1)))
+	_vurus_i = (_vurus_i + 1 + randi() % 2) % 3          # üç kayıt, art arda aynısı gelmez
+	_cal(["vurus", "vurus2", "vurus3"][_vurus_i], linear_to_db(clampf(g, .2, 1.0)) - 3, 0.0, _degisken("vurus") * lerpf(1.08, .96, clampf(g, 0, 1)))
 func ooo() -> void:
 	if randf() < .5: _cal("ooo", -6.0, 0.0, _degisken("ooo"))
 	else: _cal("ooo2", -5.0, 0.0, _degisken("ooo"))
-func file() -> void: _cal("file", -4.0, 0.0, _degisken("file"))
+var _vurus_i := 0
+var _file_i := 0
+func file() -> void:
+	_file_i = 1 - _file_i
+	_cal("file" if _file_i == 0 else "file2", -4.0, 0.0, _degisken("file"))
 func direk() -> void: _cal("direk1" if randf() < .5 else "direk2", -2.0, 0.0, _degisken("direk"))
 func tik() -> void: _cal("tik", -10.0)
 func gol() -> void: _cal("gol", 0.0)
