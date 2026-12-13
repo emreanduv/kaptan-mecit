@@ -2,10 +2,10 @@ name: Beta TestFlight köprüsü
 # Kümülatif beta (AGENTS.md "Beta"). beta dalına (Kaptan Mecit) ya da champion-beta dalına (Champion Battle Manager)
 # gelen her birleştirme:
 #   1) beta-regresyon.yml'i sırsız koşar (taban denemeler, stadyum çizimi, KM3 web dışa aktarımı, beta notu);
-#   2) "testflight-beta" ortamında EMRE'NİN ONAYINI bekler (GitHub → Actions → çalışma → Review deployments → Approve);
-#   3) onay varsa ve dalın ucu hâlâ onaylanan commit ise imzalar, TestFlight'a yükler (yalnız iç test grubu),
+#   2) "testflight-beta" ortamında (yalnız beta dallarına açık) koşar; TestFlight gönderimini Claude yürütür (Emre, 13 Ara 2026);
+#   3) dalın ucu hâlâ bu commit ise imzalar, TestFlight'a yükler (yalnız iç test grubu),
 #      "Neyi test etmeli"ye SHA + değişiklik listesini yazar, beta/<ürün>/<sürüm>-<derleme> etiketi ve ön-sürüm kaydı açar.
-# Mağaza incelemesine GÖNDERMEZ. Ajanlar (ChatGPT, Claude) ortam onayı veremez; onay yalnız Emre'nindir.
+# Mağaza incelemesine GÖNDERMEZ. Main birleştirmesi ve mağaza yayını ayrıca Emre onayıyla.
 # ChatGPT ve Claude aynı köprüyü kullanır: tetikleyici beta'ya birleştirmedir, kimin yaptığı fark etmez.
 on:
   push:
@@ -29,19 +29,15 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 90
     environment: testflight-beta
-    permissions: { contents: write, actions: read }
+    permissions: { contents: write }
     steps:
-      - name: Emre onayı ve commit denetimi (anahtara dokunmadan önce)
-        env: { GH_TOKEN: "${{ github.token }}" }
+      - name: Commit denetimi (anahtara dokunmadan önce)
         run: |
-          # Ortam korumasız kalmışsa (ör. silinmiş) burada durur: onaysız hiçbir derleme imzalanmaz.
-          N=$(gh api repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/approvals \
-                --jq '[.[] | select(.state=="approved") | select(any(.environments[]; .name=="testflight-beta"))] | length')
-          [ "${N:-0}" -ge 1 ] || { echo "::error::testflight-beta ortam onayı yok (ortam korumasız olabilir). Durdu."; exit 1; }
-          # Onaylanan commit değiştiyse yeniden onay (kural 14): dalın ucu bu çalışmanın commit'i olmalı.
+          # TestFlight gönderimini Claude yürütür (Emre, 13 Aralık 2026 21:56). Ortam yalnız beta / champion-beta dallarına açıktır.
+          # Dalın ucu bu çalışmanın commit'i değilse durur: eski bir commit asla imzalanmaz (kural 14).
           UC=$(git ls-remote "https://github.com/${{ github.repository }}" "refs/heads/${{ github.ref_name }}" | cut -f1)
-          [ "$UC" = "${{ github.sha }}" ] || { echo "::error::${{ github.ref_name }} ucu değişti ($UC ≠ ${{ github.sha }}): yeni commit yeni onay ister."; exit 1; }
-          echo "::notice::Onaylı commit ${{ github.sha }} · ${{ needs.regresyon.outputs.urun }} ${{ needs.regresyon.outputs.surum }}"
+          [ "$UC" = "${{ github.sha }}" ] || { echo "::error::${{ github.ref_name }} ucu değişti ($UC ≠ ${{ github.sha }}): yeni commit kendi çalışmasıyla gider."; exit 1; }
+          echo "::notice::Commit ${{ github.sha }} · ${{ needs.regresyon.outputs.urun }} ${{ needs.regresyon.outputs.surum }}"
       - uses: actions/checkout@v4
         with: { ref: "${{ github.sha }}" }
       - name: "Araçlar (CBM: beta dalından)"

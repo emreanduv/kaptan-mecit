@@ -36,13 +36,13 @@ Bu depo **Mr. Anduv! Studio ortak çalışma protokolüne** bağlıdır: ChatGPT
 
 ## TestFlight köprüsü (ortak, güvenli)
 - `beta`'ya ya da `champion-beta`'ya her birleştirme **Beta TestFlight köprüsü**nü (`.github/workflows/beta-testflight.yml`) başlatır. Kimin birleştirdiği fark etmez; ChatGPT ve Claude aynı köprüyü kullanır.
-- Önce sırsız regresyon koşar. Sonra iş **`testflight-beta` ortamında Emre'nin onayını bekler.** Onay Emre'nindir; ajanlar ortam onayı vermez, onay API'sini çağırmaz.
-- Onay gelince iş, dalın ucunun hâlâ onaylanan commit olduğunu denetler; değiştiyse durur (yeni commit yeni onay ister). Onay kaydı yoksa da durur (ortam korumasız kalsa bile anahtara dokunulmaz).
+- Önce sırsız regresyon koşar. Sonra iş `testflight-beta` ortamında (yalnız `beta` ve `champion-beta` dallarına açık) koşar. **TestFlight gönderimini Claude yürütür** (Emre, 13 Aralık 2026; Emre ileride değiştirebilir). Bu yüzden beta'ya birleştirme = TestFlight'a gönderim: öbür ajanın incelemesi ve yeşil regresyon olmadan beta'ya birleştirilmez.
+- İş, dalın ucunun hâlâ bu commit olduğunu denetler; değiştiyse durur (eski commit imzalanmaz).
 - Derleme yalnız iç test grubuna gider (Apple beta incelemesine ve mağaza incelemesine gönderilmez). "Neyi test etmeli": ürün, sürüm, commit SHA, önceki betadan bu yana değişiklikler, test sonuçları.
 - Her derleme `beta/<km|cbm>/<sürüm>-<derleme>` etiketiyle ön-sürüm olarak kaydedilir: derleme numarası ↔ commit SHA ↔ değişiklik listesi ↔ test sonuçları.
 
-## Üç ayrı Emre onayı
-1. **Beta gönderimi** (TestFlight): köprüdeki ortam onayı.
+## Emre onayları
+1. **Beta gönderimi** (TestFlight): şimdilik Claude'a devredildi (Emre, 13 Aralık 2026).
 2. **`main` birleştirmesi:** `beta` → `main` PR'ı (CBM: `champion-beta` → `champion-4`).
 3. **Üretim yayını:** mağaza incelemesine gönderim (`asc-gonder`, Play yayını).
 Onaylanan commit değişirse onay yeniden alınır.
