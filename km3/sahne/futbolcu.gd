@@ -16,6 +16,7 @@ const EBEVEYN := {"kalca": "kok", "bel": "kalca", "gogus": "bel", "boyun": "gogu
 # ---------- taban geometri (bir kez üretilir, tüm futbolcular paylaşır) ----------
 static var _taban: Dictionary = {}
 static var hafif := false   # Quest / telefon: daha az üçgen
+static var seremoni := false   # maç önü dizilişi: kaleciler de hazır duruşa geçmez, düz durur
 # Gerçek gövde modeli (Quaternius UAL mankeni, CC0; araclar/futbolcu/govde.py ile KM3 iskeletine taşınır). Yoksa yordamsal gövde.
 static var _model: Dictionary = {}
 static var _bag: Dictionary = BAG
@@ -433,7 +434,7 @@ func _poz_yordamsal(p, M, now: float, gol_takim: int) -> void:
 	elif kaleci and top.owner == p and not p.ayak:
 		# top elde: göğse bastırılmış, iki el topun iki yanında (yürürken de)
 		_s("omuzL", Vector3(-.75, 0, -.28)); _s("omuzR", Vector3(-.75, 0, .28)); _x("dirsekL", -1.55); _x("dirsekR", -1.55); _x("bas", .15)
-	elif kaleci and top_yakin < 22 and spd < 3:
+	elif kaleci and top_yakin < 22 and spd < 3 and not seremoni:
 		_kok_y = -.1; _x("bacakL", -.45); _x("bacakR", -.45); _x("dizL", .8); _x("dizR", .8); _x("bel", .35)
 		_z("bacakL", -.12); _z("bacakR", .12); _s("omuzL", Vector3(-.9, 0, -.45)); _s("omuzR", Vector3(-.9, 0, .45)); _x("dirsekL", -.6); _x("dirsekR", -.6)
 	if top.kicker == p and p.cd > .1:
@@ -494,6 +495,7 @@ var _egim := 0.0
 var _egim_t := 0.0
 var _egim_yaw := 0.0
 var _son_yol := -1.0
+var _dusuyor := false
 var _q: Array = []
 
 static func _hareket_yukle() -> void:
@@ -622,7 +624,7 @@ func _kayma_mocap(p) -> void:
 func _poz_ham(p, M, now: float, gol_takim: int) -> void:
 	_hareket_yukle()
 	var spd := sqrt(p.vx * p.vx + p.vy * p.vy)
-	var kaleci_hazir: bool = p.role == "G" and spd < 3 and sqrt((M.ball.x - p.x) ** 2 + (M.ball.y - p.y) ** 2) < 22
+	var kaleci_hazir: bool = p.role == "G" and not seremoni and spd < 3 and sqrt((M.ball.x - p.x) ** 2 + (M.ball.y - p.y) ** 2) < 22
 	var kuruyor: bool = "kur" in p and p.kur > 0
 	var vuruyor: bool = (M.ball.kicker == p and p.cd > .1) or kuruyor
 	# kafa vuruşu: gerçek dikey sıçrama kaydı (CMU 13_40) + üstüne baş/göğüs vuruşu
@@ -636,6 +638,27 @@ func _poz_ham(p, M, now: float, gol_takim: int) -> void:
 	if p.slide > 0 and _hareket.has("kayma"):
 		_son_yol = p.anim
 		_kayma_mocap(p); return
+	# faul: çelme yiyip öne düşme (yalnız gerçek faulde; kısa sendelemelerde değil)
+	if p.stun > .6: _dusuyor = true
+	elif p.stun <= .3: _dusuyor = false
+	if _dusuyor and _hareket.has("dusme"):
+		_son_yol = p.anim
+		var D: Dictionary = _hareket.dusme
+		var ddx: float = p.dx; var ddy: float = p.dy
+		if ddx != 0 or ddy != 0: yaw += wrapf(atan2(ddx, ddy) - yaw, -PI, PI) * .3
+		_klip_bas(D, clampf((.8 - p.stun) / .5, 0, 1) * .66 + .08)    # özgün 4-35. kareler: sendeleme → yere kapaklanma
+		return
+	# taç: top başın arkasında bekleyiş, sonra adım alıp iki elle atış
+	if _hareket.has("tac") and "set_piece" in M:
+		var T: Dictionary = _hareket.tac
+		var sp = M.set_piece
+		var n := float(T.kare.size() - 1)
+		if sp != null and sp.get("tac", false) and sp.p == p and M.ball.owner == p:
+			_son_yol = p.anim
+			_klip_bas(T, 15.0 / n); iskelet.set_bone_pose_position(0, Vector3.ZERO); return
+		if M.ball.atis and M.ball.kicker == p and p.cd > 0:
+			_son_yol = p.anim
+			_klip_bas(T, lerpf(17.0, 28.0, clampf((.35 - p.cd) / .35, 0, 1)) / n); iskelet.set_bone_pose_position(0, Vector3.ZERO); return
 	# gol sevinci, dururken: gerçek kayıt (iki farklı sevinç, oyuncuya göre), döngü
 	if gol_takim == p.team and spd < .45 and _hareket.has("sevinc"):
 		_son_yol = p.anim

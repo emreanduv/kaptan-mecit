@@ -11,6 +11,8 @@ Klipler (hepsi kaydın kendi zamanıyla; oyun kendi süresine göre örnekler):
   kayma        kayarak müdahale, ayaklar önde                            (soccer tackle (2))
   sevinc       gol sevinci: iki yumruk havada, döngü                     (Cheering)
   sevinc2      gol sevinci: kollar havada zafer, döngü                   (Victory, 40-180. kareler)
+  dusme        faulle çelme yiyip öne düşme                              (soccer trip)
+  tac          taç atışı: top başın arkasında, adım, iki elle atış       (throw in)
 Her klipte: kare (16 dördey), kok_y (kalça yüksekliği - ayakta yükseklik, bizim ölçekte), yan (yanal yolun 0→1 oranı),
 ileri (ileri yolun 0→1 oranı), fps.
 Kullanım: python3 mixamo_al.py <npz klasörü> <hareket.json>
@@ -43,6 +45,8 @@ def main():
         'kayma': klip(f'{kok}/soccer tackle (2).npz', 'kayma', 0, 54, 2),
         'sevinc': klip(f'{kok}/Cheering.npz', 'sevinc', 0, 88, 2),
         'sevinc2': klip(f'{kok}/Victory.npz', 'sevinc2', 40, 180, 2),
+        'dusme': klip(f'{kok}/soccer trip.npz', 'dusme', 0, 47, 1),
+        'tac': klip(f'{kok}/throw in.npz', 'tac', 0, 84, 2),
     }
     for ad, k in yeni.items():
         j['klipler'][ad] = k
