@@ -199,6 +199,11 @@ var oto_t := [0, 0]
 var asistan := [true, true]      # asistan değişiklikleri (kullanıcı kendi takımı için kapatabilir; sakatlıkta yine devreye girer)
 var yakin_ofs = null
 var gol_atan: Oy = null
+# golden santraya dönüş (Emre, 13 Ara 2026: "gol sevinci, tekrar ve santraya kadar bütün süreç ağır, gerçekçi, sinematik"):
+# sevinç → tekrar → oyuncular yürüyerek/koşar adım santraya döner → stat anonsu → düdük
+var donus_hedef := {}          # Oy -> [x, y, dx, dy]
+var donus_ileri := 0.0         # tekrar oynarken geçen saniye: o sürede oyuncular yolu almış sayılır
+var donus_ti := 0
 var kutlama_yer := Vector2.ZERO
 var giris := {"x": 0.0, "y": 0.0, "pasE": false, "sutE": false, "pasS": 0.0, "sutG": -1.0}
 # top bizdeyken PAS/ŞUT basılı tutulur, bırakınca çıkar: ŞUT'ta tutma süresi şut gücü, PAS'ta uzun basış ara pas
@@ -378,6 +383,7 @@ func step(dt: float) -> void:
 			p.kur = 0.0
 			p.vx *= .85; p.vy *= .85; p.x += p.vx * dt; p.y += p.vy * dt; p.anim += hyp(p.vx, p.vy) * dt
 		if state == "goal" and gol_atan != null: gol_kutlama(dt)
+		elif state == "donus": _donus_adim(dt)
 		elif state == "goal" or state == "half": move_off_ball(dt, true)
 		var yol = set_piece.get("yol") if (state == "pre" and set_piece != null) else null
 		if yol != null:
@@ -1464,14 +1470,53 @@ func score_goal(ti: int, scorer: Oy, own: Oy) -> void:
 	if gol_atan != null:
 		var gy := goal_y_of(ti)
 		kutlama_yer = Vector2(1.5 if gol_atan.x < PW / 2 else PW - 1.5, 2.0 if gy == 0 else PL - 2.0)
-	state = "goal"; state_t = 3.2
+	state = "goal"; state_t = 5.0
 	olay("gol", ti)
 	olay("banner", "GOOOL!", (str(who.no) + " · " if who != null else "") + name + " · " + Tt.t.kisa + " " + str(T[0].score) + "-" + str(T[1].score))
 	ball.vx *= .2; ball.vy *= .2
 	after = func(): var_gol(ti)
 
 func _gol_devam(ti: int) -> void:
-	kickoff(1 - ti); state = "pre"; state_t = .8; olay("duduk", 1)
+	# santra yerleri hesaplanır, ama oyuncular ışınlanmaz: oldukları yerden yürüyerek dönerler
+	var once := {}
+	for p: Oy in P: once[p] = [p.x, p.y, p.dx, p.dy]
+	kickoff(1 - ti)
+	donus_hedef.clear()
+	for p: Oy in P:
+		donus_hedef[p] = [p.x, p.y, p.dx, p.dy]
+		p.x = once[p][0]; p.y = once[p][1]; p.dx = once[p][2]; p.dy = once[p][3]
+	ball.owner = null
+	if donus_ileri > 0.0:            # tekrar sırasında yolun bir kısmı alınmış sayılır (yayındaki kesme gibi)
+		for p: Oy in P:
+			var h: Array = donus_hedef[p]; var dx: float = h[0] - p.x; var dy: float = h[1] - p.y; var d := hyp(dx, dy)
+			if d > .01:
+				var s := minf(d, donus_ileri * 4.2)
+				p.x += dx / d * s; p.y += dy / d * s
+		donus_ileri = 0.0
+	donus_ti = ti
+	state = "donus"; state_t = 5.5
+	if demo: state_t = 2.5
+	var no := gol_atan.no if gol_atan != null else -1
+	olay("donus", ti, no)
+	after = func():
+		kickoff(1 - ti); state = "pre"; state_t = .8; olay("duduk", 1)
+
+# santraya dönüş: herkes kalan sürede yerine yetişecek hızda, ama en çok koşar adım (yürüyüş 1,6 m/sn, koşar adım 6,5 m/sn)
+func _donus_adim(dt: float) -> void:
+	var kalan := maxf(state_t - .8, .4)
+	for p: Oy in P:
+		if not donus_hedef.has(p): continue
+		var h: Array = donus_hedef[p]
+		var dx: float = h[0] - p.x; var dy: float = h[1] - p.y; var d := hyp(dx, dy)
+		if d < .25:
+			p.vx = 0; p.vy = 0; p.dx = h[2]; p.dy = h[3]
+			continue
+		var v := clampf(d / kalan, 1.6, 6.5)
+		p.vx = dx / d * v / .85; p.vy = dy / d * v / .85; p.dx = dx / d; p.dy = dy / d
+
+func donus_ilerlet(sn: float) -> void:
+	donus_ileri = sn
+	if state == "goal": state_t = minf(state_t, .4)
 
 func son_gol_takimi() -> int:
 	return events[events.size() - 1].team if (state == "goal" and events.size() > 0) else -1

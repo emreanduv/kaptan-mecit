@@ -4,9 +4,9 @@
 extends RefCounted
 class_name Tekrar
 
-const SURE := 5.5          # tekrarda gösterilen saniye
-const HIZ := .7            # ağır çekim
-const BEKLE := 1.8         # gol sevinci görüldükten sonra başlar
+const SURE := 6.0          # tekrarda gösterilen saniye
+const HIZ := .55           # ağır çekim (Emre, 13 Ara 2026: daha ağır, daha sinematik)
+const BEKLE := 3.6         # gol sevinci doyasıya görüldükten sonra başlar
 const OY_ALAN := ["x", "y", "vx", "vy", "dx", "dy", "anim", "cd", "slide", "stun", "dive", "ucus", "ucus_tur", "ucus_yan", "ucus_z", "ucus_ofs"]
 const TOP_ALAN := ["x", "y", "z", "vx", "vy", "vz", "owner", "kicker", "last"]
 
@@ -66,4 +66,7 @@ func _basla() -> void:
 
 func bitir() -> void:
 	if not aktif: return
+	var gecen := oynat.size() / 60.0 / HIZ
 	_yukle(_anlik); aktif = false; oynat.clear(); _bekle = -1.0
+	# tekrar bitince sevinç kapanır; oyuncular tekrar süresince santraya doğru yol almış sayılır (yayındaki kesme gibi)
+	if M != null and M.has_method("donus_ilerlet"): M.donus_ilerlet(gecen)

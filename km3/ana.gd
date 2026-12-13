@@ -94,6 +94,8 @@ var _arg := {}
 var _donuk := false
 var tekrar := Tekrar.new()
 var _tekrar_kutu: Control
+var _sinema_bant: Array = []     # gol sürecinde üstte ve altta siyah sinema bantları
+var _sinema := 0.0
 
 func _ready() -> void:
 	# gömülü yazıda (Open Sans) olmayan işaretler (★ → ▶ ◀ ✓ …) için yedek yazı: web, telefon ve Quest'te kutu çıkmasın
@@ -536,6 +538,7 @@ func _process(dt: float) -> void:
 		_birikim -= ADIM; adim += 1
 		_adim()
 	_ara = 1.0 if (tekrarda or _donuk or (menu_acik and M != null and not M.demo)) else clampf(_birikim / ADIM, 0.0, 1.0)
+	_sinema_guncelle(dt, tekrarda)
 	_ciz(dt)
 	if M != null and not M.demo and not menu_acik and not tekrarda: spiker.adim(dt, M.state == "play")
 	if not _arg.has("temiz"): mola.rehber(dt, 1 if vr != null else (2 if dokunmatik else 0))
@@ -584,6 +587,7 @@ func _olay(o: Array) -> void:
 		"ooo": ses.ooo()
 		"gol":
 			ses.gol(); _sarsinti = 1.0
+			if not M.demo: _yavas = .9      # top ağlara gidince bir an ağır çekim
 			if vr == null and dokunmatik and not M.demo: Input.vibrate_handheld(90)
 			if vr and not M.demo:
 				vr.sag.trigger_haptic_pulse("haptic", 0.0, 1.0, .2, 0.0); vr.sol.trigger_haptic_pulse("haptic", 0.0, 1.0, .2, 0.0)
@@ -600,6 +604,17 @@ func _olay(o: Array) -> void:
 		"atildi":
 			for f in oyuncular:
 				if f.get_meta("oy") == o[1]: f.visible = false
+
+func _sinema_guncelle(dt: float, tekrarda: bool) -> void:
+	if _sinema_bant.is_empty(): return
+	var hedef := 1.0 if (M != null and not M.demo and vr == null and not dis and (tekrarda or str(M.state) in ["goal", "donus", "var"])) else 0.0
+	_sinema = move_toward(_sinema, hedef, dt * 1.6)
+	var h := get_viewport().get_visible_rect().size.y * .085 * smoothstep(0.0, 1.0, _sinema)
+	for i in 2:
+		var b: ColorRect = _sinema_bant[i]
+		b.visible = h > .5
+		if i == 0: b.offset_top = 0; b.offset_bottom = h
+		else: b.offset_top = -h; b.offset_bottom = 0
 
 func _stad(ad: String, gecikme := 0.0) -> void:
 	if stad_muzik: stad_muzik.acik = ses.acik; stad_muzik.cal(ad, gecikme)
@@ -627,6 +642,9 @@ func _spiker_olay(o: Array) -> void:
 				"KORNER": spiker.soyle("korner")
 				"AUT": spiker.soyle("aut")
 		"ooo": spiker.soyle("kurtaris")
+		"donus":
+			if stad_muzik and int(o[2]) > 0:
+				stad_muzik.acik = ses.acik; stad_muzik.anons(int(o[2]), Dil.en, 1.4)
 		"sut": spiker.soyle("uzak")
 
 # tekrar oynarken herhangi bir tuş / dokunuş tekrarı geçer
@@ -853,6 +871,17 @@ func _kamera_guncelle(dt: float) -> void:
 				merkez = clampf(merkez, 5.0, 85.0)
 				var yer := poz.y / tan(deg_to_rad(merkez))
 				bak = Vector3(poz.x + yon.x * yer, 0.0, poz.z + yon.y * yer)
+	if vr == null and not tekrar.aktif and not M.demo and M != dis and M.gol_atan != null and str(M.state) in ["goal", "donus"]:
+		# sinematik: sevinçte golcüye yandan, alçak ve yakın; santraya dönüşte biraz açılır ve onu izler
+		var gp: Vector3 = W(M.gol_atan.x, M.gol_atan.y)
+		var yon := -signf(gp.z) if absf(gp.z) > .5 else 1.0
+		if str(M.state) == "goal":
+			poz = gp + Vector3(7.5, 2.6, yon * 4.5); bak = gp + Vector3(0, 1.1, 0); fov = 32.0
+		else:
+			poz = gp + Vector3(15.0, 5.5, yon * 9.0); bak = gp.lerp(Vector3.ZERO, .35) + Vector3(0, 1.0, 0); fov = 38.0
+		poz.x = minf(poz.x, 46.0)
+		var eb := get_viewport().get_visible_rect().size.aspect()
+		if eb < 1.0: fov = minf(fov / sqrt(maxf(eb, .35)) * .95, 70.0)   # dik ekranda kadraj daralmasın
 	if _arg.has("golcu") and M.gol_atan != null:
 		var g := W(M.gol_atan.x, M.gol_atan.y)
 		kam.position = g + Vector3(-9.0 if g.x > 0 else 9.0, 4.0, 6.0); kam.fov = 45; kam.look_at(g + Vector3(0, .9, 0)); return
@@ -919,6 +948,10 @@ func _arayuz() -> void:
 	var tkc := CenterContainer.new(); tkc.set_anchors_preset(Control.PRESET_TOP_WIDE); tkc.offset_top = 70; tkc.offset_bottom = 120
 	tkc.mouse_filter = Control.MOUSE_FILTER_IGNORE; tkc.add_child(tk); ui.add_child(tkc)
 	tkc.visible = false; _tekrar_kutu = tkc
+	for i in 2:
+		var bant := ColorRect.new(); bant.color = Color(0, 0, 0, 1); bant.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bant.set_anchors_preset(Control.PRESET_TOP_WIDE if i == 0 else Control.PRESET_BOTTOM_WIDE)
+		bant.visible = false; ui.add_child(bant); ui.move_child(bant, 0); _sinema_bant.append(bant)   # skor tabelası bantların üstünde kalır
 	# kısayollar (sol alt)
 	bilgi = Label.new()
 	bilgi.text = "WASD / oklar: koş · X: pas / oyuncu seç · Z / boşluk: şut · kay · C: kamera · M: menü   ·   Kol: sol çubuk koş · A pas · B şut · Y kamera"
