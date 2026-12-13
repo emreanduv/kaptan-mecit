@@ -8,6 +8,7 @@ await p.setViewportSize?.({ width: 1600, height: 900 }).catch(() => {});
 await p.waitForTimeout(5000);
 const foto = async n => { await p.waitForTimeout(600); await p.screenshot({ path: `${cik}/${n}.png` }); };
 await p.click('[data-act="dilSec"][data-v="en"]').catch(() => {}); await p.waitForTimeout(3000);   // ilk açılış: dil seçimi
+await p.click('[data-act="gorunumSec"][data-v="klasik"]').catch(() => {}); await p.waitForTimeout(2000);   // sonra maç görünümü (Klasik / Modern)
 await p.click('[data-act="mdKapat"]').catch(() => {});
 await foto('1-menu');
 await p.click('[data-act="yeniMod"][data-v="serbest"]'); await p.waitForTimeout(3000);
