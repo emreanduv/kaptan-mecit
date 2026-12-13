@@ -180,6 +180,21 @@ def vurus(eklem, P, dt, ad, once=.45, sonra=.4, kare_sayisi=26):
     return {'ad': ad, 'kare': aktar(eklem, Qr, j), 'kok_y': [round(float(v), 4) for v in kok],
             'temas': round(once / (once + sonra), 3), 'sure': round(once + sonra, 3)}
 
+def sicrama(eklem, P, dt, ad, once=.32, sonra=.32, kare_sayisi=24):
+    """Kafa vuruşu için dikey sıçrama: kalçanın en yüksek anı ortada, kalkıştan inişe."""
+    j = eklem.index
+    h = P[:, j('Hips'), 1]
+    c = int(np.argmax(h[20:-20])) + 20
+    a = max(0, c - int(once / dt)); b = min(len(P) - 1, c + int(sonra / dt))
+    Q = hizala(eklem, P, a, b + 1)
+    olcek = .86 / np.mean(np.linalg.norm(P[:, j('LeftUpLeg')] - P[:, j('LeftFoot')], axis=1))
+    t = np.linspace(0, len(Q) - 1, kare_sayisi)
+    Qr = np.array([Q[int(x)] * (1 - (x - int(x))) + Q[min(int(x) + 1, len(Q) - 1)] * (x - int(x)) for x in t])
+    ayakta = float(np.median(h))
+    kok = (Qr[:, j('Hips'), 1] - ayakta) * olcek
+    return {'ad': ad, 'kare': aktar(eklem, Qr, j), 'kok_y': [round(float(v), 4) for v in kok],
+            'tepe': round(once / (once + sonra), 3), 'sure': round(once + sonra, 3)}
+
 def main():
     kok, cikti = sys.argv[1], sys.argv[2]
     def yukle(dosya):
@@ -191,6 +206,8 @@ def main():
         print(ad, 'adım', klipler[ad]['adim_boyu'], 'm', 'süre', klipler[ad]['sure'], 's', 'hız', klipler[ad]['hiz'], 'm/s')
     e, P, dt = yukle('010/10_01.bvh'); klipler['vurus'] = vurus(e, P, dt, 'vurus')
     print('vuruş', klipler['vurus']['sure'], 's')
+    e, P, dt = yukle('013/13_40.bvh'); klipler['kafa'] = sicrama(e, P, dt, 'kafa')
+    print('kafa sıçrama', klipler['kafa']['sure'], 's', 'kök', min(klipler['kafa']['kok_y']), max(klipler['kafa']['kok_y']))
     json.dump({'kaynak': 'CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), BVH: B. Hahne / cgspeed',
                'kemikler': KEMIK, 'klipler': klipler}, open(cikti, 'w'), separators=(',', ':'))
 

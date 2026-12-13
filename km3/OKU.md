@@ -2,7 +2,7 @@
 
 Kaptan Mecit 2'nin üstüne kurulur. Bir Mr. Anduv! yapımıdır.
 
-Yeni: **gerçek hareketler.** Yürüme, koşu, depar ve vuruş, Carnegie Mellon Üniversitesi Hareket Yakalama Veritabanı'ndan
+Yeni: **gerçek hareketler.** Yürüme, koşu, depar, vuruş ve kafa vuruşu sıçraması (CMU 13_40; kollar ve baş vuruşu üstüne el yapımı), Carnegie Mellon Üniversitesi Hareket Yakalama Veritabanı'ndan
 (mocap.cs.cmu.edu; B. Hahne'nin BVH dönüşümü — "araştırma ve ticari kullanım için ücretsiz") bizim iskelete aktarıldı:
 `araclar/mocap/donustur.py` → `veri/hareket.json`. Hıza göre iki komşu döngü harmanlanır, adım evresi oyuncunun katettiği
 yola bağlıdır (ayak kaymaz). Kayma, düşme, kaleci duruşu/uçuşu ve dururken nefes el yapımı kalır.

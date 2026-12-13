@@ -496,12 +496,37 @@ func poz(p, M, now: float, gol_takim: int) -> void:
 	var kp: Vector3 = (_q[KEMIK.size()] as Vector3).lerp(iskelet.get_bone_pose_position(0), f)
 	_q[KEMIK.size()] = kp; iskelet.set_bone_pose_position(0, kp)
 
+func _kafa_mocap(p) -> void:
+	var dx: float = p.dx; var dy: float = p.dy
+	if dx != 0 or dy != 0: yaw += wrapf(atan2(dx, dy) - yaw, -PI, PI) * .3
+	var K: Dictionary = _hareket.kafa
+	var k: float = clampf(1.0 - p.kafa / .5, 0, 1)          # 0 → 1, tepe ortada (motor topu başın hizasında oynar)
+	var q := _ornek(K, k, false)
+	var vur := clampf((k - .35) / .25, 0, 1)                 # baş önce geride, sonra topa doğru
+	var gogus_ek := Quaternion(Vector3.RIGHT, -.22 + .42 * vur)
+	var bas_ek := Quaternion(Vector3.RIGHT, -.35 + .85 * vur)
+	# kollar: kafa vuruşunda denge ve rakibe karşı kaldıraç için yana-öne açılır (kayıtta kollar sarkık)
+	var h := sin(k * PI)
+	var kol := {"omuzL": Vector3(-.45 * h, 0, -.15 - 1.05 * h), "omuzR": Vector3(-.45 * h, 0, .15 + 1.05 * h), "dirsekL": Vector3(-.55 * h - .15, 0, 0), "dirsekR": Vector3(-.55 * h - .15, 0, 0)}
+	iskelet.set_bone_pose_rotation(0, Quaternion(Vector3.UP, yaw))
+	for i in range(1, KEMIK.size()):
+		var r: Quaternion = q[i]
+		if i == _k("gogus"): r = r * gogus_ek
+		elif i == _k("bas"): r = r * bas_ek
+		elif kol.has(KEMIK[i]): r = Basis.from_euler(kol[KEMIK[i]], EULER_ORDER_XYZ).get_rotation_quaternion()
+		iskelet.set_bone_pose_rotation(i, r)
+	iskelet.set_bone_pose_position(0, Vector3(0, maxf(0.0, _klip_kok(K, k, false)) * .88, 0))
+
 func _poz_ham(p, M, now: float, gol_takim: int) -> void:
 	_hareket_yukle()
 	var spd := sqrt(p.vx * p.vx + p.vy * p.vy)
 	var kaleci_hazir: bool = p.role == "G" and spd < 3 and sqrt((M.ball.x - p.x) ** 2 + (M.ball.y - p.y) ** 2) < 22
 	var kuruyor: bool = "kur" in p and p.kur > 0
 	var vuruyor: bool = (M.ball.kicker == p and p.cd > .1) or kuruyor
+	# kafa vuruşu: gerçek dikey sıçrama kaydı (CMU 13_40) + üstüne baş/göğüs vuruşu
+	if "kafa" in p and p.kafa > 0 and _hareket.has("kafa"):
+		_son_yol = p.anim
+		_kafa_mocap(p); return
 	# yere düşme, kayma, kaleci duruşu/uçuşu, gol sevinci ve duran oyuncu: el yapımı hareketler
 	if _hareket.has("yok") or ("kafa" in p and p.kafa > 0) or p.slide > 0 or p.stun > .3 or kaleci_hazir or (p.role == "G" and (p.dive == 1 or p.ucus > 0)) or spd < .45 and not vuruyor:
 		_son_yol = p.anim
