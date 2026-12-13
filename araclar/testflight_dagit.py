@@ -23,11 +23,14 @@ bbl=api('GET',f'v1/builds/{bid}/betaBuildLocalizations')
 loc=[x for x in (bbl or {}).get('data',[]) if x['attributes']['locale'].startswith('tr')]
 if loc: api('PATCH',f'v1/betaBuildLocalizations/{loc[0]["id"]}',{'data':{'type':'betaBuildLocalizations','id':loc[0]['id'],'attributes':{'whatsNew':NOT}}})
 else: api('POST','v1/betaBuildLocalizations',{'data':{'type':'betaBuildLocalizations','attributes':{'locale':'tr','whatsNew':NOT},'relationships':{'build':{'data':{'type':'builds','id':bid}}}}})
-for g in api('GET',f'v1/apps/{AID}/betaGroups')['data']:
+# SADECE_IC=1: kümülatif beta derlemeleri yalnız iç test grubuna (Mr. Anduv! İç Test) gider; dış gruba ve Apple beta incelemesine gönderilmez.
+IC=os.environ.get('SADECE_IC')=='1'
+if IC: print('::notice::yalnız iç test: dış grup ve beta incelemesi atlandı')
+for g in ([] if IC else api('GET',f'v1/apps/{AID}/betaGroups')['data']):
     if not g['attributes'].get('isInternalGroup'):
         r=api('POST',f'v1/betaGroups/{g["id"]}/relationships/builds',{'data':[{'type':'builds','id':bid}]}); print('gruba eklendi',g['attributes']['name'],r is not None)
-st=api('GET',f'v1/builds/{bid}/betaAppReviewSubmission')
+st=None if IC else api('GET',f'v1/builds/{bid}/betaAppReviewSubmission')
 if st is not None and not st.get('data'):
     r=api('POST','v1/betaAppReviewSubmissions',{'data':{'type':'betaAppReviewSubmissions','relationships':{'build':{'data':{'type':'builds','id':bid}}}}}); print('beta incelemesine gönderildi',r is not None)
-time.sleep(20)
-st=api('GET',f'v1/builds/{bid}/betaAppReviewSubmission'); print('::notice::beta durum',st and st.get('data') and st['data']['attributes'].get('betaReviewState'))
+time.sleep(0 if IC else 20)
+st=None if IC else api('GET',f'v1/builds/{bid}/betaAppReviewSubmission'); print('::notice::beta durum',st and st.get('data') and st['data']['attributes'].get('betaReviewState'))

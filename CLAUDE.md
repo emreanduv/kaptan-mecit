@@ -206,7 +206,9 @@ Emre: "Böyle açık kaynaklar varsa bir işe başlamadan önce bunların bir ta
 ### Ortak çalışma: ChatGPT + Claude (Emre'nin kuralı, 13 Aralık 2026; bütün oyun, uygulama ve projeler)
 ChatGPT ve Claude, Mr. Anduv! Studio'nun ortak geliştirme ekibidir; GitHub ortak hafıza ve koordinasyon merkezidir. Tam protokol: emreanduv/mranduv-studio `AGENTS.md`; bu deponun kökündeki `AGENTS.md` özetidir ve ChatGPT'nin okuduğu dosyadır.
 - Her işe başlamadan önce bu deponun `main`'i, ilgili dalları, açık PR'ları, Issue'ları ve son PR yorumları okunur; ChatGPT'nin son geliştirmeleri kontrol edilir.
-- Görev Issue'da sahiplenilir (`Sorumlu: Claude` / `Sorumlu: ChatGPT`); iş `claude/<konu>` ya da `chatgpt/<konu>` dalında, güncel `main`'den yapılır.
+- Görev Issue'da sahiplenilir (`Sorumlu: Claude` / `Sorumlu: ChatGPT`); iş `claude/<konu>` ya da `chatgpt/<konu>` dalında, **güncel `beta`'dan** (CBM: `champion-beta`) yapılır ve PR'ı `beta`'ya açılır.
+- **Kümülatif beta (Emre, 13 Aralık 2026):** `main` / `champion-4` kararlı ürün dallarıdır; `beta` / `champion-beta` onaylanmış bütün geliştirmelerin biriktiği ortak entegrasyon dallarıdır. Önceki geliştirmeler silinmez, ezilmez, gerekçesiz geri alınmaz; her PR'da sırsız regresyon koşar (taban: `km3/dene/REGRESYON-TABAN.txt`, küçültülmez).
+- **TestFlight köprüsü:** beta dallarına her birleştirme `beta-testflight.yml`'yi başlatır; imza ve yükleme yalnız `testflight-beta` ortamında Emre onay verince ve dalın ucu onaylanan commit'se yapılır, yalnız iç test grubuna gider. Her derleme `beta/<ürün>/<sürüm>-<derleme>` ön-sürümüyle commit SHA, değişiklik ve test sonucuna bağlanır. Ajanlar ortam onayı vermez.
 - Öbür ajanın kodu sessizce ezilmez; hata bulunursa düzeltme ayrı commit olarak eklenir ve PR'a yazılır. İnceleme bu dosyadaki denetimlerle yapılır, çıktısı PR'a yazılır.
-- `main`'e birleştirme, mağaza gönderimi ve PR kapatma Emre'nin açık onayıyla. Oturum biterken Issue/PR'a durum yazılır (dal, commit, test, kalan iş, sonraki adım).
+- Üç ayrı Emre onayı: beta gönderimi (ortam onayı), `beta` → `main` birleştirmesi, mağaza yayını. Onaylanan commit değişirse onay yeniden alınır. PR kapatma da Emre'nin onayıyla. Oturum biterken Issue/PR'a "Devir" yazılır (dal, commit, beta durumu, test, kalan iş, sonraki adım).
 - Bu `CLAUDE.md`'deki bütün kurallar ChatGPT için de bağlayıcıdır.

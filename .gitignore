@@ -11,3 +11,5 @@ pardus/build/
 .DS_Store
 _to_delete/
 www/modern/
+km3-regresyon-gunluk/
+__pycache__/
