@@ -41,6 +41,13 @@ func cal(ad: String, gecikme := 0.0) -> void:
 	_bekleyen = a[i]; _gecikme = gecikme
 	if gecikme <= 0.0: _basla()
 
+# başlama düdüğü: müzik birkaç saniyede kısılıp durur (stat hoparlörü gibi)
+func sondur(sure := 1.5) -> void:
+	if not _oy.playing: return
+	var tw := create_tween()
+	tw.tween_property(_oy, "volume_db", -60.0, sure)
+	tw.tween_callback(_oy.stop)
+
 func sustur() -> void:
 	_oy.stop(); _bekleyen = null; _anons.stop(); _kuyruk.clear(); _anons_bekle = 0.0
 

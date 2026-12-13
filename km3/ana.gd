@@ -233,6 +233,8 @@ func _ready() -> void:
 	if _arg.has("ligmac"): lig_mac_basla()
 	if _arg.has("mac"):
 		menu_goster(false); _mac_kur(Taktik.kadro_kur(_takim(0, 0), veri.ligler[0].id, _arg.get("dz", "")), Taktik.kadro_kur(_takim(0, 1), veri.ligler[0].id), 4, 1, _arg.has("gosterim"))
+		if _arg.has("seremoni"):   # deneme: maç önü seremonisinin t. saniyesi
+			ses.baslat(); _seremoni_baslat(); _seremoni_t = float(_arg.seremoni)
 	if _arg.has("gol"):
 		var n := 0
 		while M.state != "goal" and n < 60 * 600: _adim(); n += 1
@@ -565,7 +567,8 @@ func _process(dt: float) -> void:
 	var odt := dt * (.3 if _yavas > 0 else 1.0); _yavas -= dt
 	_birikim = minf(_birikim + odt, ADIM * 2)
 	var adim := 0
-	while _birikim >= ADIM and adim < 2 and not _donuk and not tekrarda:
+	if _seremoni_t >= 0.0: _seremoni_kare(dt); _birikim = 0.0
+	while _birikim >= ADIM and adim < 2 and not _donuk and not tekrarda and _seremoni_t < 0.0:
 		_birikim -= ADIM; adim += 1
 		_adim()
 	_ara = 1.0 if (tekrarda or _donuk or (menu_acik and M != null and not M.demo)) else clampf(_birikim / ADIM, 0.0, 1.0)
@@ -638,7 +641,7 @@ func _olay(o: Array) -> void:
 
 func _sinema_guncelle(dt: float, tekrarda: bool) -> void:
 	if _sinema_bant.is_empty(): return
-	var hedef := 1.0 if (M != null and not M.demo and vr == null and not dis and (tekrarda or str(M.state) in ["goal", "donus", "var"])) else 0.0
+	var hedef := 1.0 if (M != null and not M.demo and vr == null and not dis and (tekrarda or _seremoni_t >= 0.0 or str(M.state) in ["goal", "donus", "var"])) else 0.0
 	_sinema = move_toward(_sinema, hedef, dt * 1.6)
 	var h := get_viewport().get_visible_rect().size.y * .085 * smoothstep(0.0, 1.0, _sinema)
 	for i in 2:
@@ -646,6 +649,80 @@ func _sinema_guncelle(dt: float, tekrarda: bool) -> void:
 		b.visible = h > .5
 		if i == 0: b.offset_top = 0; b.offset_bottom = h
 		else: b.offset_top = -h; b.offset_bottom = 0
+
+# ---------- maç önü seremonisi (Emre, 13 Ara 2026) ----------
+# Takımlar orta sahada ana tribüne dönük dizilir; stat hoparlöründen giriş müziği çalar, tribün coşar, kamera önce
+# stadı havadan dolaşır, sonra dizilen oyuncuların önünden geçer, en son yayın kamerasına yükselir; başlama düdüğüyle
+# müzik kısılır. Bir dokunuş / tuş seremoniyi geçer.
+const SEREMONI := 12.0
+var _seremoni_t := -1.0
+var _seremoni_oldu := false
+var _seremoni_olay: Array = []
+var _seremoni_yer: Array = []
+
+func _seremoni_baslat() -> void:
+	if M == null or M.demo or vr != null or dis != null or _arg.has("seremonisiz"): return
+	_seremoni_t = 0.0; _seremoni_oldu = true
+	_seremoni_olay = M.olaylar.duplicate(); M.olaylar.clear()      # başlama afişi ve düdük seremoniden sonra
+	_seremoni_yer.clear()
+	var sira := [0, 0]
+	var dizi := [[], []]
+	for p in M.P: dizi[p.team].append(p)
+	for t in 2:
+		# kaleci başta, sonra forma numarasına göre
+		dizi[t].sort_custom(func(a, b): return (0 if a.role == "G" else 1) * 100 + int(a.no) < (0 if b.role == "G" else 1) * 100 + int(b.no))
+	for p in M.P: _seremoni_yer.append(Vector2(p.x, p.y))
+	for t in 2:
+		var n: int = dizi[t].size()
+		for i in n:
+			var p = dizi[t][i]
+			# ev sahibi kuzeyde (z<0), misafir güneyde; sıra orta çizgiye doğru, aralarında hakem boşluğu
+			var z := -(1.6 + (n - 1 - i) * .95) if _y(t) == 0 else (1.6 + i * .95)
+			p.x = PW / 2 + 9.0; p.y = PL / 2 + z; p.vx = 0; p.vy = 0; p.dx = 1.0; p.dy = 0.0; p.cd = 0; p.slide = 0; p.stun = 0
+	for f: Futbolcu in oyuncular: f.yaw = PI / 2
+	_stad("giris")
+	ses.heyecan(1.0)
+	ses.taraftar(0, "tezahurat", 1.5); ses.taraftar(1, "alkis", 3.0)
+	afis.visible = false
+
+func _seremoni_kare(dt: float) -> void:
+	if menu_acik: return      # molada seremoni de durur
+	_seremoni_t += dt
+	if _seremoni_t >= SEREMONI: _seremoni_bitir()
+
+func _seremoni_bitir() -> void:
+	if _seremoni_t < 0.0: return
+	_seremoni_t = -1.0
+	for i in mini(M.P.size(), _seremoni_yer.size()):
+		var p = M.P[i]; p.x = _seremoni_yer[i].x; p.y = _seremoni_yer[i].y; p.dx = 0; p.dy = M.fwd_of(p.team)
+	_onceki.clear()
+	for o in _seremoni_olay: _olay(o)
+	_seremoni_olay.clear()
+	ses.heyecan(.3)
+	kam.position = Vector3.ZERO; _kam_hedef = Vector3.ZERO      # yayın kamerası yeniden kurulur
+
+func _seremoni_kamera() -> void:
+	var t := _seremoni_t
+	var dizi := W(PW / 2 + 9.0, PL / 2)          # dizilişin ortası
+	var poz: Vector3; var bak: Vector3; var fov: float
+	if t < 4.2:
+		# havadan stadın etrafında yay: tribünler, ışıklar, kalabalık
+		var a := lerpf(-2.3, -.9, smoothstep(0.0, 4.2, t))
+		poz = Vector3(cos(a) * 78.0, lerpf(46.0, 30.0, smoothstep(0.0, 4.2, t)), sin(a) * 78.0)
+		bak = Vector3(0, 0, 0); fov = 50.0
+	elif t < 9.4:
+		# alçak kamera dizilişin önünden geçer: ev sahibi → misafir
+		var k := smoothstep(4.2, 9.4, t)
+		var z := lerpf(-13.0, 13.0, k)
+		poz = dizi + Vector3(5.2, 1.55, z - 1.5); bak = dizi + Vector3(0, 1.45, z + 1.2); fov = 38.0
+	else:
+		# yayın kamerasına yükselir
+		var k := smoothstep(9.4, SEREMONI, t)
+		poz = (dizi + Vector3(5.2, 1.55, 11.5)).lerp(Vector3(49, 19, 0), k)
+		bak = (dizi + Vector3(0, 1.45, 14.0)).lerp(Vector3(0, 0, 0), k); fov = lerpf(38.0, 27.0, k)
+	var eb := get_viewport().get_visible_rect().size.aspect()
+	if eb < 1.0: fov = minf(fov / sqrt(maxf(eb, .35)) * .95, 72.0)      # dik ekranda kadraj daralmasın
+	kam.position = poz; kam.fov = fov; kam.look_at(bak)
 
 func _stad(ad: String, gecikme := 0.0) -> void:
 	if stad_muzik: stad_muzik.acik = ses.acik; stad_muzik.cal(ad, gecikme)
@@ -666,7 +743,9 @@ func _spiker_olay(o: Array) -> void:
 				"2. YARI": spiker.soyle("ikinci")
 				"MAÇ SONU": spiker.soyle("bitis"); _stad("bitis", .8)
 			if str(o[2]).begins_with("BAŞLAMA VURUŞU"):
-				spiker.soyle("acilis"); _stad("giris")
+				spiker.soyle("acilis")
+				if _seremoni_oldu: stad_muzik.sondur(1.6)   # takımlar sahada dizildi, müzik çaldı: düdükle kısılır
+				else: _stad("giris")
 		"flash":
 			match str(o[1]):
 				"TAÇ": spiker.soyle("tac")
@@ -716,6 +795,8 @@ func _kaydirma_girdi(e: InputEvent) -> bool:
 
 func _input(e: InputEvent) -> void:
 	if _kaydirma_girdi(e): get_viewport().set_input_as_handled(); return
+	if _seremoni_t >= 0.0 and _seremoni_t > 1.0 and not menu_acik and (e is InputEventKey or e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventJoypadButton) and e.pressed:
+		_seremoni_bitir(); get_viewport().set_input_as_handled(); return
 	if not tekrar.aktif: return
 	if (e is InputEventKey or e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventJoypadButton) and e.pressed:
 		tekrar.bitir(); if _tekrar_kutu: _tekrar_kutu.visible = false
@@ -861,6 +942,7 @@ var _yavas := 0.0
 var _sarsinti := 0.0
 func _kamera_guncelle(dt: float) -> void:
 	if vr: return
+	if _seremoni_t >= 0.0: _seremoni_kamera(); return
 	var b = M.ball
 	var tg := _gorunen_top()
 	var bw := W(tg.x, tg.y, tg.z)
@@ -1367,6 +1449,7 @@ func basla() -> void:
 	afis_goster(ev.dzAd + "  ·  " + ev.kisa, "rakip " + dep.kisa + " · " + dep.dzAd, 2.4)
 	kam_mod = sec_kam.selected
 	ses.baslat()
+	_seremoni_baslat()
 
 func menu_goster(v: bool) -> void:
 	menu_acik = v
@@ -1491,6 +1574,7 @@ func lig_mac_basla() -> void:
 	afis_goster("HAFTA %d  ·  %s" % [int(lig.d.hafta) + 1, "İÇ SAHA" if int(mc[0]) == biz else "DEPLASMAN"], (ev.kisa + " - " + dep.kisa) if int(mc[0]) == biz else (dep.kisa + " - " + ev.kisa), 2.4)
 	kam_mod = sec_kam.selected
 	ses.baslat()
+	_seremoni_baslat()
 
 # kupa maçı: kullanıcı her zaman T[0] (tarafsız saha)
 func kupa_mac_basla() -> void:
@@ -1507,6 +1591,7 @@ func kupa_mac_basla() -> void:
 	afis_goster(lig.kupa_tanim(lig.kupa.id).ad + "  ·  " + lig.kupa_tur_adi(int(lig.kupa.tur)), ev.kisa + " - " + dep.kisa, 2.4)
 	kam_mod = sec_kam.selected
 	ses.baslat()
+	_seremoni_baslat()
 
 # ---------- puan ver · arkadaşına öner · bize yaz (bütün oyunlarda standart) ----------
 func kabuk() -> bool:
