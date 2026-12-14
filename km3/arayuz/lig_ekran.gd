@@ -64,6 +64,7 @@ func yenile() -> void:
 	elif lig.var_mi() and lig.gorunum == "kurul": sol = _ist_panel(false, false, false, false, false, false, true)
 	elif lig.var_mi() and lig.gorunum == "arsiv": sol = _ist_panel(false, false, false, false, false, false, false, true)   # 0.21.0
 	elif lig.var_mi() and lig.gorunum == "kamp": sol = _ist_panel(false, false, false, false, false, false, false, false, true)   # 0.24.0
+	elif lig.var_mi() and lig.gorunum in ["ara", "milli"]: sol = _ist_panel(false, false, false, false, false, false, false, false, false, lig.gorunum)   # G65
 	if dikey:
 		hb.add_child(_sag_panel()); hb.add_child(sol)
 	else:
@@ -345,13 +346,15 @@ func _odul_panel() -> Control:
 # rakip=true: sıradaki rakibin raporu (aynı satır biçimi)
 # seyir=true: sezon seyri (üstte hafta hafta sıra grafiği, altında özet satırları)
 # haber=true: haberler (FM'deki gelen kutusu; hafta hafta, en yeni üstte)
-func _ist_panel(rakip := false, seyir := false, kulup := false, haber := false, altyapi := false, transfer := false, kurul := false, arsiv := false, kamp := false) -> Control:
+func _ist_panel(rakip := false, seyir := false, kulup := false, haber := false, altyapi := false, transfer := false, kurul := false, arsiv := false, kamp := false, g65 := "") -> Control:
 	var p := PanelContainer.new(); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.add_theme_stylebox_override("panel", _kutu(PANEL, 6, 0))
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); p.add_child(v)
 	var bas := "HAZIRLIK KAMPI  ·  %s  ·  %s sezonu" if kamp else "ARŞİV  ·  %s  ·  %s" if arsiv else "YÖNETİM KURULU  ·  %s  ·  %s sezonu" if kurul else "TRANSFER  ·  %s  ·  %s sezonu" if transfer else "ALTYAPI  ·  %s  ·  %s sezonu" if altyapi else "HABERLER  ·  %s  ·  %s sezonu" if haber else "KULÜP RAPORU  ·  %s  ·  %s sezonu" if kulup else "SEZON SEYRİ  ·  %s  ·  %s sezonu" if seyir else ("RAKİP RAPORU  ·  %s  ·  %s sezonu" if rakip else "İSTATİSTİKLER  ·  %s  ·  %s sezonu")
-	v.add_child(_serit(bas % [lig.lig_veri().ad, lig.sezon_adi()]))
-	var R := lig.kamp_raporu() if kamp else lig.arsiv_raporu() if arsiv else lig.kurul_raporu() if kurul else lig.transfer_raporu() if transfer else lig.altyapi_raporu() if altyapi else lig.haberler() if haber else lig.kulup_raporu() if kulup else lig.sezon_seyri() if seyir else (lig.rakip_raporu() if rakip else lig.istatistik())
+	if g65 == "ara": v.add_child(_serit(Lig._hb("ARAMA  ·  “%s”", "SEARCH  ·  “%s”") % lig.ara_q))
+	elif g65 == "milli": v.add_child(_serit(Lig._hb("MİLLİ TAKIM  ·  %s", "NATIONAL TEAM  ·  %s") % (Dil.cevir(lig.milli_adi()) if Dil.en else lig.milli_adi())))
+	else: v.add_child(_serit(bas % [lig.lig_veri().ad, lig.sezon_adi()]))
+	var R := lig.arama_raporu() if g65 == "ara" else lig.milli_raporu() if g65 == "milli" else lig.kamp_raporu() if kamp else lig.arsiv_raporu() if arsiv else lig.kurul_raporu() if kurul else lig.transfer_raporu() if transfer else lig.altyapi_raporu() if altyapi else lig.haberler() if haber else lig.kulup_raporu() if kulup else lig.sezon_seyri() if seyir else (lig.rakip_raporu() if rakip else lig.istatistik())
 	if R.is_empty():
 		v.add_child(_ic(_etiket("Haberler ilk hafta oynanınca gelir." if haber else "Sezon seyri ilk hafta oynanınca başlar." if seyir else ("Sezon bitti; rakip raporu yeni sezonda." if rakip else "İstatistikler ilk hafta oynanınca dolar."), 15, SOLUK)))
 		return p

@@ -435,6 +435,8 @@ func _satirlar_lig() -> Array:
 	var r: Array = ["YENİ SEZON", "Kulüp raporu", "Haberler", "Kadro", "Altyapı", "Transfer", "Kurul", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Arşiv", "Ana menü", "Ligi bırak"] if bitti() else ["MAÇA ÇIK", "Maçı simüle et", "Antrenman", "Basın", "Prim", "Rakip raporu", "Kulüp raporu", "Haberler", "Kadro", "Altyapı", "Transfer", "Kurul", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Arşiv", "Ana menü", "Ligi bırak"]
 	if son_rapor != "": r.insert(r.find("Ana menü"), "Maç raporu")
 	r.insert(r.find("Ana menü"), "Kupalar")
+	r.insert(r.find("Arşiv") + 1, "Milli takımlar"); r.insert(r.find("Arşiv") + 1, "Ara")   # G65
+	if gorunum == "milli": r.insert(r.find("Milli takımlar") + 1, "Ülke")
 	if gorunum == "kadro" and not kaptan().is_empty(): r.insert(r.find("Kadro") + 1, "Kaptan")   # 0.10.18: bandı kime verelim
 	if gorunum == "altyapi" and not altyapi_adaylar().is_empty(): r.insert(r.find("Altyapı") + 1, "A takıma al")   # 0.17.0
 	if gorunum == "transfer" and transfer_hak() > 0 and not transfer_adaylar().is_empty(): r.insert(r.find("Transfer") + 1, "Transfer yap")   # 0.18.0
@@ -493,6 +495,9 @@ func satir_metni(i: int, sec := false) -> String:
 		"İstek": return ("‹  " if sec else "") + _hb("İstek:  ", "Request:  ") + istek_adi(kurul_istek()) + ("  ›" if sec else "")
 		"Kurula sun": return ok + _hb("Kurula sun", "Put to the board")
 		"Arşiv": return ok + ("Puan durumu" if gorunum == "arsiv" else _hb("Arşiv", "Archive"))
+		"Ara": return ok + (_hb("Ara:  “%s”  (yeni arama)", "Search:  “%s”  (new search)") % ara_q if gorunum == "ara" and ara_q != "" else _hb("Ara  (oyuncu, kulüp, lig, ülke)", "Search  (player, club, league, country)"))
+		"Milli takımlar": return ok + ("Puan durumu" if gorunum == "milli" else _hb("Milli takımlar", "National teams"))
+		"Ülke": return ("‹  " if sec else "") + _hb("Ülke:  %s", "Country:  %s") % (Dil.cevir(milli_adi()) if Dil.en else milli_adi()) + ("  ›" if sec else "")
 		"Kamp": return ok + ("Puan durumu" if gorunum == "kamp" else _hb("Hazırlık kampı", "Pre-season camp") + ("" if kamp_acik() else "  ·  " + kamp_karne()))
 		"Kamp yeri": return ("‹  " if sec else "") + _hb("Kamp yeri:  ", "Camp:  ") + kamp_adi(kamp_secilen()) + ("  ›" if sec else "")
 		"Kampa git": return ok + _hb("Kampa git", "Go to camp") + "  ·  " + para(kamp_bedel(kamp_secilen()) - kamp_gelir(kamp_secilen()))
@@ -517,6 +522,7 @@ func kay(i: int, yon: int) -> void:
 	elif s == "A takıma al": alt_sec = posmod(alt_sec + yon, maxi(1, altyapi_adaylar().size()))
 	elif s == "Transfer yap": tr_sec = posmod(tr_sec + yon, maxi(1, transfer_adaylar().size()))
 	elif s == "İstek": kur_sec = posmod(kur_sec + yon, kurul_istekleri().size())
+	elif s == "Ülke": milli_sec = posmod(milli_sec + yon, maxi(1, milli_takimlar().size()))
 	elif s == "Arşiv sezonu": ar_sec = posmod(ar_sec + yon, maxi(1, arsiv_sezonlari().size()))
 	elif s == "Kamp yeri": kamp_sec = posmod(kamp_secilen() + yon, KAMP.size())
 
@@ -561,6 +567,13 @@ func bas(i: int) -> String:
 		"Kurul": gorunum = "tablo" if gorunum == "kurul" else "kurul"; kur_sec = 0
 		"Kurula sun": kurul_sun()
 		"Arşiv": gorunum = "tablo" if gorunum == "arsiv" else "arsiv"; ar_sec = 0
+		"Ara": return "ara"
+		"Milli takımlar":
+			gorunum = "tablo" if gorunum == "milli" else "milli"
+			if gorunum == "milli" and mk_var():
+				for j in milli_takimlar().size():
+					if str(milli_takimlar()[j].id) == str(mk.u): milli_sec = j
+		"Ülke": kay(i, 1)
 		"YENİ SEZON": sonraki_sezon(); gorunum = "kamp"; kamp_sec = 1
 		"Ana menü": gorunum = "tablo"; return "menu"
 		"Maç raporu": return "rapor"
@@ -2504,6 +2517,138 @@ func kupa_bas(s: String, i: int) -> String:
 			else: _birak_onay = 0.0; kupa = {}; kupa_kaydet(); mesaj = ""
 	return ""
 
+
+
+# ---------- arama ve milli takım sayfaları (G65; Champion Battle Manager 4.17.0'ın karşılığı) ----------
+# "Ara": oyuncu, kulüp, lig ve milli takım; Türkçe harf ve aksan duyarsız (ozil → Özil, ødegaard → odegaard), her kelime bir adın
+# kelime başına uymalı ("ist sar" → İstanbul Sarı-…). Mevki kısaltması süzgeçtir ("sf ka" → adı Ka… olan santrforlar).
+# "Milli takımlar": ülke ülke son çağrılan kadro (kulübü, A milli maç ve golü), çağrı adaylarından olası kadro.
+var ara_q := ""
+var milli_sec := 0
+var _ara_dizin: Array = []
+const _KATLA := {"ç": "c", "ğ": "g", "ı": "i", "ö": "o", "ş": "s", "ü": "u", "â": "a", "î": "i", "û": "u", "é": "e", "è": "e", "ê": "e", "ë": "e",
+	"á": "a", "à": "a", "ä": "a", "å": "a", "ã": "a", "ø": "o", "ó": "o", "ò": "o", "ô": "o", "õ": "o", "ñ": "n", "í": "i", "ì": "i", "ï": "i", "ú": "u",
+	"ù": "u", "ß": "ss", "æ": "ae", "œ": "oe", "ć": "c", "č": "c", "ž": "z", "š": "s", "đ": "d", "ł": "l", "ń": "n", "ś": "s", "ź": "z", "ż": "z",
+	"ý": "y", "ř": "r", "ě": "e", "ů": "u", "ă": "a", "ș": "s", "ț": "t", "ő": "o", "ű": "u", "ţ": "t", "ş̧": "s"}
+static func katla(t: String) -> String:   # arama için: Türkçe küçük harf, aksansız, harf/rakam dışı boşluk
+	t = t.replace("İ", "i").replace("I", "ı").to_lower()
+	var o := ""
+	for ch in t:
+		var c: String = _KATLA.get(ch, ch)
+		o += c if (c >= "a" and c <= "z") or (c >= "0" and c <= "9") else " "
+	return " ".join(o.split(" ", false))
+
+func _ara_kur() -> void:   # [tür (0 milli, 1 lig, 2 kulüp, 3 oyuncu), ad, ayrıntı, değer, katlanmış kelimeler, mevki, sıralama]
+	_ara_dizin = []
+	Taktik.yukle()
+	var milli := {}   # oyuncu adı → ülke (son çağrılan kadro)
+	var mli := _lig_i("mt")
+	if mli >= 0:
+		for t in veri.ligler[mli].takimlar:
+			_ara_dizin.append([0, str(t.ad), _hb("Milli takım", "National team"), _hb("güç %d", "rating %d") % roundi(float(t.str)), katla(str(t.ad)).split(" "), "", 1000.0])
+			for h in Taktik.V.havuz.get("mt:" + str(t.id), []): milli[str(h[1])] = str(t.ad)
+	for li in veri.ligler.size():
+		var L: Dictionary = veri.ligler[li]
+		if str(L.id) == "mt": continue
+		_ara_dizin.append([1, str(L.ad), "%s · %d %s" % [str(L.ulke), (L.takimlar as Array).size(), _hb("kulüp", "clubs")], "", katla(str(L.ad) + " " + str(L.ulke)).split(" "), "", 900.0])
+		for t in L.takimlar:
+			_ara_dizin.append([2, str(t.ad), str(L.ad), _hb("güç %d", "rating %d") % roundi(float(t.str)), katla(str(t.ad)).split(" "), "", 800.0])
+			for h in Taktik.V.havuz.get(_hk(t, str(L.id)), []):
+				var ad := str(h[1])
+				var dt := "%s · %s" % [mevki_adi(str(h[2])), str(t.ad)]
+				if milli.has(ad): dt += _hb(" · A milli (%s)", " · capped (%s)") % milli[ad]
+				_ara_dizin.append([3, ad, dt, str(yetenek(float(h[4]))), katla(ad).split(" "), str(h[2]), float(h[4])])
+
+func arama(q: String, en_cok := 40) -> Array:   # [[tür, ad, ayrıntı, değer], ...]
+	if _ara_dizin.is_empty(): _ara_kur()
+	var Q: Array = Array(katla(q).split(" ", false))
+	if Q.is_empty(): return []
+	var mev := ""
+	for m in MEVKI_EN:
+		for k in [katla(m), katla(str(MEVKI_EN[m]))]:
+			if mev == "" and Q.has(k) and Q.size() > 1: mev = m; Q.erase(k)
+	var r: Array = []
+	for x in _ara_dizin:
+		if mev != "" and str(x[5]) != mev: continue
+		var W: Array = x[4]
+		var tut := true
+		for q1 in Q:
+			if not W.any(func(w): return (w as String).begins_with(q1)): tut = false; break
+		if tut: r.append(x)
+	r.sort_custom(func(a, b): return float(a[6]) > float(b[6]))
+	if var_mi():   # kariyerde transfer edilen oyuncu yeni kulübünde görünür
+		var gel := {}; var git := {}
+		for x in transferler(): gel[str(x.n)] = str(takim(biz()).ad)
+		for x in gidenler(): git[str(x.n)] = _kul(x, "ad")
+		r = r.map(func(x):
+			if int(x[0]) != 3: return x
+			var y: Array = x.duplicate()
+			if gel.has(str(x[1])): y[2] = "%s · %s" % [mevki_adi(str(x[5])), gel[str(x[1])]]
+			elif git.has(str(x[1])): y[2] = "%s · %s" % [mevki_adi(str(x[5])), git[str(x[1])]]
+			return y)
+	return r.slice(0, en_cok).map(func(x): return [int(x[0]), str(x[1]), str(x[2]), str(x[3])])
+
+func ara(q: String) -> void:
+	ara_q = q.strip_edges()
+	gorunum = "ara" if ara_q != "" else ("tablo" if gorunum == "ara" else gorunum)
+
+func arama_raporu() -> Array:   # sol panel satırları
+	var r: Array = []
+	var R := arama(ara_q)
+	var TUR := [_hb("MİLLİ TAKIMLAR", "NATIONAL TEAMS"), _hb("LİGLER", "LEAGUES"), _hb("KULÜPLER", "CLUBS"), _hb("OYUNCULAR", "PLAYERS")]
+	if R.is_empty():
+		r.append(["n", _hb("“%s” için sonuç yok. Adın başını yaz (ör. “ist sar”), mevki ekleyebilirsin (ör. “sf ka”).", "No results for “%s”. Type the start of a name (e.g. “ist sar”); add a position to filter (e.g. “sf ka”).") % ara_q, "", false]); return r
+	var son := -1
+	for x in R:
+		if int(x[0]) != son: son = int(x[0]); r.append(["b", TUR[son], "", false])
+		r.append(["s", str(x[1]) + "  ·  " + str(x[2]), str(x[3]), int(x[0]) == 3 and var_mi() and transferler().any(func(t): return str(t.n) == str(x[1]))])
+	if R.size() >= 40: r.append(["n", _hb("İlk 40 sonuç; aramayı daralt.", "First 40 results; narrow the search."), "", false])
+	return r
+
+func milli_takimlar() -> Array:
+	var li := _lig_i("mt")
+	return veri.ligler[li].takimlar if li >= 0 else []
+func _milli_mi(u: String, no: int) -> Array:   # [A milli maç, gol] (kariyer verisi; yoksa boş)
+	Mac.kariyer("mt", u, no)   # veriyi yükler
+	var v = Mac.KAR.get("K", {}).get("mt:%s:%d" % [u, no])
+	return v[1] if v != null and (v as Array).size() > 1 else []
+func milli_raporu() -> Array:   # sol panel: seçili ülkenin sayfası
+	var r: Array = []
+	var M := milli_takimlar()
+	if M.is_empty(): return r
+	var t: Dictionary = M[posmod(milli_sec, M.size())]
+	var u := str(t.id)
+	if _mk_aday.is_empty(): var _x := mk_adaylar()
+	var A: Array = _mk_aday.get(u, [])
+	var kul := {}
+	for x in A: kul[str(x[0])] = str(x[4])
+	var H: Array = (Taktik.V.havuz.get("mt:" + u, []) as Array).duplicate()
+	var orj: Array = _mt_orj.get("mt:" + u, [H])[0]   # verideki son çağrı (bizim çağrımız ayrıca)
+	r.append(["s", _hb("Güç · kısaltma", "Rating · code"), "%d · %s" % [roundi(float(t.str)), Dil.kisa(str(t.kisa))], false])
+	if mk_var() and str(mk.u) == u: r.append(["s", _hb("Teknik direktör", "Head coach"), _hb("Sen · güven %s", "You · trust %s") % yuzde(mk_guven()), true])
+	r.append(["b", _hb("SON ÇAĞRILAN KADRO  ·  %d", "LATEST SQUAD  ·  %d") % orj.size(), "", false])
+	var K := orj.duplicate(); K.sort_custom(func(a, b): return int(a[0]) < int(b[0]))
+	for h in K:
+		var mi := _milli_mi(u, int(h[0]))
+		var sag := str(yetenek(float(h[4])))
+		if mi.size() == 2: sag = _hb("%d maç · %d gol · %s", "%d caps · %d goals · %s") % [int(mi[0]), int(mi[1]), sag]
+		r.append(["s", "%d  %s  ·  %s  ·  %s" % [int(h[0]), str(h[1]), mevki_adi(str(h[2])), kul.get(str(h[1]), "—")], sag, false])
+	if mk_var() and str(mk.u) == u:
+		r.append(["b", _hb("BİZİM ÇAĞRIMIZ  ·  %d", "OUR CALL-UP  ·  %d") % mk_kadro().size(), "", false])
+		for x in A:
+			if mk_kadro().has(str(x[0])): r.append(["s", "%s  ·  %s  ·  %s" % [str(x[0]), mevki_adi(str(x[1])), str(x[4])], str(yetenek(float(x[3]))), true])
+	else:
+		var esk := {}
+		for h in orj: esk[str(h[1])] = true
+		var yeni: Array = A.filter(func(x): return not esk.has(str(x[0]))).slice(0, 8)
+		if not yeni.is_empty():
+			r.append(["b", _hb("KAPIDAKİLER (ADAYLAR)", "KNOCKING ON THE DOOR"), "", false])
+			for x in yeni: r.append(["s", "%s  ·  %s  ·  %s · %d" % [str(x[0]), mevki_adi(str(x[1])), str(x[4]), int(x[5])], str(yetenek(float(x[3]))), false])
+	r.append(["n", _hb("Kadrolar ve A milli maç/gol sayıları haftalık güncellenen gerçek veriden (adlar türetilmiştir).", "Squads, caps and goals come from real data updated weekly (names are derived)."), "", false])
+	return r
+func milli_adi() -> String:
+	var M := milli_takimlar()
+	return str(M[posmod(milli_sec, M.size())].ad) if not M.is_empty() else ""
 
 # ---------- milli takım kariyeri (G47 + G50; Champion Battle Manager 4.11–4.12'nin karşılığı) ----------
 # Kupalar → Milletler Kupası → "MİLLİ GÖREVE BAŞLA": kulüpsüz, bir ülkenin teknik direktörü olursun. Her dönem: kadro çağrısı

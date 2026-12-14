@@ -307,7 +307,7 @@ func _lazer_guncelle() -> void:
 
 # ---------- 3B menü ----------
 const SATIRLAR := ["Lig", "Senin takımın", "Rakip", "Diziliş", "Süre", "Zorluk", "Koltuk", "Nasıl oynanır", "MAÇA BAŞLA", "LİG VE KUPALAR", "Dil / Language", "Maç saati"]
-const SURUM := "0.26.0"
+const SURUM := "0.27.0"
 var _bas: Label3D
 var _ipucu: Label3D
 var _mesaj: Label3D
@@ -517,6 +517,13 @@ func _lig_ciz() -> void:
 		for j in [0, 2, 3, 4, 5, 6, 7]: sutun[j] += "\n\n"
 		for x in L.sezonun_11i():
 			var v := ["", Lig.mevki_adi(x[1]) + "  ·  " + x[2] + "  ·  " + x[3], "", "", "", "", "", str(x[4])]
+			for j in v.size(): sutun[j] += "\n" + v[j]
+	elif L.var_mi() and L.gorunum in ["milli", "ara"]:   # G65: milli takım sayfası (arama sonuçları telefondan)
+		var mi: bool = L.gorunum == "milli"
+		if L.mesaj == "": _mesaj.text = ("MİLLİ TAKIM  ·  " + L.milli_adi()) if mi else ("ARAMA  ·  " + L.ara_q)
+		sutun = ["", "MİLLİ TAKIM  ·  " + L.milli_adi() if mi else "ARAMA", "", "", "", "", "", ""]
+		for x in (L.milli_raporu() if mi else L.arama_raporu()).filter(func(x): return x[0] != "n").slice(0, 18):
+			var v := ["", (("\u2014 " + x[1] + " \u2014") if x[0] == "b" else x[1] + ":  " + x[2]), "", "", "", "", "", ""]
 			for j in v.size(): sutun[j] += "\n" + v[j]
 	elif L.var_mi() and L.gorunum in ["ist", "rakip", "seyir", "kulup", "haber", "altyapi", "transfer", "kurul", "arsiv", "kamp"]:
 		var rk: bool = L.gorunum == "rakip"; var sy: bool = L.gorunum == "seyir"; var ku: bool = L.gorunum == "kulup"; var hb: bool = L.gorunum == "haber"; var al: bool = L.gorunum == "altyapi"; var tf: bool = L.gorunum == "transfer"; var kb: bool = L.gorunum == "kurul"; var ar: bool = L.gorunum == "arsiv"; var kp: bool = L.gorunum == "kamp"

@@ -236,6 +236,8 @@ func _ready() -> void:
 			if _arg.has("kupakarne") and lig.kupa_benim_mac() != null:   # deneme: kupa karnesini doldur (ilk 11 oynadı sayılır)
 				lig._kupa_karne_yaz(Taktik.kadro_kur(lig.kupa_takim(lig.kupa.ben), str(lig.kupa.ben[0])).get("oy", []).map(func(x): return {"n": str(x.n), "not_": 5.6 + float(posmod(hash(str(x) + str(i)), 28)) / 10.0, "a": posmod(hash(str(i) + str(x)), 7) / 6}))
 			lig.kupa_sim_mac()
+	if _arg.has("ara") and lig.var_mi(): lig.ara(str(_arg.ara).replace("_", " "))   # deneme (G65): --ara=ist_sar
+	if _arg.has("millisayfa") and lig.var_mi(): lig.gorunum = "milli"; lig.milli_sec = int(_arg.millisayfa)
 	if _arg.has("millikariyer"):
 		# deneme (G47): milli takım kariyeri, katılım listesindeki ülkeyle; ":n" kadroyu açıklayıp n maç simüle eder (millikariyer=5:2)
 		var mp := str(_arg.millikariyer).split(":")
@@ -1615,10 +1617,27 @@ func lig_bas(i: int) -> void:
 	elif r == "menu": lig_goster(false)
 	elif r == "rapor": rapor_goster()
 	elif r == "kupa_mac": kupa_mac_basla()
+	elif r == "ara": _ara_sor()
 	elif r == "tam_al" or r == "tam_geri": _tam_islem(r == "tam_al")
 	else:
 		lig_ekran.satir = mini(lig_ekran.satir, lig.satirlar().size() - 1)
 		lig_ekran.yenile()
+
+# G65 arama: web'de (telefon uygulaması dahil) cihazın kendi giriş kutusu, masaüstünde küçük bir pencere; VR'de klavye yok
+func _ara_sor() -> void:
+	if vr:
+		lig.mesaj = Lig._hb("Arama telefonda ve bilgisayarda; VR'de klavye yok.", "Search works on phone and desktop; there is no keyboard in VR."); lig_ekran.yenile(); return
+	var bas := Lig._hb("Oyuncu, kulüp, lig ya da ülke ara (ör. “ist sar”, “sf ka”):", "Search a player, club, league or country (e.g. “ist sar”, “st ka”):")
+	if OS.has_feature("web"):
+		var r = JavaScriptBridge.eval("(function(){var r=prompt(" + JSON.stringify(bas) + ", " + JSON.stringify(lig.ara_q) + ");return r===null?'\\u0000':r})()", true)
+		var q := str(r)
+		if q != String.chr(0): lig.ara(q)
+		lig_ekran.yenile(); return
+	var dl := AcceptDialog.new(); dl.title = Lig._hb("Ara", "Search"); dl.dialog_text = bas
+	var le := LineEdit.new(); le.text = lig.ara_q; le.custom_minimum_size = Vector2(420, 40); dl.add_child(le); dl.register_text_enter(le)
+	dl.confirmed.connect(func(): lig.ara(le.text); lig_ekran.yenile(); dl.queue_free())
+	dl.canceled.connect(func(): dl.queue_free())
+	add_child(dl); dl.popup_centered(); le.grab_focus()
 
 # Tam Sürüm: satın al / geri yükle (Meta'da ödeme penceresi açılır; sonuç gelince lig ekranı ve VR paneli tazelenir)
 func _tam_islem(al: bool) -> void:
