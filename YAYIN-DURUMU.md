@@ -3,6 +3,11 @@
 
 
 
+
+## 14 Ara 23:40: beta → main (Emre onayı) · 1.7.21 (68) TestFlight'ta
+- `beta` (PR #5 stadyum çimi, #8 kararlı denemeler, #9 devre arası ve maç sonu sineması, stat hoparlöründen devre müziği) `main`'e birleşti (dcde430). Sebep: main'den çıkan 1.7.19–1.7.21 derlemeleri beta'nın 1.7.16 (65) derlemesini telefonda geride bıraktı, Emre devre arasında sinema görmedi.
+- Web (emreanduv.github.io 83b6424) main dcde430'dan; iOS 1.7.21 (68). **main'den derleme alan oturumlar: beta'yı main'in gerisinde bırakmayın; yeni işler önce beta'ya (AGENTS.md).**
+
 ## 14 Ara (günlük görev): KM3 0.24.0 — Hazırlık kampı · Tam Sürüm hâlâ Emre'yi bekliyor
 - Tam Sürüm (1,99 $; ücretsiz indirme + oyun içinde Tam Sürüm) kodda hazır (0.11.0+). Add-on `tam_surum` taslakta; Data Use Checkup'taki satın alma beyanı ve add-on yayını Emre'nin. Bu oturum Meta'da hiçbir şeyi değiştirmedi; Quest derlemesi tetiklenmedi.
 - Lig: **Hazırlık kampı** (km3/OKU.md → 0.24.0; Gelişim Defteri G62, CBM'de ✓): kariyer ve her yeni sezon kamp ekranında açılır; beş kamp türü (kendi tesislerimiz, dağ, yüksek irtifa, sıcak iklim, yurt dışı turu) bedel, zindelik, takım uyumu (ilk 8 haftada güce/morale, söner) ve başka liglerin kulüplerine karşı hazırlık maçlarıyla; seçmeden maça çıkılırsa yardımcı bütçeye göre kurar. Kulüp raporu (teknik ekip + MALİYE, mali denetime girer), 1. hafta haberleri, tarihçe ve arşiv; TR/EN, ekran + VR. Deneme `dene/kamp_dene.gd` hata=0; lig, maliye, transfer, teklif, kurul, arşiv, tamsurum, rakip, rapor, haber, altyapı, basın, antrenman (eski satır sırası denemede düzeltildi), moral, kaptan, maçın akışı, mali denetim, ist, sakatlık, disiplin, kupa, milli, camia denemeleri temiz (karne/dil çıkışta Godot'nun bilinen başsız çökmesi; sonuç TAMAM). 844×390 TR/EN, 390×844 ve VR ekran görüntüsüyle bakıldı. Ekrandaki sürüm 0.24.0.
