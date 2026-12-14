@@ -450,13 +450,14 @@ func _tablo_satir(vals: Array, sira: int, baslik: bool, biz: bool, form: String,
 	var st := _kutu(c, 0, 0); st.content_margin_top = 2; st.content_margin_bottom = 2; st.content_margin_left = 0; st.content_margin_right = 8
 	p.add_theme_stylebox_override("panel", st)
 	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 0); p.add_child(hb)
-	# sıra şeridi: şampiyonluk altın, ilk dört yeşil, son üç kırmızı
+	# sıra şeridi: şampiyonluk altın, ilk dört yeşil (2. ligde ilk üç: çıkış), son üç kırmızı (2. ligde yok)
 	var cizgi := ColorRect.new(); cizgi.custom_minimum_size = Vector2(5, 0)
 	cizgi.color = Color(0, 0, 0, 0)
 	if not baslik and n > 0:
+		var alt := lig.kip == "lig" and lig.var_mi() and lig.alt_mi()   # G40: 2. ligde ilk üç çıkar, düşme yok
 		if sira == 1: cizgi.color = ALTIN
-		elif sira <= 4: cizgi.color = YESIL
-		elif sira > n - 3: cizgi.color = KIRMIZI
+		elif sira <= (Lig.KUME_N if alt else 4): cizgi.color = YESIL
+		elif sira > n - 3 and not alt: cizgi.color = KIRMIZI
 	if gec: cizgi.color = YESIL     # Milletler Kupası: gruptan çıkan
 	hb.add_child(cizgi)
 	var boy := 14 if baslik else 15

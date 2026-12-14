@@ -158,7 +158,7 @@ const SOZLUK := {
 	"Yönetim senden son üçe düşmemek bekliyor.": "The board expects you to avoid the bottom three.",
 	"Şu an hedefin gerisindesin.": "You are currently behind target.", "Şu an hedefi tutturuyorsun.": "You are currently on target.",
 	"YÖNETİM": "BOARD", "Yönetim": "Board", "Hedef:": "Target:", "hedef:": "target:", "Hedef": "Target", "şu an": "now",
-	"Şampiyonluk": "Title", "İlk üç": "Top three", "İlk altı": "Top six", "Orta sıra": "Mid-table", "Ligde kalmak": "Survival",
+	"Şampiyonluk": "Title", "Üst lige çıkmak": "Promotion", "Küme": "Division", "İlk üç": "Top three", "İlk altı": "Top six", "Orta sıra": "Mid-table", "Ligde kalmak": "Survival",
 	"Hedefin altında": "Below target", "hedef tuttu": "target met", "hedef aşıldı": "target beaten", "hedef tutmadı": "target missed", "ŞAMPİYON": "CHAMPIONS", "Beklentinin üstü": "Exceeded expectations", "Hedef tuttu": "Target met",
 	"Arşiv": "Archive", "ARŞİV": "ARCHIVE", "SON PUAN DURUMU": "FINAL TABLE", "TRANSFERLER": "TRANSFERS", "KURUL KARARLARI": "BOARD DECISIONS", "GEÇEN SEZONLA KARŞILAŞTIRMA": "COMPARED WITH THE SEASON BEFORE", "KULÜP REKORLARI": "CLUB RECORDS", "ARŞİVCİNİN NOTU": "ARCHIVIST'S NOTE",
 	"HAZIRLIK KAMPI": "PRE-SEASON CAMP", "HAZIRLIK MAÇLARI": "FRIENDLIES", "SEÇENEKLER": "OPTIONS", "KONDİSYONERİN NOTU": "FITNESS COACH'S NOTE", "Hazırlık kampı": "Pre-season camp",
