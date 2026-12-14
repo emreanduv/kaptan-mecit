@@ -225,6 +225,8 @@ func _ready() -> void:
 		var n := int(_arg.ligmd)
 		lig.d.mdc = {"c": snappedf(lig.maas_butcesi() * lig.MD_CEZA * (1.5 if n >= 2 else 1.0), .01), "y": n >= 2, "a": n}
 		lig._mal_ekle("mc", float(lig.d.mdc.c)); lig._mal_ekle("t", lig.maas_butcesi() * .3); lig.d.prim = 3; lig.mesaj = ""; lig.kaydet()
+	if _arg.has("ligkamp") and lig.var_mi(): lig.gorunum = "kamp"; lig.kamp_sec = int(_arg.get("ligkampsec", 1))   # 0.24.0: hazırlık kampı görünümü (--ligkampsec=k seçili yer)
+	if _arg.has("ligkampgit") and lig.var_mi(): lig.kamp_yap(int(_arg.ligkampgit)); lig.mesaj = ""   # deneme (0.24.0): kampa git (−1: yardımcı)
 	if _arg.has("ligkupa"): lig.kip = "kupa"   # deneme: kupa kipi (Tam Sürüm kilidi: --magaza=sahte)
 	if _arg.has("milli"):
 		# deneme: Milletler Kupası, katılım listesindeki takımla; n maçımızı simüle et (milli=21:2)
@@ -1595,7 +1597,7 @@ func lig_mac_basla() -> void:
 	# maç motorunda kullanıcı her zaman T[0]; sonuç Lig'de doğru ev/deplasman tarafına yazılır
 	var ev := Taktik.kadro_kur(lg.takimlar[biz], lg.id, dz, lig.kadro_haric(), lig.kadro_ek())   # 0.19.0 satılanlar yok; 0.18.0 transferler; cezalı ve sakat oyuncular kadroda yok; A takıma alınan gençler var (0.17.0)
 	ev["zih"] = _zih()
-	ev["moral"] = mini(99, lig.moral() + lig.prim_moral())   # 0.16.0: galibiyet primi oyuncuları kamçılar
+	ev["moral"] = mini(99, lig.moral() + lig.prim_moral() + lig.kamp_moral())   # 0.24.0: kamp uyumu ilk haftalarda   # 0.16.0: galibiyet primi oyuncuları kamçılar
 	ev["zin"] = lig.zindelik_3b()   # 0.14.0: antrenman zindeliği → oyuncularımızın başlangıç kondisyonu
 	var dep := lig.kulup_kadro(rk)   # 0.18.0: bize sattığı oyuncular rakipte oynamaz
 	lig_acik = false; lig_maci = true; _lig_bitis = 0.0

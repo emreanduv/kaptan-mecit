@@ -270,6 +270,7 @@ func hafta_bitir() -> void:
 	_altyapi_isle()
 	_gk_yaz()
 	d.hafta = int(d.hafta) + 1
+	if gorunum == "kamp": gorunum = "tablo"   # 0.24.0: kamp yalnız ilk maçtan önce
 	_teklif_uret()   # 0.19.0: transfer döneminde gelen teklifler
 	if not bitti() and not d.has("mdw") and md_durum() == 2: d.mdw = int(d.hafta) - 1   # 0.23.0: denetçilerin uyarısı (bir kez)
 	_camia_ses()
@@ -377,6 +378,9 @@ func _satirlar_lig() -> Array:
 	if gorunum == "transfer" and not teklif().is_empty():   # 0.19.0: gelen teklif
 		var ti := r.find("Transfer yap") if r.has("Transfer yap") else r.find("Transfer")
 		for j in 3: r.insert(ti + 1 + j, ["Teklifi kabul et", "Pazarlık yap", "Teklifi reddet"][j])
+	if not bitti() and int(d.hafta) == 0:   # 0.24.0: hazırlık kampı (ilk maçtan önce)
+		r.insert(r.find("Maçı simüle et") + 1, "Kamp")
+		if gorunum == "kamp" and kamp_acik(): r.insert(r.find("Kamp") + 1, "Kamp yeri"); r.insert(r.find("Kamp") + 2, "Kampa git")
 	if gorunum == "arsiv" and arsiv_sezonlari().size() > 1: r.insert(r.find("Arşiv") + 1, "Arşiv sezonu")   # 0.21.0
 	if gorunum == "kurul" and kurul_acik():   # 0.20.0: yönetim kurulu toplantısı
 		var ki := r.find("Kurul")
@@ -426,6 +430,9 @@ func satir_metni(i: int, sec := false) -> String:
 		"İstek": return ("‹  " if sec else "") + _hb("İstek:  ", "Request:  ") + istek_adi(kurul_istek()) + ("  ›" if sec else "")
 		"Kurula sun": return ok + _hb("Kurula sun", "Put to the board")
 		"Arşiv": return ok + ("Puan durumu" if gorunum == "arsiv" else _hb("Arşiv", "Archive"))
+		"Kamp": return ok + ("Puan durumu" if gorunum == "kamp" else _hb("Hazırlık kampı", "Pre-season camp") + ("" if kamp_acik() else "  ·  " + kamp_karne()))
+		"Kamp yeri": return ("‹  " if sec else "") + _hb("Kamp yeri:  ", "Camp:  ") + kamp_adi(kamp_secilen()) + ("  ›" if sec else "")
+		"Kampa git": return ok + _hb("Kampa git", "Go to camp") + "  ·  " + para(kamp_bedel(kamp_secilen()) - kamp_gelir(kamp_secilen()))
 		"Arşiv sezonu": return ("‹  " if sec else "") + _hb("Sezon:  ", "Season:  ") + sezon_adi_no(int(arsiv_kayit().get("s", 1))) + ("  ›" if sec else "")
 	return ok + s
 
@@ -447,17 +454,21 @@ func kay(i: int, yon: int) -> void:
 	elif s == "Transfer yap": tr_sec = posmod(tr_sec + yon, maxi(1, transfer_adaylar().size()))
 	elif s == "İstek": kur_sec = posmod(kur_sec + yon, kurul_istekleri().size())
 	elif s == "Arşiv sezonu": ar_sec = posmod(ar_sec + yon, maxi(1, arsiv_sezonlari().size()))
+	elif s == "Kamp yeri": kamp_sec = posmod(kamp_secilen() + yon, KAMP.size())
 
 # döndürür: "mac" (maça çık), "menu" (ana menüye dön) ya da ""
 func bas(i: int) -> String:
 	var s: String = satirlar()[i]
 	if kip == "kupa": return kupa_bas(s, i)
-	if s in ["MAÇA ÇIK", "Maçı simüle et", "YENİ SEZON", "Transfer yap", "Teklifi kabul et", "Pazarlık yap", "Teklifi reddet", "Kurula sun"] and tam_kilit(): return ""
+	if s in ["MAÇA ÇIK", "Maçı simüle et", "YENİ SEZON", "Transfer yap", "Teklifi kabul et", "Pazarlık yap", "Teklifi reddet", "Kurula sun", "Kampa git"] and tam_kilit(): return ""
+	if s in ["MAÇA ÇIK", "Maçı simüle et"] and kamp_acik(): kamp_yap(-1)   # 0.24.0: kamp seçilmediyse yardımcı kurar
 	match s:
 		"TAM SÜRÜM": return "tam_al"
 		"Satın alımı geri yükle": return "tam_geri"
-		"Lig", "Takımın", "Kaptan", "Antrenman", "Basın", "Prim", "İstek", "Arşiv sezonu": kay(i, 1)
-		"SEZONA BAŞLA": yeni_sezon(kur_lig, kur_takim)
+		"Lig", "Takımın", "Kaptan", "Antrenman", "Basın", "Prim", "İstek", "Arşiv sezonu", "Kamp yeri": kay(i, 1)
+		"SEZONA BAŞLA": yeni_sezon(kur_lig, kur_takim); gorunum = "kamp"; kamp_sec = 1   # 0.24.0: kariyer hazırlık kampında başlar
+		"Kamp": gorunum = "tablo" if gorunum == "kamp" else "kamp"
+		"Kampa git": kamp_yap(kamp_secilen())
 		"MAÇA ÇIK": return "mac"
 		"Maçı simüle et": haftayi_simule()
 		"Kadro": gorunum = "tablo" if gorunum == "kadro" else "kadro"
@@ -480,7 +491,7 @@ func bas(i: int) -> String:
 		"Kurul": gorunum = "tablo" if gorunum == "kurul" else "kurul"; kur_sec = 0
 		"Kurula sun": kurul_sun()
 		"Arşiv": gorunum = "tablo" if gorunum == "arsiv" else "arsiv"; ar_sec = 0
-		"YENİ SEZON": sonraki_sezon()
+		"YENİ SEZON": sonraki_sezon(); gorunum = "kamp"; kamp_sec = 1
 		"Ana menü": gorunum = "tablo"; return "menu"
 		"Maç raporu": return "rapor"
 		"Kupalar": kip = "kupa"; mesaj = ""
@@ -962,7 +973,7 @@ const MD_SEZON := 3
 const MD_TOLERANS := .10
 const MD_CEZA := .04
 func mali_sonuc() -> float:   # bu sezonun gelir − gideri
-	return mal("g") + mal("o") + mal("ts") + mal("kd") - mal("m") - mal("p") - mal("t") - mal("ky") - mal("mc")
+	return mal("g") + mal("o") + mal("ts") + mal("kd") + mal("kt") - mal("m") - mal("p") - mal("t") - mal("ky") - mal("mc") - mal("kp")   # 0.24.0 kamp
 func _md_onceki() -> Array:   # bu sezondan önceki son MD_SEZON − 1 sezonun tarihçe kaydı (0.23.0 öncesi sezonlarda mr yok: denetime girmez)
 	var T: Array = (d.get("tarih", []) as Array).filter(func(x): return int(x.s) < int(d.sezon))
 	return T.slice(maxi(0, T.size() - (MD_SEZON - 1)))
@@ -1266,6 +1277,7 @@ func _tarihe_yaz() -> void:
 		"A": b.A, "Y": b.Y, "sam": int(d.sampiyon), "kral": gol_krali_metni(), "hd": hedef_adi(), "hs": hedef_sira(),
 		"yo": yilin_oyuncusu_metni(), "mo": mo_lideri_metni(), "td": not yilin_td().is_empty() and int(yilin_td()[0]) == biz(),
 		"xg": xg_sezon(),   # 0.22.0
+		"kp": [int(d.kamp.k), kamp_karne()] if d.has("kamp") else [],   # 0.24.0
 		"mr": snappedf(mali_sonuc(), .01), "mdt": snappedf(md_toplam(), .01), "mds": snappedf(md_sinir(), .01), "mdi": md_toplam() < md_sinir(),   # 0.23.0: mali denetim
 		"tb": tablo().map(func(r): return [int(r.i), int(r.G), int(r.B), int(r.M), int(r.A), int(r.Y), int(r.P)])})   # 0.21.0: arşiv için son puan durumu
 
@@ -1380,7 +1392,7 @@ static func moral_seviye(m: int) -> int:
 	return 4
 static func moral_adi(m: int) -> String: return MORAL_ADI[moral_seviye(m)]
 static func moral_etki(m: int) -> float: return (m - 60) * .12   # güce eklenen
-func _guc_m(i: int) -> float: return float(d.guc[i]) + (moral_etki(moral()) + ceza_etki() + antrenman_etki() + prim_etki() + altyapi_etki() if i == biz() else 0.0)
+func _guc_m(i: int) -> float: return float(d.guc[i]) + (moral_etki(moral()) + ceza_etki() + antrenman_etki() + prim_etki() + altyapi_etki() + kamp_etki() if i == biz() else 0.0)
 
 # ---------- yönetim beklentisi (FM'deki yönetim kurulu hedefi ve güveni) ----------
 # Sezon başında kulübün güç sırasına göre hedef konur; güven, oynanan maçlarda alınan puanın
@@ -1713,6 +1725,7 @@ func kulup_raporu() -> Array:
 	r.append(["s", "Takım morali", "%s  ·  %s" % [moral_adi(mo), yuzde(mo)], true])
 	r.append(["s", "Antrenman · zindelik", "%s  ·  %s %s" % [antrenman_adi(antrenman()), zindelik_adi(zindelik()), yuzde(zindelik())], true])
 	r.append(["n", antrenman_aciklama(), "", true])
+	if d.has("kamp"): r.append(["s", "Hazırlık kampı", kamp_ozet(), true])   # 0.24.0
 	r.append(["s", "Diziliş · ilk 11", kadro_ozet() if kadro_ozet() != "" else "—", true])
 	r.append(["s", "Takımın yıldızı", en_iyi if en_iyi != "" else "—", true])
 	r.append(["s", "Altyapı", altyapi_ozet(), true])
@@ -1734,7 +1747,7 @@ func kulup_raporu() -> Array:
 		r.append(["s", "Kazanma olasılığı", yuzde(roundi(100 * (ol[0] if ev else ol[2]))), true])
 	r.append(["b", "MALİYE", "", false])
 	r.append(["s", "Kasa", para(kasa()), false])
-	r.append(["s", "Bu sezon gelir · gider", "%s  ·  %s" % [para(mal("g") + mal("o") + mal("ts") + mal("kd")), para(mal("m") + mal("p") + mal("t") + mal("ky") + mal("mc"))], false])
+	r.append(["s", "Bu sezon gelir · gider", "%s  ·  %s" % [para(mal("g") + mal("o") + mal("ts") + mal("kd") + mal("kt")), para(mal("m") + mal("p") + mal("t") + mal("ky") + mal("mc") + mal("kp"))], false])
 	r.append(["s", "Mali denetim (3 sezon)", md_ozet(), false])   # 0.23.0
 	if d.has("mdc"): r.append(["s", "Denetim cezası", para(float(d.mdc.c)) + (_hb("  ·  yaz transfer yasağı", "  ·  summer transfer ban") if md_yasak() else ""), false])
 	r.append(["s", "Maaş bütçesi (sezon)", para(maas_butcesi()), false])
@@ -1743,6 +1756,7 @@ func kulup_raporu() -> Array:
 	if mal("ts") > 0.0: r.append(["s", "Transfer geliri", para(mal("ts")), false])   # 0.19.0
 	if mal("kd") > 0.0: r.append(["s", "Kurulun bütçe desteği", para(mal("kd")), false])   # 0.20.0
 	if mal("ky") > 0.0: r.append(["s", "Tesis ve akademi yatırımı", para(mal("ky")), false])
+	if mal("kp") > 0.0: r.append(["s", "Hazırlık kampı", para(mal("kp")) + ("  ·  " + _hb("tur geliri ", "tour income ") + para(mal("kt")) if mal("kt") > 0.0 else ""), false])   # 0.24.0
 	if not mc.is_empty(): r.append(["s", "Galibiyet primi", prim_adi(prim()) + ("  ·  " + para(prim_tutar()) if prim() > 0 else ""), false])
 	if d.has("odul"): r.append(["s", "Sezon sonu ödülü", para(float(d.odul)), false])
 	r.append(["b", "SENDEN BEKLENENLER", "", false])
@@ -1902,6 +1916,7 @@ func haber_haftalari() -> Array:   # [[hafta, [[metin, biz], ...]], ...] eskiden
 			if kh == 0 and w == 0: H.append([_hb("Sezonun kaptanı: %s.", "Club captain this season: %s.") % str(kg[1]), true])
 			elif kh > 0 and kh == w + 1: H.append([_hb("Kaptanlık bandı değişti. Yeni kaptan: %s.", "The armband changes hands. New captain: %s.") % str(kg[1]), true])
 		if w == 0:
+			for kh in kamp_haberleri(): H.append([kh, true])   # 0.24.0
 			for sh in sakatlik_haberleri(0): H.append([sh, true])   # sezona sakat başlayanlar (0.13.0)
 		# sıradaki yerimiz
 		if not Sp.is_empty():
@@ -3211,6 +3226,8 @@ func arsiv_raporu(kisa := false) -> Array:   # sol panel: ["b"/"s"/"n", sol, sa�
 	if x.has("hs"): r.append(["s", _hb("Yönetimin hedefi", "Board's target"), hedef_sonuc(int(x.sira), int(x.hs)), false])
 	var ax: Array = x.get("xg", [])
 	if ax.size() == 5 and int(ax[4]) > 0: r.append(["s", _hb("xG · atılan - yenilen", "xG · for - against"), "%.1f - %.1f  ·  %s %d - %d" % [float(ax[0]), float(ax[1]), _hb("gol", "goals"), int(ax[2]), int(ax[3])], false])   # 0.22.0
+	var kp: Array = x.get("kp", [])
+	if kp.size() == 2: r.append(["s", _hb("Hazırlık kampı", "Pre-season camp"), "%s  ·  %s" % [kamp_adi(int(kp[0])), str(kp[1])], false])   # 0.24.0
 	if x.has("mr"): r.append(["s", _hb("Mali sonuç · denetim", "Financial result · rules"), "%s  ·  %s" % [para(float(x.mr)), _hb("kural aşıldı", "limit broken") if bool(x.get("mdi", false)) else _hb("uygun", "compliant")], bool(x.get("mdi", false))])   # 0.23.0
 	r.append(["b", "SON PUAN DURUMU", "", false])
 	var tb: Array = x.get("tb", [])
@@ -3291,3 +3308,149 @@ func xg_yorum() -> String:   # analistin notu: bitiricilik ve savunma beklentiye
 	if s >= 1.0: a += " " + _hb("Savunma ve kaleci beklenenden %.1f gol az yedirdi.", "The defence and keeper have conceded %.1f fewer than expected.") % s
 	elif s <= -1.0: a += " " + _hb("Beklenenden %.1f gol fazla yedik.", "We have conceded %.1f more than expected.") % -s
 	return a
+
+# ---------- 0.24.0 hazırlık kampı (G62: kariyer yaz kampında başlar; FM'deki sezon öncesi kamp ve hazırlık maçları) ----------
+# Sezonun ilk maçından önce (hafta 0) kamp yeri seçilir: zindelik sezona daha yüksek başlar, takım uyumu ilk haftalarda güce
+# eklenir (KAMP_SURE haftada söner), hazırlık maçları başka liglerin kulüplerine karşı oynanır (sonuç uyuma eklenir). Bedel
+# kasadan (MALİYE "Hazırlık kampı"); yurt dışı turunda maç ve forma geliri gelir. Seçilmezse ilk maçta yardımcı kurar (G10:
+# devredilebilen iş varsayılan olarak yardımcıda). Kayıt d.kamp = {k, a (yardımcı mı), z, u, b, g, m: [[lig, kulüp, atılan, yenilen], ...]},
+# sezon bitince tarihçeye "kp" — user://km3-lig.json; Verilerimi sil / Ligi bırak siler. Eski kayıtta kamp yok: etkisi 0.
+# [TR ad, EN ad, bedel (maaş bütçesinin oranı), zindelik +, uyum (güç), hazırlık maçı, rakip düzeyi (str farkı), gelir oranı]
+const KAMP := [["Kendi tesislerimizde", "At our training ground", 0.0, 2, .5, 1, -1, 0.0],
+	["Dağ kampı", "Mountain camp", .015, 6, 1.0, 2, 0, 0.0],
+	["Yüksek irtifa kampı", "Altitude camp", .025, 10, .8, 2, 0, 0.0],
+	["Sıcak iklim kampı", "Warm-weather camp", .02, 5, 1.4, 3, 0, 0.0],
+	["Yurt dışı turu", "Overseas tour", .05, 3, 1.2, 3, 2, .045]]
+const KAMP_SURE := 8
+var kamp_sec := 1
+
+static func kamp_adi(k: int) -> String: return str(KAMP[clampi(k, 0, KAMP.size() - 1)][1 if Dil.en else 0])
+func kamp() -> Dictionary: return d.get("kamp", {}) if var_mi() else {}
+func kamp_acik() -> bool: return var_mi() and not bitti() and int(d.hafta) == 0 and not d.has("kamp")
+func kamp_bedel(k: int) -> float: return maas_butcesi() * float(KAMP[k][2])
+func kamp_gelir(k: int) -> float: return maas_butcesi() * float(KAMP[k][7])
+func kamp_yetiyor(k: int) -> bool: return kamp_bedel(k) - kamp_gelir(k) <= 0.0 or kasa() >= kamp_bedel(k)
+func kamp_secilen() -> int: return clampi(kamp_sec, 0, KAMP.size() - 1)
+
+func kamp_etki(w := -1) -> float:   # güce eklenen (biz): uyum, ilk KAMP_SURE haftada söner
+	if not var_mi() or not d.has("kamp"): return 0.0
+	var h := int(d.hafta) if w < 0 else w
+	return float(d.kamp.u) * clampf(float(KAMP_SURE - h) / KAMP_SURE, 0.0, 1.0)
+func kamp_moral() -> int: return roundi(kamp_etki() * 3.0)   # 3B maçta oyuncularımızın moraline (ilk haftalar)
+
+func yardimci_kamp() -> int:   # yardımcının seçimi: kasaya ve başkanın tarzına göre
+	if kasa() <= 0.0: return 0
+	if baskan()[1] == TARZ.mali: return 1 if kasa() >= kamp_bedel(1) * 3.0 else 0
+	if kasa() >= kamp_bedel(3) * 3.0: return 3
+	return 1 if kasa() >= kamp_bedel(1) * 2.0 else 0
+
+func _kamp_rakipler(k: int) -> Array:   # hazırlık maçı rakipleri: başka liglerden, düzeyi bize yakın (turda daha güçlü)
+	var rng := RandomNumberGenerator.new(); rng.seed = hash("%d|%d|%d|kamp|%d" % [int(d.lig), biz(), int(d.sezon), k])
+	var bs := int(takim(biz()).get("str", 5)) + int(KAMP[k][6])
+	var A: Array = []
+	for fark in [0, 1, 2, 3]:
+		A.clear()
+		for li in veri.ligler.size():
+			if li == int(d.lig) or str(veri.ligler[li].id) == "mt": continue
+			var T: Array = veri.ligler[li].takimlar
+			for ti in T.size():
+				if absi(int(T[ti].get("str", 5)) - bs) <= fark: A.append([li, ti])
+		if A.size() >= 8: break
+	var r: Array = []
+	while r.size() < int(KAMP[k][5]) and not A.is_empty():
+		r.append(A.pop_at(rng.randi_range(0, A.size() - 1)))
+	return r
+
+func kamp_yap(k := -1) -> bool:   # k < 0: yardımcı seçer; döndürür: kamp kuruldu mu
+	if not kamp_acik(): return false
+	var a := k < 0
+	if a: k = yardimci_kamp()
+	k = clampi(k, 0, KAMP.size() - 1)
+	if not kamp_yetiyor(k):
+		mesaj = _hb("Kasa yetmiyor: %s için %s gerekli, kasada %s.", "Not enough money: %s needs %s, %s in the bank.") % [kamp_adi(k), para(kamp_bedel(k)), para(kasa())]
+		return false
+	var rng := RandomNumberGenerator.new(); rng.seed = hash("%d|%d|%d|hazirlik" % [int(d.lig), biz(), int(d.sezon)])
+	var gb := float(d.guc[biz()])
+	var u := float(KAMP[k][4])
+	var M: Array = []
+	for x in _kamp_rakipler(k):
+		var t: Dictionary = veri.ligler[int(x[0])].takimlar[int(x[1])]
+		var gr := float(Taktik.kadro_kur(t, veri.ligler[int(x[0])].id).get("guc", 40.0 + 9.0 * float(t.get("str", 5))))
+		var ga := _poisson(1.3 * exp(.016 * (gb - gr)), rng); var gy := _poisson(1.3 * exp(.016 * (gr - gb)), rng)
+		M.append([int(x[0]), int(x[1]), ga, gy])
+		u += .3 if ga > gy else (.15 if ga == gy else 0.0)
+	var z := int(KAMP[k][3]) + tesis()   # 0.20.0: antrenman tesisi kampta da işler
+	var b := kamp_bedel(k); var g := kamp_gelir(k)
+	d.kamp = {"k": k, "a": a, "z": z, "u": snappedf(u, .01), "b": snappedf(b, .01), "g": snappedf(g, .01), "m": M}
+	d.zin = clampi(ZIN_BASLA + z, 30, 100)
+	d.kasa = snappedf(kasa() - b + g, .001); _mal_ekle("kp", b); _mal_ekle("kt", g)
+	mesaj = (_hb("Yardımcın kampı kurdu: ", "Your assistant organised the camp: ") if a else _hb("Hazırlık kampı: ", "Pre-season camp: ")) + kamp_adi(k) + "  ·  " + _hb("hazırlık maçları ", "friendlies ") + kamp_karne()
+	kaydet()
+	return true
+
+func kamp_karne(x: Dictionary = {}) -> String:   # "2G 1B 0M" / "2W 1D 0L"
+	var m: Array = (x if not x.is_empty() else kamp()).get("m", [])
+	var n := [0, 0, 0]
+	for r in m: n[0 if int(r[2]) > int(r[3]) else (1 if int(r[2]) == int(r[3]) else 2)] += 1
+	return _hb("%dG %dB %dM", "%dW %dD %dL") % n
+func kamp_mac_metni(r: Array) -> String:   # "Kulüp (Ülke) 2-1"
+	var L: Dictionary = veri.ligler[int(r[0])]
+	return "%s (%s)" % [str(L.takimlar[int(r[1])].ad), Dil.cevir(str(L.get("ulke", ""))) if Dil.en else str(L.get("ulke", ""))]
+
+func kamp_ozet() -> String:   # kulüp raporu: "Dağ kampı · 1G 1B 0M · uyum +1,2"
+	if not d.has("kamp"): return _hb("Kampa gidilmedi", "No camp")
+	return "%s  ·  %s  ·  %s %s" % [kamp_adi(int(d.kamp.k)), kamp_karne(), _hb("uyum", "cohesion"), _ondalik(kamp_etki())]
+
+func kamp_aciklama(k: int) -> String:
+	var t := _hb("Zindelik +%d, uyum +%s güç, %d hazırlık maçı.", "Fitness +%d, cohesion +%s, %d friendlies.") % [int(KAMP[k][3]) + tesis(), _ondalik(float(KAMP[k][4])), int(KAMP[k][5])]
+	match k:
+		0: t += " " + _hb("Masrafsız; takım evinde, ama hazırlık ince kalır.", "No cost; the squad stays at home, but preparation is thin.")
+		1: t += " " + _hb("Serin hava, dengeli yüklenme; çoğu kulübün tercihi.", "Cool air, balanced workload; most clubs' choice.")
+		2: t += " " + _hb("Yüksek irtifa kondisyonu en çok artırır; takım içi bağ biraz geride kalır.", "Altitude builds fitness most; team bonding lags a little.")
+		3: t += " " + _hb("Ilık havada üç maç: uyum en çok burada gelişir.", "Three games in mild weather: cohesion grows most here.")
+		4: t += " " + _hb("Güçlü rakiplerle üç maç; maç ve forma geliri masrafın çoğunu karşılar, yolculuk yorar.", "Three games against strong sides; gate and shirt income covers most of the cost, travel tires the squad.")
+	return t
+
+func kamp_raporu() -> Array:   # sol panel: ["b"/"s"/"n", sol, sağ, vurgulu]
+	var r: Array = []
+	if not var_mi(): return r
+	r.append(["b", "HAZIRLIK KAMPI", "", false])
+	if kamp_acik():
+		var k := kamp_secilen()
+		r.append(["s", _hb("Kamp yeri", "Camp"), kamp_adi(k), true])
+		r.append(["n", kamp_aciklama(k), "", false])
+		r.append(["s", _hb("Bedel · gelir", "Cost · income") if kamp_gelir(k) > 0.0 else _hb("Bedel", "Cost"), ("%s  ·  %s" % [para(kamp_bedel(k)), para(kamp_gelir(k))]) if kamp_gelir(k) > 0.0 else (para(kamp_bedel(k)) if k > 0 else "—"), false])
+		r.append(["s", _hb("Kasa", "Balance"), para(kasa()) + ("" if kamp_yetiyor(k) else _hb("  ·  yetmiyor", "  ·  not enough")), not kamp_yetiyor(k)])
+		r.append(["b", "SEÇENEKLER", "", false])
+		for j in KAMP.size():
+			r.append(["s", kamp_adi(j), "%s  ·  %s +%d  ·  %s +%s" % [para(kamp_bedel(j) - kamp_gelir(j)) if j > 0 else "—", _hb("zindelik", "fitness"), int(KAMP[j][3]) + tesis(), _hb("uyum", "cohesion"), _ondalik(float(KAMP[j][4]))], j == k])
+		r.append(["b", "KONDİSYONERİN NOTU", "", false])
+		r.append(["n", _hb("Sezon hazırlık kampıyla açılıyor. Kamp yerini seçip Kampa git'e bas; seçmeden maça çıkarsan yardımcın bütçeye uygun bir kamp kurar (%s).", "The season opens with pre-season camp. Pick a camp and press Go to camp; if you play without choosing, your assistant books one that suits the budget (%s).") % kamp_adi(yardimci_kamp()), "", false])
+		return r
+	var x := kamp()
+	if x.is_empty():
+		r.append(["n", _hb("Bu sezon kampa gidilmedi; takım hazırlığını ligde yapıyor.", "No camp this season; the team is getting match-fit in the league."), "", false])
+		return r
+	r.append(["s", _hb("Kamp yeri", "Camp"), kamp_adi(int(x.k)) + (_hb("  ·  yardımcı seçti", "  ·  assistant's choice") if bool(x.get("a", false)) else ""), true])
+	r.append(["s", _hb("Bedel · gelir", "Cost · income") if float(x.g) > 0.0 else _hb("Bedel", "Cost"), ("%s  ·  %s" % [para(float(x.b)), para(float(x.g))]) if float(x.g) > 0.0 else (para(float(x.b)) if float(x.b) > 0.0 else "—"), false])
+	r.append(["s", _hb("Zindelik", "Fitness"), "+%d  ·  %s %s" % [int(x.z), zindelik_adi(zindelik()), yuzde(zindelik())], false])
+	r.append(["s", _hb("Takım uyumu (güç)", "Team cohesion"), "+%s  ·  %s" % [_ondalik(kamp_etki()), _hb("%d. haftada söner", "fades by week %d") % KAMP_SURE], kamp_etki() > 0.0])
+	r.append(["b", "HAZIRLIK MAÇLARI", "", false])
+	for m in x.get("m", []):
+		var ga := int(m[2]); var gy := int(m[3])
+		r.append(["s", kamp_mac_metni(m), "%d-%d  ·  %s" % [ga, gy, _hb("galibiyet", "win") if ga > gy else (_hb("beraberlik", "draw") if ga == gy else _hb("yenilgi", "defeat"))], ga > gy])
+	r.append(["s", _hb("Hazırlık maçları", "Friendlies"), kamp_karne(), false])
+	r.append(["b", "KONDİSYONERİN NOTU", "", false])
+	var n := _hb("Kamp bitti; takım sezona %s başlıyor.", "Camp is over; the team starts the season %s.") % (_hb("çok zinde", "very sharp") if zindelik() >= 90 else _hb("zinde", "fit"))
+	if (x.get("m", []) as Array).size() > 0: n += " " + _hb("Hazırlık maçlarında oyuncular birbirini tanıdı; uyum ilk haftalarda fark yaratır.", "The friendlies helped the players gel; cohesion makes a difference in the opening weeks.")
+	r.append(["n", n, "", false])
+	return r
+
+func kamp_haberleri() -> Array:   # ilk haftanın haberlerinde
+	var x := kamp()
+	if x.is_empty(): return []
+	var t := (_hb("Hazırlık kampı (yardımcının seçimi): %s.", "Pre-season camp (assistant's choice): %s.") if bool(x.get("a", false)) else _hb("Hazırlık kampı: %s.", "Pre-season camp: %s.")) % kamp_adi(int(x.k))
+	var M: Array = x.get("m", [])
+	if not M.is_empty():
+		t += " " + _hb("Hazırlık maçları: ", "Friendlies: ") + ", ".join(M.map(func(m): return "%s %d-%d" % [str(veri.ligler[int(m[0])].takimlar[int(m[1])].ad), int(m[2]), int(m[3])])) + "."
+	return [t]
