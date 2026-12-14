@@ -17,6 +17,11 @@
 - Emre: penaltıda rakip vuruştan önce topa koştu. Kural taraması (`motor/mac.gd`): penaltıda kullanan ve kaleci dışında herkes ceza sahası ve 9,15 m dışında, savunan kaleci çizgide; kale vuruşunda rakip ceza sahası dışında; takım arkadaşının bilerek attığı pası kaleci elle tutmaz (ayakla hemen oynar). Ofsayt, faul/kart, avantaj, taç, korner, aut, santra, VAR zaten doğruydu. Eksik: el topu kuralı yok. Testler: `dene/penalti_dene.gd`, `dene/kale_vurusu_dene.gd`. Web (742af0f) ve TestFlight 1.7.13 (59).
 - CBM 4.27.7 (136) TestFlight'ta: aynı kurallar CBM motorunda (kaynak legend-heads `cbm4-kaynak` cc344d8, `src/mac/motor.js` `kutuDisiNokta`; test `test/kural.test.mjs`: önce penaltıda 23, kale vuruşunda 61 ihlal, sonra 0). champion-4 1e8bbcc.
 
+## 14 Ara: 1.7.17 TestFlight
+- Kaleci topu elinde: göğsünde tutar, son 0,4 sn'de atışa hazırlanır; bırakınca topun hızına göre yerden yuvarlar, elle uzağa atar ya da bırakıp havadan vurur (Mixamo: goalkeeper idle (2), pass, overhand throw, drop kick).
+- Kaleci hazır bekleyişi (top yakın, kaleci duruyor) gerçek kayıt döngüsü (goalkeeper idle); yana kayarken el yapımı duruş sürer.
+- Yüksek ortaların ~%22'si makas (rövaşata) vuruşuyla karşılanır: sırtı rakip kaleye dönük, top başın üstünden (Mixamo: scissor kick). Yalnız görünüş; maç kuralı ve skor aynı.
+- App Store'da 1.7.11 yayında: `store/SON-SURUM` 1.7.11.
 ## 13 Ara gece: 1.7.16 TestFlight
 - Maç önü seremonisinde kaleciler de düz duruyor (hazır duruşa geçmiyor; `Futbolcu.seremoni`).
 - Faulle düşme (çelme yiyip öne kapaklanma) ve taç atışı (top başın arkasında bekleyiş, iki elle atış) gerçek hareket kaydı: Mixamo Futbol Oyun Paketi (soccer trip, throw in).
