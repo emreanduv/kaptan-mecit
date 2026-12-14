@@ -43,12 +43,17 @@ void fragment(){
 	vec3 c = mix(a, b, s) * (1.0 + 0.07 * (s2 - 0.5));
 	float n = gurultu(wp.xz * 0.35) * 0.6 + gurultu(wp.xz * 2.7) * 0.4;
 	c *= 0.86 + 0.26 * n;
-	c *= 0.9 + 0.2 * h21(floor(wp.xz * 55.0));                           // tek tek çim izleri
+	float detail = 1.0 - smoothstep(0.012, 0.045, max(length(dFdx(wp.xz)), length(dFdy(wp.xz))));
+	c *= mix(1.0, 0.9 + 0.2 * h21(floor(wp.xz * 55.0)), detail);                           // tek tek çim izleri
 	// saha dışı: biraz daha koyu, aşınmış
 	float dis = step(34.0, abs(wp.x)) + step(52.5, abs(wp.z));
 	c *= 1.0 - 0.18 * min(dis, 1.0);
-	ALBEDO = c;
-	ROUGHNESS = 0.92;
+	vec2 wearpos = vec2(wp.x / 5.5, (abs(wp.z) - 49.0) / 5.0);
+	float goalwear = exp(-dot(wearpos, wearpos));
+	float centerwear = exp(-dot(wp.xz, wp.xz) / 14.0);
+	float wear = clamp((goalwear * 0.45 + centerwear * 0.22) * (0.65 + n * 0.7), 0.0, 0.55);
+	ALBEDO = mix(c, vec3(0.095, 0.083, 0.035), wear);
+	ROUGHNESS = mix(0.92, 0.82, wear);
 	SPECULAR = 0.25;
 }
 """
@@ -182,13 +187,14 @@ void vertex(){
 	forma = COLOR.rgb;
 	ten = INSTANCE_CUSTOM.rgb;
 	faz = INSTANCE_CUSTOM.a;
-	float sic = max(0.0, sin(TIME * (5.0 + faz * 3.0) + faz * 40.0));
+	float sic = max(0.0, sin(TIME * (3.8 + faz * 3.6) + faz * 40.0));
 	float sakin = sin(TIME * 0.7 + faz * 30.0) * 0.015;
 	// COLOR.a: 1 ev sahibi taraftarı, 0 misafir taraftar (tribün bölümüne göre, formasının renginden bağımsız)
 	float ev = step(0.5, COLOR.a);
 	float h = mix(heyecan_dep, heyecan_ev, ev);
 	float u = mix(uzgun_dep, uzgun_ev, ev);
-	VERTEX.y += sakin + sic * h * (0.22 + 0.18 * fract(faz * 7.0));
+	VERTEX.y += sakin + sic * h * (0.14 + 0.24 * fract(faz * 7.0));
+	VERTEX.x += sin(TIME * (1.2 + faz) + faz * 30.0) * (0.008 + h * 0.035) * (1.0 - UV.y);
 	VERTEX.y -= u * 0.09 * (1.0 - UV.y);     // üzgün: omuzlar çöker, baş öne düşer
 }
 void fragment(){

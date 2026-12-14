@@ -8,7 +8,8 @@ T=$(mktemp -d)
 git clone -q --depth 1 --filter=blob:none --sparse https://github.com/emreanduv/emreanduv.github.io "$T/site"
 git -C "$T/site" sparse-checkout set kaptan-mecit-3
 rm -rf "$H/modern" && mkdir -p "$H/modern"
-cp "$T/site/kaptan-mecit-3/"index.* "$H/modern/"
+# KAYNAK_DIR verilirse (kümülatif beta): KM3 beta dalından dışa aktarılmış derleme kullanılır, canlı site değil.
+cp "${KAYNAK_DIR:-$T/site/kaptan-mecit-3}/"index.* "$H/modern/"
 rm -rf "$T"
 test -s "$H/modern/index.wasm" && test -s "$H/modern/index.pck"
 # Ses koruyucu (G90) Modern görünümün içine de: Godot'un sesi iframe'in kendi AudioContext'inde. Ana sayfadaki

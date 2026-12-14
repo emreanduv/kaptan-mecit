@@ -1,0 +1,144 @@
+name: Beta TestFlight köprüsü
+# Kümülatif beta (AGENTS.md "Beta"). beta dalına (Kaptan Mecit) ya da champion-beta dalına (Champion Battle Manager)
+# gelen her birleştirme:
+#   1) beta-regresyon.yml'i sırsız koşar (taban denemeler, stadyum çizimi, KM3 web dışa aktarımı, beta notu);
+#   2) "testflight-beta" ortamında (yalnız beta dallarına açık) koşar; TestFlight gönderimini Claude yürütür (Emre, 13 Ara 2026);
+#   3) dalın ucu hâlâ bu commit ise imzalar, TestFlight'a yükler (yalnız iç test grubu),
+#      "Neyi test etmeli"ye SHA + değişiklik listesini yazar, beta/<ürün>/<sürüm>-<derleme> etiketi ve ön-sürüm kaydı açar.
+# Mağaza incelemesine GÖNDERMEZ. Main birleştirmesi ve mağaza yayını ayrıca Emre onayıyla.
+# ChatGPT ve Claude aynı köprüyü kullanır: tetikleyici beta'ya birleştirmedir, kimin yaptığı fark etmez.
+on:
+  push:
+    branches: [beta, champion-beta]
+    paths-ignore: ["**.md"]
+concurrency:
+  group: beta-testflight-${{ github.ref_name }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+env:
+  ASC_KEY_ID: DJSHKK6T3P
+  ASC_ISSUER_ID: f4943ef8-df6f-42c8-a561-58554097ea35
+  APPLE_TEAM_ID: 4UFRQ97N4C
+jobs:
+  regresyon:
+    uses: ./.github/workflows/beta-regresyon.yml
+
+  testflight:
+    needs: regresyon
+    runs-on: macos-latest
+    timeout-minutes: 90
+    environment: testflight-beta
+    permissions: { contents: write }
+    steps:
+      - name: Commit denetimi (anahtara dokunmadan önce)
+        run: |
+          # TestFlight gönderimini Claude yürütür (Emre, 13 Aralık 2026 21:56). Ortam yalnız beta / champion-beta dallarına açıktır.
+          # Dalın ucu bu çalışmanın commit'i değilse durur: eski bir commit asla imzalanmaz (kural 14).
+          UC=$(git ls-remote "https://github.com/${{ github.repository }}" "refs/heads/${{ github.ref_name }}" | cut -f1)
+          [ "$UC" = "${{ github.sha }}" ] || { echo "::error::${{ github.ref_name }} ucu değişti ($UC ≠ ${{ github.sha }}): yeni commit kendi çalışmasıyla gider."; exit 1; }
+          echo "::notice::Commit ${{ github.sha }} · ${{ needs.regresyon.outputs.urun }} ${{ needs.regresyon.outputs.surum }}"
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.sha }}" }
+      - name: "Araçlar (CBM: beta dalından)"
+        if: needs.regresyon.outputs.urun == 'cbm'
+        uses: actions/checkout@v4
+        with: { ref: beta, path: _km, sparse-checkout: "araclar\nstore" }
+      - uses: actions/download-artifact@v4
+        with: { name: km3-web, path: "${{ runner.temp }}/km3-web" }
+      - uses: actions/download-artifact@v4
+        with: { name: beta-not, path: "${{ runner.temp }}/not" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Xcode 26 seç
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
+          xcodebuild -version
+      - name: Paket ve Modern görünüm (aynı commit'in KM3'ü)
+        run: |
+          npm ci
+          if [ "${{ needs.regresyon.outputs.urun }}" = km ]; then
+            KAYNAK_DIR=$RUNNER_TEMP/km3-web bash araclar/modern-al.sh
+            echo "BUNDLE=com.anduv.kaptanmecit" >> "$GITHUB_ENV"; echo "ARSIV=KaptanMecit" >> "$GITHUB_ENV"
+          else
+            KAYNAK_DIR=$RUNNER_TEMP/km3-web bash _km/araclar/modern-al-champion.sh www
+            echo "BUNDLE=com.championchess.manager" >> "$GITHUB_ENV"; echo "ARSIV=ChampionChess" >> "$GITHUB_ENV"
+          fi
+          npx cap sync ios
+      - name: App Store Connect anahtarı ve derleme numarası
+        env: { P8: "${{ secrets.ASC_KEY_P8 }}" }
+        run: |
+          mkdir -p ~/private_keys
+          printf '%s' "$P8" > ~/private_keys/AuthKey_${{ env.ASC_KEY_ID }}.p8
+          pip3 install --quiet --break-system-packages pyjwt cryptography || pip3 install --quiet pyjwt cryptography
+          T=araclar; [ -d _km ] && T=_km/araclar
+          NO=$(python3 $T/asc_sonraki_build.py); echo "BUILD_NO=$NO" >> "$GITHUB_ENV"; echo "::notice::derleme numarası $NO"
+      - name: Arşivle (imzasız)
+        working-directory: ios/App
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath $RUNNER_TEMP/$ARSIV.xcarchive \
+            DEVELOPMENT_TEAM=${{ env.APPLE_TEAM_ID }} CODE_SIGN_STYLE=Automatic \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            MARKETING_VERSION=${{ needs.regresyon.outputs.surum }} CURRENT_PROJECT_VERSION=$BUILD_NO \
+            archive > $RUNNER_TEMP/arsiv.log 2>&1 || {
+              grep -E 'error:|error |No Account|No profiles|requires a provisioning|bundle identifier' $RUNNER_TEMP/arsiv.log | sort -u | head -15 | while IFS= read -r l; do echo "::error::$l"; done
+              exit 1; }
+      - name: Yetkiler arşive işlenir (iCloud)
+        shell: bash
+        run: |
+          APP=$(ls -d $RUNNER_TEMP/$ARSIV.xcarchive/Products/Applications/*.app | head -1)
+          if [ "${{ needs.regresyon.outputs.urun }}" = cbm ] && [ -f ios/App/App/App.entitlements ]; then   # CBM: champion-ios.yml ile aynı
+            codesign -f -s - --entitlements ios/App/App/App.entitlements "$APP"
+          else
+            BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+            cat > $RUNNER_TEMP/yetki.xcent <<X
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>application-identifier</key><string>${{ env.APPLE_TEAM_ID }}.$BID</string>
+            <key>com.apple.developer.team-identifier</key><string>${{ env.APPLE_TEAM_ID }}</string>
+            <key>com.apple.developer.ubiquity-kvstore-identifier</key><string>${{ env.APPLE_TEAM_ID }}.$BID</string>
+          </dict></plist>
+          X
+            codesign -f -s - --entitlements $RUNNER_TEMP/yetki.xcent "$APP"
+          fi
+      - name: İmzala ve TestFlight'a yükle
+        run: |
+          cat > $RUNNER_TEMP/export.plist <<PL
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${{ env.APPLE_TEAM_ID }}</string>
+            <key>signingStyle</key><string>automatic</string>
+          </dict></plist>
+          PL
+          xcodebuild -exportArchive -archivePath $RUNNER_TEMP/$ARSIV.xcarchive \
+            -exportOptionsPlist $RUNNER_TEMP/export.plist -exportPath $RUNNER_TEMP/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/private_keys/AuthKey_${{ env.ASC_KEY_ID }}.p8 \
+            -authenticationKeyID ${{ env.ASC_KEY_ID }} \
+            -authenticationKeyIssuerID ${{ env.ASC_ISSUER_ID }} > $RUNNER_TEMP/export.log 2>&1 || {
+              grep -iE 'error|fail|No App|not found|provision|certificate' $RUNNER_TEMP/export.log | sort -u | head -20 | while IFS= read -r l; do echo "::error::$l"; done
+              exit 1; }
+          tail -3 $RUNNER_TEMP/export.log
+      - name: Neyi test etmeli (SHA + değişiklikler), yalnız iç test
+        env: { SADECE_IC: "1" }
+        run: |
+          T=araclar; [ -d _km ] && T=_km/araclar
+          export NEYI_TEST="$(head -c 3900 $RUNNER_TEMP/not/beta-not.md)"
+          python3 $T/testflight_dagit.py
+      - name: "Kayıt: etiket ve ön-sürüm (derleme ↔ commit ↔ değişiklik ↔ test)"
+        if: success()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          U=${{ needs.regresyon.outputs.urun }}; S=${{ needs.regresyon.outputs.surum }}
+          ETIKET="beta/$U/$S-$BUILD_NO"
+          { echo "TestFlight: $BUNDLE $S ($BUILD_NO) · commit ${{ github.sha }}"; echo "Çalışma: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"; echo; cat $RUNNER_TEMP/not/beta-not.md; } > $RUNNER_TEMP/kayit.md
+          gh release create "$ETIKET" --repo ${{ github.repository }} --target ${{ github.sha }} --prerelease \
+            --title "Beta $U $S ($BUILD_NO)" --notes-file $RUNNER_TEMP/kayit.md
