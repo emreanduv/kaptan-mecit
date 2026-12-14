@@ -236,6 +236,13 @@ func _ready() -> void:
 			if _arg.has("kupakarne") and lig.kupa_benim_mac() != null:   # deneme: kupa karnesini doldur (ilk 11 oynadı sayılır)
 				lig._kupa_karne_yaz(Taktik.kadro_kur(lig.kupa_takim(lig.kupa.ben), str(lig.kupa.ben[0])).get("oy", []).map(func(x): return {"n": str(x.n), "not_": 5.6 + float(posmod(hash(str(x) + str(i)), 28)) / 10.0, "a": posmod(hash(str(i) + str(x)), 7) / 6}))
 			lig.kupa_sim_mac()
+	if _arg.has("millikariyer"):
+		# deneme (G47): milli takım kariyeri, katılım listesindeki ülkeyle; ":n" kadroyu açıklayıp n maç simüle eder (millikariyer=5:2)
+		var mp := str(_arg.millikariyer).split(":")
+		lig.sil(); lig.kip = "kupa"; lig.mk_basla(str(lig.kupa_katilim("mil")[int(mp[0])][1])); lig.mk_sec = 3
+		if mp.size() > 1:
+			lig.mk_acikla()
+			for i in int(mp[1]): lig.kupa_sim_mac()
 	if _arg.has("lig"): lig_goster(true)
 	if _arg.has("ligmac"): lig_mac_basla()
 	if _arg.has("mac"):

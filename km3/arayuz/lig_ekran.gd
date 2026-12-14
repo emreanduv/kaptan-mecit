@@ -631,8 +631,8 @@ static func _kutu(c: Color, r: int, m: int) -> StyleBoxFlat:
 
 # ---------- kupa ----------
 func _kupa_baslik() -> Control:
-	var K: Dictionary = lig.kupa_tanim(lig.kupa.id) if lig.kupa_var() else lig.KUPALAR[lig.kur_kupa]
-	var t: Dictionary = lig.kupa_takim(lig.kupa.ben) if lig.kupa_var() else {}
+	var K: Dictionary = lig.kupa_tanim(lig.kupa.id) if lig.kupa_var() else (lig.kupa_tanim("mil") if lig.mk_var() else lig.KUPALAR[lig.kur_kupa])
+	var t: Dictionary = lig.mk_takim() if lig.mk_var() else (lig.kupa_takim(lig.kupa.ben) if lig.kupa_var() else {})
 	if t.is_empty():
 		var KK: Array = lig.kupa_katilim(K.id)
 		t = lig.kupa_takim(KK[posmod(lig.kur_kupa_takim, KK.size())])
@@ -641,7 +641,7 @@ func _kupa_baslik() -> Control:
 	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 16); p.add_child(hb)
 	var yazi_renk := Color(t.c2) if Mac.renk_farki(t.c1, t.c2) > 128 else Color.WHITE
 	hb.add_child(_etiket(t.ad, 26, yazi_renk))
-	var al := _etiket("KUPA  ·  " + K.ad + " · " + K.kita + ("  ·  " + lig.kupa_tur_adi(int(lig.kupa.tur)) if lig.kupa_var() and not lig.kupa.bitti and not lig.kupa.elendi else ""), 17, yazi_renk)
+	var al := _etiket((Lig._hb("MİLLİ TAKIM  ·  %d dönemi  ·  ", "NATIONAL TEAM  ·  %d cycle  ·  ") % lig.mk_yil() if lig.mk_var() else "KUPA  ·  ") + K.ad + " · " + K.kita + ("  ·  " + lig.kupa_tur_adi(int(lig.kupa.tur)) if lig.kupa_var() and not lig.kupa.bitti and not lig.kupa.elendi else ""), 17, yazi_renk)
 	al.size_flags_horizontal = Control.SIZE_EXPAND_FILL; al.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hb.add_child(al)
 	return p
@@ -650,6 +650,25 @@ func _kupa_panel() -> Control:
 	var p := PanelContainer.new(); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.add_theme_stylebox_override("panel", _kutu(PANEL, 6, 0))
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); p.add_child(v)
+	if lig.mk_var():   # G47: milli takım kariyeri
+		var faz := str(lig.mk.faz)
+		if faz == "cagri":
+			v.add_child(_serit(Lig._hb("KADRO ÇAĞRISI  ·  %s  ·  %d/%d", "CALL-UP  ·  %s  ·  %d/%d") % [str(lig.mk_takim().ad), lig.mk_kadro().size(), Lig.MK_KADRO]))
+			var k := 1
+			for x in lig.mk_aday_satirlari():
+				v.add_child(_gol_satir(["✓" if x[1] else "", "%s  (%s)" % [x[2], x[3]], "%s · %d" % [x[4], int(x[6])], str(x[5])], k, false, x[0])); k += 1
+			return p
+		if not (lig.mk.get("hz", []) as Array).is_empty():
+			v.add_child(_serit(Lig._hb("HAZIRLIK MAÇLARI", "FRIENDLIES")))
+			var k := 1
+			for h in lig.mk_hazirlik_satirlari():
+				v.add_child(_gol_satir([str(k), Dil.cevir(str(lig.mk_takim().ad)) + "  –  " + Dil.cevir(str(h[0])), "", str(h[1])], k, false, false)); k += 1
+		if not lig.mk_tarih_satirlari().is_empty():
+			v.add_child(_serit(Lig._hb("DÖNEMLER", "CYCLES")))
+			var k := 1
+			for x in lig.mk_tarih_satirlari():
+				v.add_child(_gol_satir([str(x[0]), Dil.cevir(str(x[1])) if Dil.en else str(x[1]), Lig._hb("güven", "trust"), Lig.yuzde(int(x[2]))], k, false, false)); k += 1
+		if not lig.kupa_var(): return p
 	if not lig.kupa_var():
 		var K: Dictionary = lig.KUPALAR[lig.kur_kupa]
 		v.add_child(_serit("KATILAN KULÜPLER  ·  " + K.ad + "  ·  %d kulüp" % int(K.n)))

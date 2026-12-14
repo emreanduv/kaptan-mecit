@@ -89,6 +89,7 @@ func var_mi() -> bool: return not d.is_empty()
 func yukle() -> void:
 	_krng.randomize()
 	kupa_yukle()
+	mk_yukle()
 	d = {}
 	if not FileAccess.file_exists(KAYIT): return
 	var j = JSON.parse_string(FileAccess.get_file_as_string(KAYIT))
@@ -117,6 +118,8 @@ func sil() -> void:
 	son_rapor = ""
 	kupa = {}
 	if FileAccess.file_exists(KUPA_KAYIT): DirAccess.remove_absolute(ProjectSettings.globalize_path(KUPA_KAYIT))
+	if mk_var(): _mk_geri()
+	mk = {}; mk_kaydet()
 	d = {}; son_hafta = []; mesaj = ""; gorunum = "tablo"
 	_orj_geri()
 	if FileAccess.file_exists(KAYIT): DirAccess.remove_absolute(ProjectSettings.globalize_path(KAYIT))
@@ -450,7 +453,7 @@ func _satirlar_lig() -> Array:
 func satir_metni(i: int, sec := false) -> String:
 	var s: String = satirlar()[i]
 	var ok := ("»  " if sec else "")
-	if kip == "kupa": return kupa_satir_metni(s, sec)
+	if kip == "kupa": return mk_satir_metni(s, sec) if mk_var() else kupa_satir_metni(s, sec)
 	match s:
 		"Lig": return ("‹  " if sec else "") + "Lig:  " + veri.ligler[kur_lig].ad + " · " + veri.ligler[kur_lig].ulke + ("  ›" if sec else "")
 		"Takımın":
@@ -499,7 +502,8 @@ func satir_metni(i: int, sec := false) -> String:
 func kay(i: int, yon: int) -> void:
 	var s: String = satirlar()[i]
 	if kip == "kupa":
-		if s == "Kupa": kur_kupa = posmod(kur_kupa + yon, KUPALAR.size()); kur_kupa_takim = 0
+		if s == "Aday": mk_sec = posmod(mk_sec + yon, maxi(1, mk_adaylar().size()))
+		elif s == "Kupa": kur_kupa = posmod(kur_kupa + yon, KUPALAR.size()); kur_kupa_takim = 0
 		elif s == "Takımın": kur_kupa_takim = posmod(kur_kupa_takim + yon, kupa_katilim(KUPALAR[kur_kupa].id).size())
 		return
 	if s == "Lig":
@@ -519,7 +523,7 @@ func kay(i: int, yon: int) -> void:
 # döndürür: "mac" (maça çık), "menu" (ana menüye dön) ya da ""
 func bas(i: int) -> String:
 	var s: String = satirlar()[i]
-	if kip == "kupa": return kupa_bas(s, i)
+	if kip == "kupa": return mk_bas(s, i) if mk_var() else kupa_bas(s, i)
 	if s in ["MAÇA ÇIK", "Maçı simüle et", "YENİ SEZON", "Transfer yap", "Teklifi kabul et", "Pazarlık yap", "Teklifi reddet", "Kurula sun", "Kampa git"] and tam_kilit(): return ""
 	if s in ["MAÇA ÇIK", "Maçı simüle et"] and kamp_acik(): kamp_yap(-1)   # 0.24.0: kamp seçilmediyse yardımcı kurar
 	match s:
@@ -2225,6 +2229,7 @@ func kupa_var() -> bool: return not kupa.is_empty()
 func grupta() -> bool: return kupa_var() and kupa.has("gruplar") and (kupa.esle as Array).is_empty()
 
 func kupa_tur_adi(i: int) -> String:
+	if _mk_hazirlik_mac() != null: return _hb("Hazırlık maçı", "Friendly")
 	if grupta(): return "Grup %d/3" % (int(kupa.get("gtur", 0)) + 1)
 	var n := (kupa.esle[0] as Array).size() * 2 >> i
 	return "Final" if n == 2 else ("Yarı final" if n == 4 else ("Çeyrek final" if n == 8 else "Son " + str(n)))
@@ -2343,6 +2348,8 @@ func _grup_ilerle() -> void:
 static func _ayni(x, y) -> bool: return x is Array and y is Array and str(x[0]) == str(y[0]) and str(x[1]) == str(y[1])
 
 func kupa_benim_mac():
+	var hz = _mk_hazirlik_mac()
+	if hz != null: return hz
 	if not kupa_var() or kupa.bitti or kupa.elendi: return null
 	var liste: Array = kupa.gm[int(kupa.gtur)] if grupta() else kupa.esle[int(kupa.tur)]
 	for m in liste:
@@ -2395,6 +2402,12 @@ func kupa_ilerle() -> void:
 func kupa_sonuc(g_biz: int, g_rakip: int, golcuk: Array = [], oyuncular: Array = []) -> String:
 	var m = kupa_benim_mac()
 	if m == null: return ""
+	if m.get("hz", false): return _mk_hazirlik_sonuc(g_biz, g_rakip)
+	var r := _kupa_sonuc(m, g_biz, g_rakip, golcuk, oyuncular)
+	_mk_kontrol()
+	return mesaj if mk_var() and str(mk.faz) == "son" else r
+
+func _kupa_sonuc(m: Dictionary, g_biz: int, g_rakip: int, golcuk: Array, oyuncular: Array) -> String:
 	var biz_a := _ayni(m.a, kupa.ben)
 	_kupa_gol_biz(m, g_biz, g_rakip, golcuk)
 	_kupa_karne_yaz(oyuncular)
@@ -2412,12 +2425,16 @@ func kupa_sonuc(g_biz: int, g_rakip: int, golcuk: Array = [], oyuncular: Array =
 func kupa_sim_mac() -> void:
 	var m = kupa_benim_mac()
 	if m == null: return
+	if m.get("hz", false):
+		var r := _kupa_sim(m.a, m.b)
+		mesaj = _mk_hazirlik_sonuc(int(r[0]), int(r[1])); return
 	var gr := grupta()
 	m.s = _kupa_sim(m.a, m.b)
 	if gr: m.s = (m.s as Array).slice(0, 2)
 	_kupa_gol_mac(m)
 	kupa_ilerle(); kupa_kaydet()
 	mesaj = _grup_haberi() if gr else ""
+	_mk_kontrol()
 
 # grup bitince kullanıcıya: çıktı mı, elendi mi
 func _grup_haberi() -> String:
@@ -2438,6 +2455,8 @@ func kupa_yukle() -> void:
 	if kupa_takim(kupa.ben).is_empty(): kupa = {}
 
 func kupa_satirlari() -> Array:
+	if mk_var(): return mk_satirlari()
+	if not kupa_var() and str(KUPALAR[kur_kupa].id) == "mil" and not TamSurum.kilit_var(): return ["Kupa", "Takımın", "KUPAYA BAŞLA", "MİLLİ GÖREVE BAŞLA", "Lige dön", "Ana menü"]
 	if not kupa_var(): return ["Kupa", "Takımın", "TAM SÜRÜM", "Satın alımı geri yükle", "Lige dön", "Ana menü"] if TamSurum.kilit_var() else ["Kupa", "Takımın", "KUPAYA BAŞLA", "Lige dön", "Ana menü"]
 	var r: Array = []
 	if TamSurum.kilit_var(): r = ["TAM SÜRÜM", "Satın alımı geri yükle"]
@@ -2462,8 +2481,11 @@ func kupa_satir_metni(s: String, sec: bool) -> String:
 	return ok + s
 
 func kupa_bas(s: String, i: int) -> String:
-	if s in ["KUPAYA BAŞLA", "MAÇA ÇIK", "Maçı simüle et"] and TamSurum.kilit_var(): return ""
+	if s in ["KUPAYA BAŞLA", "MAÇA ÇIK", "Maçı simüle et", "MİLLİ GÖREVE BAŞLA"] and TamSurum.kilit_var(): return ""
 	match s:
+		"MİLLİ GÖREVE BAŞLA":
+			var K: Array = kupa_katilim("mil")
+			mk_basla(str(K[posmod(kur_kupa_takim, K.size())][1]))
 		"TAM SÜRÜM": return "tam_al"
 		"Satın alımı geri yükle": return "tam_geri"
 		"Kupa", "Takımın": kay(i, 1)
@@ -2482,6 +2504,344 @@ func kupa_bas(s: String, i: int) -> String:
 			else: _birak_onay = 0.0; kupa = {}; kupa_kaydet(); mesaj = ""
 	return ""
 
+
+# ---------- milli takım kariyeri (G47 + G50; Champion Battle Manager 4.11–4.12'nin karşılığı) ----------
+# Kupalar → Milletler Kupası → "MİLLİ GÖREVE BAŞLA": kulüpsüz, bir ülkenin teknik direktörü olursun. Her dönem: kadro çağrısı
+# (ülkenin kulübü olan en iyi 46 oyuncusundan 23'ü; veri/milli.json, CBM'nin haftalık dünyasından uyruğa göre), kura, üç hazırlık
+# maçı, Milletler Kupası (grup + eleme). Federasyonun güveni hazırlık maçlarıyla ve turnuvada güce göre beklenen tura göre değişir;
+# dönem sonunda görev sürer ya da biter, başka federasyonun ya da bir kulübün teklifi gelir. Kayıt: user://km3-milli.json.
+const MILLI_KAYIT := "user://km3-milli.json"
+const MK_KADRO := 23
+const MK_HAZIRLIK := 3
+var mk := {}                 # boşsa milli kariyer yok
+var mk_sec := 0              # çağrı listesinde seçili aday
+var _mk_aday := {}
+static var _mt_orj := {}     # milli takımın veri dosyasındaki kadrosu ve gücü (çağrı değiştirir, kariyer bitince geri)
+
+func mk_var() -> bool: return not mk.is_empty()
+func mk_adaylar() -> Array:   # [[ad, mevki, ikinci, ca, kulüp, yaş], ...] yeteneğe göre
+	if _mk_aday.is_empty():
+		var f := FileAccess.get_file_as_string("res://veri/milli.json")
+		var j = JSON.parse_string(f) if f != "" else null
+		_mk_aday = j.get("aday", {}) if j is Dictionary else {"_": []}
+	return _mk_aday.get(str(mk.get("u", "")), []) if mk_var() else []
+func mk_takim() -> Dictionary:
+	var li := _lig_i("mt")
+	for t in veri.ligler[li].takimlar:
+		if str(t.id) == str(mk.get("u", "")): return t
+	return {}
+func mk_yil() -> int: return 2026 + 2 * (int(mk.get("d", 1)) - 1)
+func mk_kadro() -> Array: return mk.get("kadro", [])
+func mk_guven() -> int: return clampi(int(mk.get("gv", 60)), 0, 100)
+
+func mk_kaydet() -> void:
+	if mk.is_empty():
+		if FileAccess.file_exists(MILLI_KAYIT): DirAccess.remove_absolute(ProjectSettings.globalize_path(MILLI_KAYIT))
+		return
+	var f := FileAccess.open(MILLI_KAYIT, FileAccess.WRITE)
+	if f: f.store_string(JSON.stringify(mk)); f.close()
+func mk_yukle() -> void:
+	mk = {}
+	if FileAccess.file_exists(MILLI_KAYIT):
+		var j = JSON.parse_string(FileAccess.get_file_as_string(MILLI_KAYIT))
+		if j is Dictionary and j.has("u"): mk = j
+	if mk_var() and mk_takim().is_empty(): mk = {}   # bu ülke artık ilk 32'de değil
+	if mk_var(): _mk_uygula()
+	if mk_var() and str(mk.faz) in ["hazirlik", "turnuva"] and (not kupa_var() or str(kupa.get("id", "")) != "mil"): mk.faz = "cagri"   # kupa kaydı kayıp: kadroya dön
+
+func mk_basla(u: String) -> void:
+	mk = {"u": u, "d": 1, "gv": 60, "faz": "cagri", "kadro": [], "hz": [], "tarih": [], "y": 0}
+	kupa = {}; kupa_kaydet()
+	mk.kadro = mk_yardimci(); _mk_uygula(); mk_sec = 0
+	mesaj = _hb("%s Futbol Federasyonu ile anlaştın. Önce kadroyu açıkla: yardımcın %d kişilik bir liste hazırladı.", "You have agreed terms with the %s federation. First, name your squad: your assistant has drafted a list of %d.") % [str(mk_takim().ad), MK_KADRO]
+	mk_kaydet()
+
+func mk_yardimci() -> Array:   # yardımcının 23'ü: en iyi 3 kaleci + en iyi 20 saha oyuncusu (mevkiler dengeli: en az 7 savunmacı, 6 orta saha, 4 forvet)
+	var A := mk_adaylar()
+	var kl: Array = A.filter(func(x): return str(x[1]) == "KL").slice(0, 3)
+	var grup := {"D": ["SĞB", "STP", "SLB"], "O": ["DOS", "MOS", "SĞO", "SLO", "OOS"], "F": ["SĞK", "SLK", "SF"]}
+	var en_az := {"D": 7, "O": 6, "F": 4}
+	var saha: Array = []
+	for g in grup:
+		saha.append_array(A.filter(func(x): return (grup[g] as Array).has(str(x[1])) and not saha.has(x)).slice(0, en_az[g]))
+	for x in A:
+		if saha.size() >= MK_KADRO - kl.size(): break
+		if str(x[1]) != "KL" and not saha.has(x): saha.append(x)
+	return (kl + saha).map(func(x): return str(x[0]))
+
+func mk_cagir(i: int) -> void:   # çağır / çıkar
+	var A := mk_adaylar()
+	if i < 0 or i >= A.size(): return
+	var ad := str(A[i][0]); var K: Array = mk.kadro
+	if K.has(ad): K.erase(ad); mesaj = _hb("%s listeden çıkarıldı (%d/%d).", "%s left out (%d/%d).") % [ad, K.size(), MK_KADRO]
+	elif K.size() >= MK_KADRO: mesaj = _hb("Liste dolu (%d). Önce birini çıkar.", "The squad is full (%d). Leave someone out first.") % MK_KADRO
+	else: K.append(ad); mesaj = _hb("%s çağrıldı (%d/%d).", "%s called up (%d/%d).") % [ad, K.size(), MK_KADRO]
+	mk_kaydet()
+
+func mk_kadro_eksik() -> String:   # açıklanabilir mi: boşsa uygun
+	var K := mk_kadro()
+	var A := mk_adaylar()
+	var kl := A.filter(func(x): return K.has(str(x[0])) and str(x[1]) == "KL").size()
+	if K.size() != MK_KADRO: return _hb("Kadro %d kişi olmalı (şimdi %d).", "The squad must be %d (now %d).") % [MK_KADRO, K.size()]
+	if kl < 3: return _hb("En az 3 kaleci gerekli (şimdi %d).", "At least 3 goalkeepers needed (now %d).") % kl
+	return ""
+
+# çağrılan kadro milli takımın Taktik havuzuna yazılır (3B maç ve kadro); simülasyon gücü kadronun ilk 11'inden
+func _mk_uygula() -> void:
+	var t := mk_takim()
+	if t.is_empty(): return
+	var k := "mt:" + str(t.id)
+	Taktik.yukle()
+	if not _mt_orj.has(k): _mt_orj[k] = [(Taktik.V.havuz.get(k, []) as Array).duplicate(true), float(t.str)]
+	var orj: Array = _mt_orj[k][0]
+	var no := {}
+	for h in orj: no[str(h[1])] = int(h[0])
+	var kul := {}
+	var H: Array = []
+	for x in mk_adaylar():
+		if not mk_kadro().has(str(x[0])): continue
+		var n := int(no.get(str(x[0]), 0))
+		if n > 0 and not kul.has(n): kul[n] = true; H.append([n, str(x[0]), str(x[1]), str(x[2]), float(x[3])])
+		else: H.append([0, str(x[0]), str(x[1]), str(x[2]), float(x[3])])
+	for h in H:   # numarası olmayanlara boş numara (kaleci 1, 12, 23 önce)
+		if int(h[0]) > 0: continue
+		var adaylar: Array = ([1, 12, 23] if str(h[2]) == "KL" else []) + range(2, 27)
+		for n in adaylar:
+			if not kul.has(n): h[0] = n; kul[n] = true; break
+	if H.size() >= 14: Taktik.V.havuz[k] = H
+	var once := _ilk11_ort(orj); var simdi := _ilk11_ort(H)
+	t.str = clampf(float(_mt_orj[k][1]) + (simdi - once) / 6.0, 3.0, 10.0)
+
+static func _ilk11_ort(H: Array) -> float:
+	var kl: Array = H.filter(func(h): return str(h[2]) == "KL").map(func(h): return float(h[4]))
+	var sa: Array = H.filter(func(h): return str(h[2]) != "KL").map(func(h): return float(h[4]))
+	kl.sort(); kl.reverse(); sa.sort(); sa.reverse()
+	var L: Array = kl.slice(0, 1) + sa.slice(0, 10)
+	var t := 0.0
+	for c in L: t += c
+	return t / maxf(1.0, L.size())
+
+func _mk_geri() -> void:   # bütün milli takımlar veri dosyasındaki kadro ve güce döner
+	var li := _lig_i("mt")
+	for k in _mt_orj:
+		Taktik.V.havuz[k] = (_mt_orj[k][0] as Array).duplicate(true)
+		for t in veri.ligler[li].takimlar:
+			if "mt:" + str(t.id) == k: t.str = _mt_orj[k][1]
+	_mt_orj.clear()
+
+func mk_acikla() -> void:   # kadro açıklandı → kura → hazırlık maçları
+	var e := mk_kadro_eksik()
+	if e != "": mesaj = e; return
+	_mk_uygula()
+	var ben := ["mt", str(mk.u)]
+	kupa_basla("mil", ben)
+	mk.faz = "hazirlik"; mk.hz = []
+	var R := _mk_rakipler()
+	for r in R: mk.hz.append({"rk": r, "s": []})
+	mesaj = _hb("Kadro açıklandı. Kura çekildi; turnuvadan önce üç hazırlık maçı var.", "Squad announced. The draw is made; three warm-up games before the tournament.")
+	mk_kaydet()
+
+func _mk_rakipler() -> Array:   # hazırlık rakipleri: grubumuzda olmayan, güce yakın üç milli takım
+	var li := _lig_i("mt")
+	var ben := mk_takim(); var grup_ids := {}
+	if kupa.has("gruplar"):
+		for G in kupa.gruplar:
+			if (G as Array).any(func(x): return _ayni(x, ["mt", str(mk.u)])):
+				for x in G: grup_ids[str(x[1])] = true
+	var L: Array = (veri.ligler[li].takimlar as Array).filter(func(t): return str(t.id) != str(mk.u) and not grup_ids.has(str(t.id)))
+	L.sort_custom(func(a, b): return absf(float(a.str) - float(ben.str)) < absf(float(b.str) - float(ben.str)))
+	var r: Array = L.slice(0, 6).map(func(t): return str(t.id))
+	var rng := RandomNumberGenerator.new(); rng.seed = hash(str(mk.u) + str(mk.d))
+	for i in range(r.size() - 1, 0, -1):
+		var j := rng.randi() % (i + 1); var x = r[i]; r[i] = r[j]; r[j] = x
+	return r.slice(0, MK_HAZIRLIK)
+
+func _mk_hazirlik_mac():   # sıradaki hazırlık maçı (kupa motorunun maç sözlüğü biçiminde)
+	if not mk_var() or str(mk.faz) != "hazirlik": return null
+	for h in mk.hz:
+		if (h.s as Array).is_empty(): return {"a": ["mt", str(mk.u)], "b": ["mt", str(h.rk)], "s": [], "hz": true}
+	return null
+
+func _mk_hazirlik_sonuc(a: int, b: int) -> String:
+	for h in mk.hz:
+		if not (h.s as Array).is_empty(): continue
+		h.s = [a, b]
+		var R := kupa_takim(["mt", str(h.rk)])
+		var bek := clampf(.5 + (float(mk_takim().str) - float(R.get("str", 6))) * .12, .1, .9)   # beklenen puan oranı
+		var p := 1.0 if a > b else (.5 if a == b else 0.0)
+		mk.gv = clampi(mk_guven() + roundi((p - bek) * 8.0), 0, 100)
+		break
+	var kalan := (mk.hz as Array).filter(func(h): return (h.s as Array).is_empty()).size()
+	if kalan == 0:
+		mk.faz = "turnuva"
+	mk_kaydet()
+	var t := _hb("Hazırlık maçı: %s %d-%d %s.", "Friendly: %s %d-%d %s.") % [str(mk_takim().ad), a, b, str(kupa_takim(["mt", str(mk.hz[MK_HAZIRLIK - 1 - kalan].rk)]).ad)]
+	return t + (_hb("  Hazırlık bitti; sıra turnuvada.", "  Warm-ups over; on to the tournament.") if kalan == 0 else "")
+
+func mk_seviye() -> int:   # turnuvada ulaşılan: 0 grupta elendi, 1 Son 16, 2 çeyrek, 3 yarı, 4 final, 5 şampiyon
+	if kupa_kazandi(): return 5
+	var ben := ["mt", str(mk.u)]
+	var s := 0
+	for i in (kupa.get("esle", []) as Array).size():
+		for m in kupa.esle[i]:
+			if _ayni(m.a, ben) or _ayni(m.b, ben): s = i + 1
+	return s
+func mk_beklenen() -> float:   # güç sırasına göre beklenen seviye (MK_SEVIYE sırası)
+	var li := _lig_i("mt")
+	var r := 1
+	for t in veri.ligler[li].takimlar:
+		if str(t.id) != str(mk.u) and float(t.str) > float(mk_takim().str): r += 1
+	return 3.0 if r <= 4 else (2.0 if r <= 8 else (1.0 if r <= 16 else 0.0))   # ilk 4 yarı final, ilk 8 çeyrek, ilk 16 Son 16, gerisi grup
+const MK_SEVIYE := ["Grupta elendi", "Son 16", "Çeyrek final", "Yarı final", "Final", "Şampiyon"]
+
+func _mk_kontrol() -> void:   # turnuva bitti mi → dönem sonu
+	if not mk_var() or str(mk.faz) != "turnuva" or not kupa_var() or not (kupa.bitti or kupa.elendi): return
+	if not kupa.bitti: return
+	var sv := mk_seviye(); var bk := mk_beklenen()
+	var gv0 := mk_guven()
+	mk.gv = clampi(gv0 + roundi((sv - bk) * 12.0) + (8 if sv == 5 else 0), 0, 100)
+	(mk.tarih as Array).append({"d": int(mk.d), "y": mk_yil(), "sv": sv, "bk": bk, "gv": mk_guven(), "hz": (mk.hz as Array).map(func(h): return h.s)})
+	mk.faz = "son"
+	mk.teklif = _mk_teklifler()
+	var yorum := _hb("Federasyon memnun; görev sürüyor.", "The federation is pleased; you stay on.") if mk_guven() >= 50 else (_hb("Federasyon kararsız; bir dönem daha şans verdi.", "The federation is unsure but gives you another cycle.") if mk_guven() >= 30 else _hb("Federasyon görevine son verdi.", "The federation has dismissed you."))
+	mesaj = _hb("%d Milletler Kupası: %s (beklenen: %s). Federasyonun güveni %s. %s", "%d Nations Cup: %s (expected: %s). Federation trust %s. %s") % [mk_yil(), Dil.cevir(MK_SEVIYE[sv]) if Dil.en else MK_SEVIYE[sv], Dil.cevir(MK_SEVIYE[clampi(roundi(bk), 0, 5)]) if Dil.en else MK_SEVIYE[clampi(roundi(bk), 0, 5)], yuzde(mk_guven()), yorum]
+	mk_kaydet()
+
+func _mk_teklifler() -> Dictionary:   # dönem sonu: başka federasyon (kovulunca ya da çok başarılıysa daha güçlü ülke) ve kulüp (itibara göre)
+	var li := _lig_i("mt")
+	var ben := mk_takim()
+	var itibar := mk_guven() / 100.0 * .6 + mk_seviye() / 5.0 * .4
+	var r := {}
+	var L: Array = (veri.ligler[li].takimlar as Array).filter(func(t): return str(t.id) != str(mk.u))
+	L.sort_custom(func(a, b): return float(a.str) > float(b.str))
+	var hedef := float(ben.str) + (1.5 if itibar >= .75 else (-1.5 if mk_guven() < 30 else 0.0))
+	var en = null
+	for t in L:
+		if en == null or absf(float(t.str) - hedef) < absf(float(en.str) - hedef): en = t
+	if en != null and (mk_guven() < 30 or itibar >= .75): r.fed = str(en.id)
+	# kulüp: ülkenin kendi ligi (varsa), yoksa itibarı benzer bir Avrupa ligi; itibar yüksekse üst sıralardan
+	var kl := _lig_i(str(mk.u))
+	if kl < 0:
+		var tum: Array = range(veri.ligler.size()).filter(func(i): return str(veri.ligler[i].get("kita", "")) == "Avrupa" and not veri.ligler[i].has("ust"))
+		kl = tum[posmod(hash(str(mk.u) + str(mk.d)), tum.size())] if not tum.is_empty() else 0
+	var T: Array = range((veri.ligler[kl].takimlar as Array).size())
+	T.sort_custom(func(a, b): return float(veri.ligler[kl].takimlar[a].str) > float(veri.ligler[kl].takimlar[b].str))
+	r.klup = [kl, T[clampi(roundi((1.0 - itibar) * (T.size() - 1)), 0, T.size() - 1)]]
+	return r
+
+func mk_yeni_donem() -> void:
+	mk.d = int(mk.d) + 1; mk.faz = "cagri"; mk.hz = []; mk.erase("teklif")
+	kupa = {}; kupa_kaydet()
+	mesaj = _hb("%d dönemi başladı. Kadroyu gözden geçir ve açıkla.", "The %d cycle begins. Review and announce your squad.") % mk_yil()
+	mk_kaydet()
+
+func mk_fed_kabul() -> void:
+	var u := str(mk.teklif.get("fed", ""))
+	if u == "": return
+	var tarih: Array = mk.get("tarih", [])
+	_mk_geri()
+	mk_basla(u)
+	mk.tarih = tarih
+	mk_kaydet()
+
+func mk_klup_kabul() -> void:   # milli görev biter, kulüp kariyeri başlar (kulüp kariyeri yoksa)
+	var k: Array = mk.get("teklif", {}).get("klup", [])
+	if k.size() != 2 or var_mi(): return
+	mk_birak()
+	kur_lig = int(k[0]); kur_takim = int(k[1])
+	yeni_sezon(kur_lig, kur_takim); gorunum = "kamp"; kamp_sec = 1
+	kip = "lig"
+	mesaj = _hb("%s ile anlaştın. Hazırlık kampı seni bekliyor.", "You have signed with %s. Pre-season camp awaits.") % str(takim(biz()).ad)
+
+func mk_birak() -> void:
+	_mk_geri()
+	mk = {}; mk_kaydet()
+	kupa = {}; kupa_kaydet()
+
+func mk_satirlari() -> Array:
+	var r: Array = []
+	var kilit := TamSurum.kilit_var()
+	if kilit: r = ["TAM SÜRÜM", "Satın alımı geri yükle"]
+	match str(mk.faz):
+		"cagri":
+			if not kilit: r.append("KADROYU AÇIKLA")
+			r.append_array(["Aday", "Çağır / Çıkar", "Yardımcı seçsin"])
+		"hazirlik", "turnuva":
+			if not kilit and kupa_benim_mac() != null: r.append_array(["MAÇA ÇIK", "Maçı simüle et"])
+		"son":
+			if mk_guven() >= 30: r.append("YENİ DÖNEM")
+			if str(mk.get("teklif", {}).get("fed", "")) != "": r.append("Federasyon teklifi")
+			if not var_mi() and (mk.get("teklif", {}).get("klup", []) as Array).size() == 2: r.append("Kulüp teklifi")
+	if son_rapor != "" and str(mk.faz) != "cagri": r.append("Maç raporu")
+	r.append_array(["Görevi bırak", "Lige dön", "Ana menü"])
+	return r
+
+func mk_satir_metni(s: String, sec: bool) -> String:
+	var ok := ("»  " if sec else "")
+	var A := mk_adaylar()
+	match s:
+		"KADROYU AÇIKLA": return ok + _hb("KADROYU AÇIKLA  ·  %d/%d", "ANNOUNCE SQUAD  ·  %d/%d") % [mk_kadro().size(), MK_KADRO]
+		"Aday":
+			if A.is_empty(): return s
+			var x: Array = A[posmod(mk_sec, A.size())]
+			return ("‹  " if sec else "") + "%s:  %s · %s · %d%s" % [_hb("Aday", "Player"), str(x[0]), mevki_adi(str(x[1])), yetenek(float(x[3])), "  ✓" if mk_kadro().has(str(x[0])) else ""] + ("  ›" if sec else "")
+		"Çağır / Çıkar":
+			if A.is_empty(): return ok + s
+			return ok + (_hb("Listeden çıkar", "Leave out") if mk_kadro().has(str(A[posmod(mk_sec, A.size())][0])) else _hb("Kadroya çağır", "Call up"))
+		"YENİ DÖNEM": return ok + _hb("YENİ DÖNEM  ·  %d", "NEXT CYCLE  ·  %d") % (mk_yil() + 2)
+		"Federasyon teklifi": return ok + _hb("Federasyon teklifi:  %s", "Federation offer:  %s") % str(kupa_takim(["mt", str(mk.teklif.fed)]).get("ad", "?"))
+		"Kulüp teklifi":
+			var k: Array = mk.teklif.klup
+			return ok + _hb("Kulüp teklifi:  %s (%s)", "Club offer:  %s (%s)") % [str(veri.ligler[int(k[0])].takimlar[int(k[1])].ad), str(veri.ligler[int(k[0])].ad)]
+		"MAÇA ÇIK":
+			var m = kupa_benim_mac()
+			var rk: Dictionary = kupa_takim(m.b if _ayni(m.a, kupa.ben) else m.a)
+			return ok + "MAÇA ÇIK  ·  " + kupa_tur_adi(int(kupa.tur)) + "  ·  " + Dil.kisa(str(mk_takim().kisa)) + " - " + Dil.kisa(str(rk.kisa))
+	return kupa_satir_metni(s, sec)
+
+func mk_bas(s: String, i: int) -> String:
+	if s in ["KADROYU AÇIKLA", "MAÇA ÇIK", "Maçı simüle et", "YENİ DÖNEM"] and TamSurum.kilit_var(): return ""
+	match s:
+		"KADROYU AÇIKLA": mk_acikla()
+		"Aday": kay(i, 1)
+		"Çağır / Çıkar": mk_cagir(posmod(mk_sec, maxi(1, mk_adaylar().size())))
+		"Yardımcı seçsin": mk.kadro = mk_yardimci(); mk_kaydet(); mesaj = _hb("Yardımcın listeyi kurdu (%d).", "Your assistant picked the squad (%d).") % MK_KADRO
+		"MAÇA ÇIK": return "kupa_mac"
+		"Maçı simüle et": kupa_sim_mac()
+		"YENİ DÖNEM": mk_yeni_donem()
+		"Federasyon teklifi": mk_fed_kabul()
+		"Kulüp teklifi": mk_klup_kabul()
+		"Görevi bırak":
+			var simdi := Time.get_ticks_msec() / 1000.0
+			if simdi - _birak_onay > 4.0: _birak_onay = simdi; mesaj = _hb("Emin misin? Milli görev biter; bir kez daha bas", "Are you sure? Your national-team job ends; press again")
+			else: _birak_onay = 0.0; mk_birak(); mesaj = ""
+		_: return kupa_bas(s, i)
+	return ""
+
+func mk_ozet() -> String:
+	var t := mk_takim()
+	var s := _hb("%s milli takımı · %d dönemi · federasyonun güveni %s", "%s national team · %d cycle · federation trust %s") % [str(t.ad), mk_yil(), yuzde(mk_guven())]
+	match str(mk.faz):
+		"cagri": s += _hb("\nKadro çağrısı: %d/%d. 3 kaleci, ülkenin kulübü olan en iyi 46 oyuncusundan seçilir.", "\nCall-up: %d/%d. Pick 3 goalkeepers; candidates are the country's best 46 players with clubs.") % [mk_kadro().size(), MK_KADRO]
+		"hazirlik": s += _hb("\nHazırlık maçları: %d/%d oynandı.", "\nFriendlies: %d/%d played.") % [(mk.hz as Array).filter(func(h): return not (h.s as Array).is_empty()).size(), MK_HAZIRLIK]
+		"son": s += "\n" + mesaj
+	return s
+
+# sol panel: çağrı listesi [seçili mi, çağrıldı mı, ad, mevki, kulüp, yetenek, yaş]
+func mk_aday_satirlari() -> Array:
+	var r: Array = []
+	var A := mk_adaylar()
+	for i in A.size():
+		var x: Array = A[i]
+		r.append([i == posmod(mk_sec, maxi(1, A.size())), mk_kadro().has(str(x[0])), str(x[0]), mevki_adi(str(x[1])), str(x[4]), yetenek(float(x[3])), int(x[5])])
+	return r
+# hazırlık maçları satırları: [rakip, skor ya da "–"]
+func mk_hazirlik_satirlari() -> Array:
+	return (mk.get("hz", []) as Array).map(func(h): return [str(kupa_takim(["mt", str(h.rk)]).get("ad", "?")), "–" if (h.s as Array).is_empty() else "%d-%d" % [int(h.s[0]), int(h.s[1])]])
+# dönem dönem: [yıl, sonuç, güven]
+func mk_tarih_satirlari() -> Array:
+	return (mk.get("tarih", []) as Array).map(func(x): return [int(x.y), MK_SEVIYE[clampi(int(x.sv), 0, 5)], int(x.gv)])
+
 # eşleşme satırları (ekran ve VR): her tur için [tur adı, [[ev, skor, dep, biz mi, kazanan 0/1/-1], ...]] (son tur önce)
 func kupa_turlari() -> Array:
 	var out := []
@@ -2496,6 +2856,7 @@ func kupa_turlari() -> Array:
 	return out
 
 func kupa_ozet() -> String:
+	if mk_var(): return mk_ozet()
 	if not kupa_var():
 		if bool(KUPALAR[kur_kupa].get("grup", false)): return "32 milli takım, 8 grup. Grubunda ilk iki olan Son 16'ya çıkar; sonrası tek maçlık eleme, berabere biterse penaltılar."
 		return "Kupanı ve kulübünü seç. Tek maçlık eleme; berabere biterse penaltılar. Kazanan bir sonraki tura çıkar."
