@@ -67,7 +67,7 @@ function enIyi11(liste) {
 }
 /* KM gücü (3–9): CBM kulüp gücü × lig itibarı, ligler arası karşılaştırılabilir */
 const kmGuc = (K, lk) => Math.max(3, Math.min(9, Math.round(K.guc * (0.55 + 0.45 * (ITIBAR[lk] ?? .6) / 1))));
-const LG = {}, KADRO = {}, HAVUZ = {}, KARIYER = {}, KLUP = [], KLUP_I = new Map();
+const LG = {}, KADRO = {}, HAVUZ = {}, KARIYER = {}, KLUP = [], KLUP_I = new Map(); const MILLI_ADAY = {};
 /* kariyer geçmişi (Champion 4.5.0'daki gibi): dunya.json oyuncu 'g' = [[başlangıç, bitiş(0=sürüyor), kulüp, maç, gol, kiralık?]], 'mi' = [A milli maç, gol] */
 const KAY = new Map();
 for (const l of Object.values(kaynak.ligler)) for (const c of l.kulupler) for (const o of c.oyuncular) if (o.k != null && (o.g || o.mi)) KAY.set(o.k, o);
@@ -129,6 +129,9 @@ const KISA = { TR: 'TÜR', EN: 'ING', DE: 'ALM', FR: 'FRA', ES: 'İSP', IT: 'İT
     const kl = yedek.find(o => o.mevki === 'KL'), yd = [kl, ...yedek.filter(o => o.mevki !== 'KL')].filter(Boolean).slice(0, 9);
     KADRO['mt:' + id] = { k: xi.map(o => [o.no, ad(o)]), y: yd.map(o => [o.no, ad(o), HARF[o.mevki] || 'O']) };
     HAVUZ['mt:' + id] = os.map(o => [o.no, ad(o), o.mevki, (o.ikinci || []).join(','), o.ca]);
+    /* G47 milli takım menajerliği: çağrı adayları — ülkenin kulübü olan en iyi 46 oyuncusu (kaleci en az 5), kulüp adıyla */
+    const akl = L.filter(o => o.mevki === 'KL').slice(0, 5), asa = L.filter(o => o.mevki !== 'KL').slice(0, 41);
+    MILLI_ADAY[id] = [...akl, ...asa].sort((a, b) => b.ca - a.ca).map(o => [ad(o), o.mevki, (o.ikinci || []).join(','), o.ca, klupAd(o.kulup) || '', o.yas || 0]);
     for (const o of os) { const k = KAY.get(o.anahtar); if (!k) continue;
       const g = (k.g || []).map(x => { const a = klupAd(x[2]); return a ? [x[0], x[1], klupNo(a), x[3] || 0, x[4] || 0, x[5] ? 1 : 0] : null; }).filter(Boolean);
       if (g.length || k.mi) KARIYER['mt:' + id + ':' + o.no] = k.mi ? [g, k.mi] : [g]; }
@@ -136,5 +139,6 @@ const KISA = { TR: 'TÜR', EN: 'ING', DE: 'ALM', FR: 'FRA', ES: 'İSP', IT: 'İT
   sira.push('mt');
 }
 fs.writeFileSync(CIKTI_K, JSON.stringify({ LG, KADRO, HAVUZ, KARIYER, KLUP, sira, kaynak: kaynak.guncel, sezon: kaynak.sezon }));
+fs.writeFileSync(CIKTI_K.replace(/\.json$/, '') + '-milli.json', JSON.stringify({ kaynak: kaynak.guncel, aday: MILLI_ADAY }));
 fs.rmSync(TMP, { recursive: true, force: true });
 console.log(sira.map(k => k + ':' + LG[k].t.length).join(' '), '| kulüp', Object.keys(KADRO).length, '| boyut', fs.statSync(CIKTI_K).size);

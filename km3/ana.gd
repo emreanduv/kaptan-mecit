@@ -225,6 +225,8 @@ func _ready() -> void:
 		var n := int(_arg.ligmd)
 		lig.d.mdc = {"c": snappedf(lig.maas_butcesi() * lig.MD_CEZA * (1.5 if n >= 2 else 1.0), .01), "y": n >= 2, "a": n}
 		lig._mal_ekle("mc", float(lig.d.mdc.c)); lig._mal_ekle("t", lig.maas_butcesi() * .3); lig.d.prim = 3; lig.mesaj = ""; lig.kaydet()
+	if _arg.has("ligkamp") and lig.var_mi(): lig.gorunum = "kamp"; lig.kamp_sec = int(_arg.get("ligkampsec", 1))   # 0.24.0: hazırlık kampı görünümü (--ligkampsec=k seçili yer)
+	if _arg.has("ligkampgit") and lig.var_mi(): lig.kamp_yap(int(_arg.ligkampgit)); lig.mesaj = ""   # deneme (0.24.0): kampa git (−1: yardımcı)
 	if _arg.has("ligkupa"): lig.kip = "kupa"   # deneme: kupa kipi (Tam Sürüm kilidi: --magaza=sahte)
 	if _arg.has("milli"):
 		# deneme: Milletler Kupası, katılım listesindeki takımla; n maçımızı simüle et (milli=21:2)
@@ -234,6 +236,15 @@ func _ready() -> void:
 			if _arg.has("kupakarne") and lig.kupa_benim_mac() != null:   # deneme: kupa karnesini doldur (ilk 11 oynadı sayılır)
 				lig._kupa_karne_yaz(Taktik.kadro_kur(lig.kupa_takim(lig.kupa.ben), str(lig.kupa.ben[0])).get("oy", []).map(func(x): return {"n": str(x.n), "not_": 5.6 + float(posmod(hash(str(x) + str(i)), 28)) / 10.0, "a": posmod(hash(str(i) + str(x)), 7) / 6}))
 			lig.kupa_sim_mac()
+	if _arg.has("ara") and lig.var_mi(): lig.ara(str(_arg.ara).replace("_", " "))   # deneme (G65): --ara=ist_sar
+	if _arg.has("millisayfa") and lig.var_mi(): lig.gorunum = "milli"; lig.milli_sec = int(_arg.millisayfa)
+	if _arg.has("millikariyer"):
+		# deneme (G47): milli takım kariyeri, katılım listesindeki ülkeyle; ":n" kadroyu açıklayıp n maç simüle eder (millikariyer=5:2)
+		var mp := str(_arg.millikariyer).split(":")
+		lig.sil(); lig.kip = "kupa"; lig.mk_basla(str(lig.kupa_katilim("mil")[int(mp[0])][1])); lig.mk_sec = 3
+		if mp.size() > 1:
+			lig.mk_acikla()
+			for i in int(mp[1]): lig.kupa_sim_mac()
 	if _arg.has("lig"): lig_goster(true)
 	if _arg.has("ligmac"): lig_mac_basla()
 	if _arg.has("mac"):
@@ -376,6 +387,14 @@ func _dis_basla() -> void:
 	if OS.has_feature("web"): JavaScriptBridge.eval("window.__cbmHazir = true", true)
 func _dis_kur(d: Dictionary) -> void:
 	dis.kur(d); M = dis; _lig_bitis = 0.0
+	# maç saati (G22, CBM): CBM "saat" gönderirse o (0 gece, 1 gün batımı, 2 gündüz); yoksa eşleşmeden sabit seçim:
+	# maçların çoğu akşam (gece %55, gün batımı %25, gündüz %20); aynı eşleşme her izleyişte aynı saatte oynanır
+	var sa := int(d.get("saat", -1))
+	if sa < 0:
+		var h := absi(hash(str(d.get("ev", {}).get("ad", "")) + "|" + str(d.get("dep", {}).get("ad", "")))) % 100
+		sa = 0 if h < 55 else (1 if h < 80 else 2)
+	if sec_saat: sec_saat.select(sa)
+	saat_uygula(sa)
 	if stad: stad.queue_free()
 	stad = Stadyum.new(); stad.hafif = hafif; dunya.add_child(stad)
 	stad.kur(M.T[0].kit, M.T[1].kit, veri.panolar)
@@ -1219,6 +1238,7 @@ func _ciz(dt: float) -> void:
 	var fark: int = M.T[_y(0)].score - M.T[_y(1)].score
 	ses.taraf_heyecan(clampf((yakin if hy == 0 else 0.0) + .15 * fark, 0, 1), clampf((yakin if hy == 1 else 0.0) - .15 * fark, 0, 1))
 	dakika.text = M.min_label() + "'"
+	_baski_serit(dt)
 	_kamera_guncelle(dt)
 
 var _yavas := 0.0
@@ -1329,6 +1349,13 @@ func _arayuz() -> void:
 	tabela = Label.new(); tabela.add_theme_font_size_override("font_size", 24)
 	dakika = Label.new(); dakika.add_theme_font_size_override("font_size", 24); dakika.add_theme_color_override("font_color", Color("#f3d35a"))
 	th.add_child(tabela); th.add_child(dakika)
+	# canlı baskı şeridi (G129): skorun altında ince çubuk; son ~20 sn'nin baskısı, renkler takımların formaları
+	var tv := VBoxContainer.new(); tv.add_theme_constant_override("separation", 4)
+	tp.remove_child(th); tp.add_child(tv); tv.add_child(th)
+	_bs_serit = HBoxContainer.new(); _bs_serit.add_theme_constant_override("separation", 0); _bs_serit.custom_minimum_size = Vector2(0, 5)
+	_bs_sol = ColorRect.new(); _bs_sag = ColorRect.new()
+	for c in [_bs_sol, _bs_sag]: c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c.custom_minimum_size = Vector2(0, 5); _bs_serit.add_child(c)
+	tv.add_child(_bs_serit)
 	ui.add_child(tp)
 	# afiş (orta)
 	afis = PanelContainer.new()
@@ -1543,6 +1570,25 @@ var dil_dugme: Button
 
 # ---------- yerleşim: dik telefon ekranında arayüz büyür, çentik / ana çubuk payı bırakılır ----------
 var _tp: Control
+var _bs_serit: HBoxContainer; var _bs_sol: ColorRect; var _bs_sag: ColorRect
+var _bs_onceki := [0.0, 0.0]; var _baski := .5
+
+# Canlı baskı şeridi: maçın akışı kaydındaki (G129) baskı birikiminin son ~20 sn'lik ortalaması; sol ev sahibi
+func _baski_serit(dt: float) -> void:
+	if _bs_serit == null: return
+	var var_mi: bool = "akis" in M and not M.akis.is_empty()
+	_bs_serit.visible = var_mi
+	if not var_mi: return
+	var top := [0.0, 0.0]
+	for a in M.akis: top[0] += float(a.bs[0]); top[1] += float(a.bs[1])
+	var d0: float = maxf(0.0, top[0] - _bs_onceki[0]); var d1: float = maxf(0.0, top[1] - _bs_onceki[1])
+	_bs_onceki = top
+	if d0 + d1 > 0.0001 and d0 + d1 < 5.0:
+		_baski = lerpf(_baski, d0 / (d0 + d1), 1.0 - exp(-dt / 20.0))
+	var ev: int = _y(0)
+	var oran: float = _baski if ev == 0 else 1.0 - _baski
+	_bs_sol.size_flags_stretch_ratio = maxf(.02, oran); _bs_sag.size_flags_stretch_ratio = maxf(.02, 1.0 - oran)
+	_bs_sol.color = Color(str(M.T[_y(0)].kit.c1)); _bs_sag.color = Color(str(M.T[_y(1)].kit.c1))
 var _imza: Control
 var _ak: Control
 var _yardim_yazi: Label
@@ -1826,10 +1872,27 @@ func lig_bas(i: int) -> void:
 	elif r == "menu": lig_goster(false)
 	elif r == "rapor": rapor_goster()
 	elif r == "kupa_mac": kupa_mac_basla()
+	elif r == "ara": _ara_sor()
 	elif r == "tam_al" or r == "tam_geri": _tam_islem(r == "tam_al")
 	else:
 		lig_ekran.satir = mini(lig_ekran.satir, lig.satirlar().size() - 1)
 		lig_ekran.yenile()
+
+# G65 arama: web'de (telefon uygulaması dahil) cihazın kendi giriş kutusu, masaüstünde küçük bir pencere; VR'de klavye yok
+func _ara_sor() -> void:
+	if vr:
+		lig.mesaj = Lig._hb("Arama telefonda ve bilgisayarda; VR'de klavye yok.", "Search works on phone and desktop; there is no keyboard in VR."); lig_ekran.yenile(); return
+	var bas := Lig._hb("Oyuncu, kulüp, lig ya da ülke ara (ör. “ist sar”, “sf ka”):", "Search a player, club, league or country (e.g. “ist sar”, “st ka”):")
+	if OS.has_feature("web"):
+		var r = JavaScriptBridge.eval("(function(){var r=prompt(" + JSON.stringify(bas) + ", " + JSON.stringify(lig.ara_q) + ");return r===null?'\\u0000':r})()", true)
+		var q := str(r)
+		if q != String.chr(0): lig.ara(q)
+		lig_ekran.yenile(); return
+	var dl := AcceptDialog.new(); dl.title = Lig._hb("Ara", "Search"); dl.dialog_text = bas
+	var le := LineEdit.new(); le.text = lig.ara_q; le.custom_minimum_size = Vector2(420, 40); dl.add_child(le); dl.register_text_enter(le)
+	dl.confirmed.connect(func(): lig.ara(le.text); lig_ekran.yenile(); dl.queue_free())
+	dl.canceled.connect(func(): dl.queue_free())
+	add_child(dl); dl.popup_centered(); le.grab_focus()
 
 # Tam Sürüm: satın al / geri yükle (Meta'da ödeme penceresi açılır; sonuç gelince lig ekranı ve VR paneli tazelenir)
 func _tam_islem(al: bool) -> void:
@@ -1850,7 +1913,7 @@ func lig_mac_basla() -> void:
 	# maç motorunda kullanıcı her zaman T[0]; sonuç Lig'de doğru ev/deplasman tarafına yazılır
 	var ev := Taktik.kadro_kur(lg.takimlar[biz], lg.id, dz, lig.kadro_haric(), lig.kadro_ek())   # 0.19.0 satılanlar yok; 0.18.0 transferler; cezalı ve sakat oyuncular kadroda yok; A takıma alınan gençler var (0.17.0)
 	ev["zih"] = _zih()
-	ev["moral"] = mini(99, lig.moral() + lig.prim_moral())   # 0.16.0: galibiyet primi oyuncuları kamçılar
+	ev["moral"] = mini(99, lig.moral() + lig.prim_moral() + lig.kamp_moral())   # 0.24.0: kamp uyumu ilk haftalarda   # 0.16.0: galibiyet primi oyuncuları kamçılar
 	ev["zin"] = lig.zindelik_3b()   # 0.14.0: antrenman zindeliği → oyuncularımızın başlangıç kondisyonu
 	var dep := lig.kulup_kadro(rk)   # 0.18.0: bize sattığı oyuncular rakipte oynamaz
 	lig_acik = false; lig_maci = true; _lig_bitis = 0.0

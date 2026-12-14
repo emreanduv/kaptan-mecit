@@ -13,6 +13,12 @@ Klipler (hepsi kaydın kendi zamanıyla; oyun kendi süresine göre örnekler):
   sevinc2      gol sevinci: kollar havada zafer, döngü                   (Victory, 40-180. kareler)
   dusme        faulle çelme yiyip öne düşme                              (soccer trip)
   tac          taç atışı: top başın arkasında, adım, iki elle atış       (throw in)
+  gk_hazir     kaleci hazır bekleyiş, topsuz, döngü                      (goalkeeper idle)
+  gk_tutus     kaleci topu göğsünde tutarak bekler, döngü               (goalkeeper idle (2))
+  gk_yuvarla   kaleci topu yerden yuvarlar (bırakış özgün 33. kare)     (goalkeeper pass)
+  gk_atis      kaleci elle uzağa atar (bırakış 44. kare)                 (goalkeeper overhand throw)
+  gk_vole      kaleci topu bırakıp havadan vurur (temas 64. kare)        (goalkeeper drop kick)
+  makas        makas / rövaşata vuruşu (temas 25. kare)                  (scissor kick)
 Her klipte: kare (16 dördey), kok_y (kalça yüksekliği - ayakta yükseklik, bizim ölçekte), yan (yanal yolun 0→1 oranı),
 ileri (ileri yolun 0→1 oranı), fps.
 Kullanım: python3 mixamo_al.py <npz klasörü> <hareket.json>
@@ -47,6 +53,12 @@ def main():
         'sevinc2': klip(f'{kok}/Victory.npz', 'sevinc2', 40, 180, 2),
         'dusme': klip(f'{kok}/soccer trip.npz', 'dusme', 0, 47, 1),
         'tac': klip(f'{kok}/throw in.npz', 'tac', 0, 84, 2),
+        'gk_hazir': klip(f'{kok}/goalkeeper idle.npz', 'gk_hazir', 0, 140, 2),
+        'gk_tutus': klip(f'{kok}/goalkeeper idle (2).npz', 'gk_tutus', 0, 100, 2),
+        'gk_yuvarla': klip(f'{kok}/goalkeeper pass.npz', 'gk_yuvarla', 0, 94, 2),
+        'gk_atis': klip(f'{kok}/goalkeeper overhand throw.npz', 'gk_atis', 0, 86, 2),
+        'gk_vole': klip(f'{kok}/goalkeeper drop kick.npz', 'gk_vole', 0, 118, 2),
+        'makas': klip(f'{kok}/scissor kick.npz', 'makas', 0, 84, 2),
     }
     for ad, k in yeni.items():
         j['klipler'][ad] = k

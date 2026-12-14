@@ -11,6 +11,7 @@ T=$(mktemp -d)
 git -C "$P" show "$ESKI:veri/cbm/v1/dunya.json" > "$T/eski.json"
 git -C "$P" show "$YENI:veri/cbm/v1/dunya.json" > "$T/yeni.json"
 node "$C/km28.mjs" "$C/cbm-src" "$T/yeni.json" "$T/km28.json" - >&2
+cp "$T/km28-milli.json" "$K/km3/veri/milli.json"   # G47: milli takım çağrı adayları
 python3 "$C/km-yaz.py" "$T/km28.json" "$T/yeni.json" "$T/eski.json" "$P/veri/gercek-dunya/v1" "$K" >&2
 node "$C/km3-takim.js" "$K" >&2
 echo "$YENI" > "$C/KAYNAK"

@@ -63,6 +63,8 @@ func yenile() -> void:
 	elif lig.var_mi() and lig.gorunum == "transfer": sol = _ist_panel(false, false, false, false, false, true)
 	elif lig.var_mi() and lig.gorunum == "kurul": sol = _ist_panel(false, false, false, false, false, false, true)
 	elif lig.var_mi() and lig.gorunum == "arsiv": sol = _ist_panel(false, false, false, false, false, false, false, true)   # 0.21.0
+	elif lig.var_mi() and lig.gorunum == "kamp": sol = _ist_panel(false, false, false, false, false, false, false, false, true)   # 0.24.0
+	elif lig.var_mi() and lig.gorunum in ["ara", "milli"]: sol = _ist_panel(false, false, false, false, false, false, false, false, false, lig.gorunum)   # G65
 	if dikey:
 		hb.add_child(_sag_panel()); hb.add_child(sol)
 	else:
@@ -79,7 +81,7 @@ func ciz() -> void:
 		b.text = lig.satir_metni(i, sec)
 		if S[i] in ["Lig", "Takımın", "Kupa"]: b.text = b.text.trim_prefix("‹  ").trim_suffix("  ›")   # okları yandaki düğmeler gösterir
 		var ana_eylem: bool = S[i] in ["MAÇA ÇIK", "SEZONA BAŞLA", "YENİ SEZON", "TAM SÜRÜM", "KUPAYA BAŞLA"]
-		if ((S[i] == "Kadro" and lig.gorunum == "kadro") or (S[i] == "Fikstür" and lig.gorunum == "fikstur") or (S[i] == "Gol krallığı" and lig.gorunum == "goller") or (S[i] == "Tarihçe" and lig.gorunum == "tarih") or (S[i] == "Ödüller" and lig.gorunum == "odul") or (S[i] == "İstatistik" and lig.gorunum == "ist") or (S[i] == "Rakip raporu" and lig.gorunum == "rakip") or (S[i] == "Kulüp raporu" and lig.gorunum == "kulup") or (S[i] == "Sezon seyri" and lig.gorunum == "seyir") or (S[i] == "Haberler" and lig.gorunum == "haber") or (S[i] == "Altyapı" and lig.gorunum == "altyapi") or (S[i] == "Transfer" and lig.gorunum == "transfer") or (S[i] == "Kurul" and lig.gorunum == "kurul") or (S[i] == "Arşiv" and lig.gorunum == "arsiv")) and not sec:   # açık görünüm sekmesi
+		if ((S[i] == "Kadro" and lig.gorunum == "kadro") or (S[i] == "Fikstür" and lig.gorunum == "fikstur") or (S[i] == "Gol krallığı" and lig.gorunum == "goller") or (S[i] == "Tarihçe" and lig.gorunum == "tarih") or (S[i] == "Ödüller" and lig.gorunum == "odul") or (S[i] == "İstatistik" and lig.gorunum == "ist") or (S[i] == "Rakip raporu" and lig.gorunum == "rakip") or (S[i] == "Kulüp raporu" and lig.gorunum == "kulup") or (S[i] == "Sezon seyri" and lig.gorunum == "seyir") or (S[i] == "Haberler" and lig.gorunum == "haber") or (S[i] == "Altyapı" and lig.gorunum == "altyapi") or (S[i] == "Transfer" and lig.gorunum == "transfer") or (S[i] == "Kurul" and lig.gorunum == "kurul") or (S[i] == "Arşiv" and lig.gorunum == "arsiv") or (S[i] == "Kamp" and lig.gorunum == "kamp")) and not sec:   # açık görünüm sekmesi
 			b.add_theme_stylebox_override("normal", _kutu(Color("#3d4a5c"), 6, 7)); b.add_theme_color_override("font_color", ALTIN); continue
 		var c := ALTIN if sec else (Color("#e5722f") if ana_eylem else SERIT)
 		b.add_theme_stylebox_override("normal", _kutu(c, 6, 7))
@@ -344,13 +346,15 @@ func _odul_panel() -> Control:
 # rakip=true: sıradaki rakibin raporu (aynı satır biçimi)
 # seyir=true: sezon seyri (üstte hafta hafta sıra grafiği, altında özet satırları)
 # haber=true: haberler (FM'deki gelen kutusu; hafta hafta, en yeni üstte)
-func _ist_panel(rakip := false, seyir := false, kulup := false, haber := false, altyapi := false, transfer := false, kurul := false, arsiv := false) -> Control:
+func _ist_panel(rakip := false, seyir := false, kulup := false, haber := false, altyapi := false, transfer := false, kurul := false, arsiv := false, kamp := false, g65 := "") -> Control:
 	var p := PanelContainer.new(); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.add_theme_stylebox_override("panel", _kutu(PANEL, 6, 0))
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); p.add_child(v)
-	var bas := "ARŞİV  ·  %s  ·  %s" if arsiv else "YÖNETİM KURULU  ·  %s  ·  %s sezonu" if kurul else "TRANSFER  ·  %s  ·  %s sezonu" if transfer else "ALTYAPI  ·  %s  ·  %s sezonu" if altyapi else "HABERLER  ·  %s  ·  %s sezonu" if haber else "KULÜP RAPORU  ·  %s  ·  %s sezonu" if kulup else "SEZON SEYRİ  ·  %s  ·  %s sezonu" if seyir else ("RAKİP RAPORU  ·  %s  ·  %s sezonu" if rakip else "İSTATİSTİKLER  ·  %s  ·  %s sezonu")
-	v.add_child(_serit(bas % [lig.lig_veri().ad, lig.sezon_adi()]))
-	var R := lig.arsiv_raporu() if arsiv else lig.kurul_raporu() if kurul else lig.transfer_raporu() if transfer else lig.altyapi_raporu() if altyapi else lig.haberler() if haber else lig.kulup_raporu() if kulup else lig.sezon_seyri() if seyir else (lig.rakip_raporu() if rakip else lig.istatistik())
+	var bas := "HAZIRLIK KAMPI  ·  %s  ·  %s sezonu" if kamp else "ARŞİV  ·  %s  ·  %s" if arsiv else "YÖNETİM KURULU  ·  %s  ·  %s sezonu" if kurul else "TRANSFER  ·  %s  ·  %s sezonu" if transfer else "ALTYAPI  ·  %s  ·  %s sezonu" if altyapi else "HABERLER  ·  %s  ·  %s sezonu" if haber else "KULÜP RAPORU  ·  %s  ·  %s sezonu" if kulup else "SEZON SEYRİ  ·  %s  ·  %s sezonu" if seyir else ("RAKİP RAPORU  ·  %s  ·  %s sezonu" if rakip else "İSTATİSTİKLER  ·  %s  ·  %s sezonu")
+	if g65 == "ara": v.add_child(_serit(Lig._hb("ARAMA  ·  “%s”", "SEARCH  ·  “%s”") % lig.ara_q))
+	elif g65 == "milli": v.add_child(_serit(Lig._hb("MİLLİ TAKIM  ·  %s", "NATIONAL TEAM  ·  %s") % (Dil.cevir(lig.milli_adi()) if Dil.en else lig.milli_adi())))
+	else: v.add_child(_serit(bas % [lig.lig_veri().ad, lig.sezon_adi()]))
+	var R := lig.arama_raporu() if g65 == "ara" else lig.milli_raporu() if g65 == "milli" else lig.kamp_raporu() if kamp else lig.arsiv_raporu() if arsiv else lig.kurul_raporu() if kurul else lig.transfer_raporu() if transfer else lig.altyapi_raporu() if altyapi else lig.haberler() if haber else lig.kulup_raporu() if kulup else lig.sezon_seyri() if seyir else (lig.rakip_raporu() if rakip else lig.istatistik())
 	if R.is_empty():
 		v.add_child(_ic(_etiket("Haberler ilk hafta oynanınca gelir." if haber else "Sezon seyri ilk hafta oynanınca başlar." if seyir else ("Sezon bitti; rakip raporu yeni sezonda." if rakip else "İstatistikler ilk hafta oynanınca dolar."), 15, SOLUK)))
 		return p
@@ -449,13 +453,14 @@ func _tablo_satir(vals: Array, sira: int, baslik: bool, biz: bool, form: String,
 	var st := _kutu(c, 0, 0); st.content_margin_top = 2; st.content_margin_bottom = 2; st.content_margin_left = 0; st.content_margin_right = 8
 	p.add_theme_stylebox_override("panel", st)
 	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 0); p.add_child(hb)
-	# sıra şeridi: şampiyonluk altın, ilk dört yeşil, son üç kırmızı
+	# sıra şeridi: şampiyonluk altın, ilk dört yeşil (2. ligde ilk üç: çıkış), son üç kırmızı (2. ligde yok)
 	var cizgi := ColorRect.new(); cizgi.custom_minimum_size = Vector2(5, 0)
 	cizgi.color = Color(0, 0, 0, 0)
 	if not baslik and n > 0:
+		var alt := lig.kip == "lig" and lig.var_mi() and lig.alt_mi()   # G40: 2. ligde ilk üç çıkar, düşme yok
 		if sira == 1: cizgi.color = ALTIN
-		elif sira <= 4: cizgi.color = YESIL
-		elif sira > n - 3: cizgi.color = KIRMIZI
+		elif sira <= (Lig.KUME_N if alt else 4): cizgi.color = YESIL
+		elif sira > n - 3 and not alt: cizgi.color = KIRMIZI
 	if gec: cizgi.color = YESIL     # Milletler Kupası: gruptan çıkan
 	hb.add_child(cizgi)
 	var boy := 14 if baslik else 15
@@ -629,8 +634,8 @@ static func _kutu(c: Color, r: int, m: int) -> StyleBoxFlat:
 
 # ---------- kupa ----------
 func _kupa_baslik() -> Control:
-	var K: Dictionary = lig.kupa_tanim(lig.kupa.id) if lig.kupa_var() else lig.KUPALAR[lig.kur_kupa]
-	var t: Dictionary = lig.kupa_takim(lig.kupa.ben) if lig.kupa_var() else {}
+	var K: Dictionary = lig.kupa_tanim(lig.kupa.id) if lig.kupa_var() else (lig.kupa_tanim("mil") if lig.mk_var() else lig.KUPALAR[lig.kur_kupa])
+	var t: Dictionary = lig.mk_takim() if lig.mk_var() else (lig.kupa_takim(lig.kupa.ben) if lig.kupa_var() else {})
 	if t.is_empty():
 		var KK: Array = lig.kupa_katilim(K.id)
 		t = lig.kupa_takim(KK[posmod(lig.kur_kupa_takim, KK.size())])
@@ -639,7 +644,7 @@ func _kupa_baslik() -> Control:
 	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 16); p.add_child(hb)
 	var yazi_renk := Color(t.c2) if Mac.renk_farki(t.c1, t.c2) > 128 else Color.WHITE
 	hb.add_child(_etiket(t.ad, 26, yazi_renk))
-	var al := _etiket("KUPA  ·  " + K.ad + " · " + K.kita + ("  ·  " + lig.kupa_tur_adi(int(lig.kupa.tur)) if lig.kupa_var() and not lig.kupa.bitti and not lig.kupa.elendi else ""), 17, yazi_renk)
+	var al := _etiket((Lig._hb("MİLLİ TAKIM  ·  %d dönemi  ·  ", "NATIONAL TEAM  ·  %d cycle  ·  ") % lig.mk_yil() if lig.mk_var() else "KUPA  ·  ") + K.ad + " · " + K.kita + ("  ·  " + lig.kupa_tur_adi(int(lig.kupa.tur)) if lig.kupa_var() and not lig.kupa.bitti and not lig.kupa.elendi else ""), 17, yazi_renk)
 	al.size_flags_horizontal = Control.SIZE_EXPAND_FILL; al.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hb.add_child(al)
 	return p
@@ -648,6 +653,25 @@ func _kupa_panel() -> Control:
 	var p := PanelContainer.new(); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.add_theme_stylebox_override("panel", _kutu(PANEL, 6, 0))
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); p.add_child(v)
+	if lig.mk_var():   # G47: milli takım kariyeri
+		var faz := str(lig.mk.faz)
+		if faz == "cagri":
+			v.add_child(_serit(Lig._hb("KADRO ÇAĞRISI  ·  %s  ·  %d/%d", "CALL-UP  ·  %s  ·  %d/%d") % [str(lig.mk_takim().ad), lig.mk_kadro().size(), Lig.MK_KADRO]))
+			var k := 1
+			for x in lig.mk_aday_satirlari():
+				v.add_child(_gol_satir(["✓" if x[1] else "", "%s  (%s)" % [x[2], x[3]], "%s · %d" % [x[4], int(x[6])], str(x[5])], k, false, x[0])); k += 1
+			return p
+		if not (lig.mk.get("hz", []) as Array).is_empty():
+			v.add_child(_serit(Lig._hb("HAZIRLIK MAÇLARI", "FRIENDLIES")))
+			var k := 1
+			for h in lig.mk_hazirlik_satirlari():
+				v.add_child(_gol_satir([str(k), Dil.cevir(str(lig.mk_takim().ad)) + "  –  " + Dil.cevir(str(h[0])), "", str(h[1])], k, false, false)); k += 1
+		if not lig.mk_tarih_satirlari().is_empty():
+			v.add_child(_serit(Lig._hb("DÖNEMLER", "CYCLES")))
+			var k := 1
+			for x in lig.mk_tarih_satirlari():
+				v.add_child(_gol_satir([str(x[0]), Dil.cevir(str(x[1])) if Dil.en else str(x[1]), Lig._hb("güven", "trust"), Lig.yuzde(int(x[2]))], k, false, false)); k += 1
+		if not lig.kupa_var(): return p
 	if not lig.kupa_var():
 		var K: Dictionary = lig.KUPALAR[lig.kur_kupa]
 		v.add_child(_serit("KATILAN KULÜPLER  ·  " + K.ad + "  ·  %d kulüp" % int(K.n)))
