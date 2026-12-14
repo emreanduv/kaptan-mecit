@@ -1811,6 +1811,14 @@ func oto_degisiklik() -> void:
 		var kac := maxi(0, mini(mini(k.hak - sakla, (k.hak - sakla) if k.ara <= 1 else (2 if e == 58 else 1)), 3))
 		for x in plan_kur(ti, kac): degistir(ti, x.p, x.b, x.neden)
 
+# devre arası sineması (ana.gd): oyuncular soyunma odasından dönmeden ikinci yarı dizilişi kurulsun diye
+# devre arasının bekleme süresi beklenmeden ikinci yarı hazırlığı (kaleler değişir, santra dizilişi) hemen yapılır.
+func devre_bitir() -> void:
+	if state != "half" or not after.is_valid(): return
+	var f := after
+	after = Callable()
+	f.call()
+
 func mola(kac: int) -> void:
 	if demo: return
 	for ti in 2:

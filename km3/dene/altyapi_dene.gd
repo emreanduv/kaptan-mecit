@@ -63,6 +63,9 @@ func _init() -> void:
 		var gb := float(L.altyapi_adaylar()[0].ca) - ca_a
 		_h(ga > gb and gb > 0.0, "gelişim A takım %f / altyapı %f" % [ga, gb])
 		# Yoğun > Dinlenme
+		# gelişim 0,1'e yuvarlanıyor: potansiyele yakın bir aday iki antrenmanda da aynı 0,2'yi alabiliyordu (taban kırılması,
+		# 14 Ara 2026). Karşılaştırma için adaya gelişecek pay bırakılır; formül değişmez.
+		L.altyapi_adaylar()[0].pot = float(L.altyapi_adaylar()[0].ca) + 60.0
 		var k := L.d.duplicate(true)
 		# eşli karşılaştırma: iki hafta aynı rastgele tohumla oynanır, yalnız antrenman farkı kalır (kararsız deneme düzeltmesi, 14 Ara 2026)
 		seed(20261214); L.d.ant = 3; var c0 := float(L.altyapi_adaylar()[0].ca); L.haftayi_simule(); var yog := float(L.altyapi_adaylar()[0].ca) - c0

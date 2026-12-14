@@ -6,7 +6,7 @@ extends Node
 class_name StadMuzik
 
 const KLASOR := "res://ses/stad/"
-const SES := {"giris": -9.0, "gol": -6.0, "bitis": -8.0}   # spiker ve tribünün altında kalsın
+const SES := {"giris": -9.0, "gol": -6.0, "bitis": -8.0, "devre": -10.0}   # spiker ve tribünün altında kalsın
 
 var acik := true
 var _oy: AudioStreamPlayer
