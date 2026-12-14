@@ -1,15 +1,13 @@
 # KM ↔ CBM eşleme raporu
 
-14.12.2026 22:46 (İstanbul) · durum: **SARI**
+14.12.2026 23:00 (İstanbul) · durum: **SARI**
 
 Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak kümenin iki tarafa da yansıyıp yansımadığını denetler. Kaynak: `araclar/esleme-denetimi.py`, iş akışı `esleme-denetimi.yml` (her gün, her main/champion-4 gönderiminde).
 
 ## Uyarı
 
-- ! Gelişim Defteri'nde bir tarafta yapılıp ötekinde bekleyen 6 iş:
+- ! Gelişim Defteri'nde bir tarafta yapılıp ötekinde bekleyen 4 iş:
     - G17 düzenleme + paket (KM ✓ · CBM ⏳)
-    - G47 milli takım menajerliği (KM ⏳ · CBM ✓)
-    - G50 yalnız milli takım kariyeri (KM ⏳ · CBM ✓)
     - G59 federasyon, hakem/VAR, disiplin, medya (KM ⏳ · CBM ✓)
     - G63 gerçek veriyle kalibrasyon (kaynaklı rakamlar) (KM ⏳ · CBM ✓)
     - G65 arama ve milli takım sayfaları (KM ⏳ · CBM ✓)
