@@ -3,6 +3,11 @@
 
 
 
+## 14 Ara (günlük görev): KM3 0.24.0 — Hazırlık kampı · Tam Sürüm hâlâ Emre'yi bekliyor
+- Tam Sürüm (1,99 $; ücretsiz indirme + oyun içinde Tam Sürüm) kodda hazır (0.11.0+). Add-on `tam_surum` taslakta; Data Use Checkup'taki satın alma beyanı ve add-on yayını Emre'nin. Bu oturum Meta'da hiçbir şeyi değiştirmedi; Quest derlemesi tetiklenmedi.
+- Lig: **Hazırlık kampı** (km3/OKU.md → 0.24.0; Gelişim Defteri G62, CBM'de ✓): kariyer ve her yeni sezon kamp ekranında açılır; beş kamp türü (kendi tesislerimiz, dağ, yüksek irtifa, sıcak iklim, yurt dışı turu) bedel, zindelik, takım uyumu (ilk 8 haftada güce/morale, söner) ve başka liglerin kulüplerine karşı hazırlık maçlarıyla; seçmeden maça çıkılırsa yardımcı bütçeye göre kurar. Kulüp raporu (teknik ekip + MALİYE, mali denetime girer), 1. hafta haberleri, tarihçe ve arşiv; TR/EN, ekran + VR. Deneme `dene/kamp_dene.gd` hata=0; lig, maliye, transfer, teklif, kurul, arşiv, tamsurum, rakip, rapor, haber, altyapı, basın, antrenman (eski satır sırası denemede düzeltildi), moral, kaptan, maçın akışı, mali denetim, ist, sakatlık, disiplin, kupa, milli, camia denemeleri temiz (karne/dil çıkışta Godot'nun bilinen başsız çökmesi; sonuç TAMAM). 844×390 TR/EN, 390×844 ve VR ekran görüntüsüyle bakıldı. Ekrandaki sürüm 0.24.0.
+- Web: emreanduv.github.io/kaptan-mecit-3 km3-web.yml (zorla=1) ile güncellendi (0.24.0); Playwright 844×390 ve 390×844'te sayfa hatası yok. Mağaza derlemesi yok. Gelişim Defteri G62'nin KM hücresi (emreanduv-tamga-yolu) bu oturumun erişiminde değil; ✓ yapılmalı.
+
 ## 13 Ara (günlük görev): KM3 0.23.0 — Mali denetim (başabaş kuralı) · Tam Sürüm hâlâ Emre'yi bekliyor
 - Tam Sürüm (1,99 $; ücretsiz indirme + oyun içinde Tam Sürüm) kodda hazır (0.11.0+). Add-on `tam_surum` taslakta; Data Use Checkup'taki satın alma beyanı ve add-on yayını Emre'nin. Bu oturum Meta'da hiçbir şeyi değiştirmedi; Quest derlemesi tetiklenmedi.
 - Lig: **Mali denetim** (km3/OKU.md → 0.23.0; Gelişim Defteri G76, CBM'de ✓): son 3 sezonun gelir − gideri maaş bütçesinin %10'undan fazla zarar gösteremez (model rakam, kurum adı yok). Kulüp raporu MALİYE'de tahmin (uygun / sınırda / aşıyor), aşacaksa denetçi uyarısı ve not; sezon sonunda karar tarihçe + arşivde; ihlalde yeni sezon başında para cezası, üst üste ikincisinde 1,5 kat + yaz transfer yasağı (satış serbest). Güvene etkisi var. TR/EN, ekran + VR (VR kulüp raporunda sağ panelle yinelenen satırlar çıkarıldı, MALİYE sığdı). Deneme `dene/mali_denetim_dene.gd` hata=0; lig, maliye, transfer, teklif, kurul, arşiv, tamsurum, rakip, rapor, haber, altyapı, basın, antrenman, moral, kaptan, dil, maçın akışı, karne, ist, sakatlık, disiplin, kupa, milli, camia denemeleri temiz (karne/dil çıkışta Godot'nun bilinen başsız çökmesi; sonuç TAMAM). 844×390 TR/EN, 390×844 ve VR ekran görüntüsüyle bakıldı. Ekrandaki sürüm 0.23.0.
@@ -12,6 +17,21 @@
 - Emre: penaltıda rakip vuruştan önce topa koştu. Kural taraması (`motor/mac.gd`): penaltıda kullanan ve kaleci dışında herkes ceza sahası ve 9,15 m dışında, savunan kaleci çizgide; kale vuruşunda rakip ceza sahası dışında; takım arkadaşının bilerek attığı pası kaleci elle tutmaz (ayakla hemen oynar). Ofsayt, faul/kart, avantaj, taç, korner, aut, santra, VAR zaten doğruydu. Eksik: el topu kuralı yok. Testler: `dene/penalti_dene.gd`, `dene/kale_vurusu_dene.gd`. Web (742af0f) ve TestFlight 1.7.13 (59).
 - CBM 4.27.7 (136) TestFlight'ta: aynı kurallar CBM motorunda (kaynak legend-heads `cbm4-kaynak` cc344d8, `src/mac/motor.js` `kutuDisiNokta`; test `test/kural.test.mjs`: önce penaltıda 23, kale vuruşunda 61 ihlal, sonra 0). champion-4 1e8bbcc.
 
+## 14 Ara gece: 1.7.20 TestFlight — milli takım kariyeri (G47 + G50)
+- KM3 0.26.0: Kupalar → Milletler Kupası → MİLLİ GÖREVE BAŞLA; 46 adaydan 23'lük çağrı, kura, üç hazırlık maçı, turnuva, federasyon güveni, dönem sonu yeni dönem / federasyon / kulüp teklifi. Deneme `km3/dene/milli_kariyer_dene.gd` TAMAM; milli, kupa, kupa karnesi, lig, küme denemeleri temiz. Web 87caea7, TestFlight KM 1.7.20 ve CBM 4.27.7 (141) başarılı.
+
+## 14 Ara gece: 1.7.19 TestFlight — oynanabilir 2. ligler (G40)
+- KM3 0.25.0: 25 ülkenin 2. ligi, 2. lig kulübüyle kariyer, sezon sonunda 3 düşer 3 çıkar, kulüp kadrosunu yanında götürür, üyelik kayıtta; düşünce kariyer 2. ligde (hedef: Üst lige çıkmak). Deneme `km3/dene/kume_dene.gd` TAMAM; lig, arşiv, teklif, transfer, kupa, haber, maliye, camia, kurul, seyir, kamp, milli, mali denetim denemeleri temiz (mali denetimin 2. bölümü ilk haftanın sonucuna bağlı, önceden de ara sıra düşüyordu). Web d1ade7b, TestFlight KM 1.7.19 ve CBM 4.27.7 (140) tetiklendi.
+
+## 14 Ara akşam: 1.7.18 TestFlight (KM ↔ CBM eşleme)
+- Canlı baskı şeridi (G129): skorun altında ince çubuk, son ~20 sn'nin baskısı, renkler takım formaları; maçın akışı raporuyla (0.22.0) birlikte G129 KM'de tamam.
+- CBM izleme modunda maç saati (G22): CBM `saat` gönderirse o, yoksa eşleşmeden sabit seçim (gece %55, gün batımı %25, gündüz %20).
+- Gelişim Defteri: KM'de G51 (arşiv, 0.21.0), G62 (hazırlık kampı, 0.24.0), G129 ✓; CBM'de G22 ✓.
+## 14 Ara: 1.7.17 TestFlight
+- Kaleci topu elinde: göğsünde tutar, son 0,4 sn'de atışa hazırlanır; bırakınca topun hızına göre yerden yuvarlar, elle uzağa atar ya da bırakıp havadan vurur (Mixamo: goalkeeper idle (2), pass, overhand throw, drop kick).
+- Kaleci hazır bekleyişi (top yakın, kaleci duruyor) gerçek kayıt döngüsü (goalkeeper idle); yana kayarken el yapımı duruş sürer.
+- Yüksek ortaların ~%22'si makas (rövaşata) vuruşuyla karşılanır: sırtı rakip kaleye dönük, top başın üstünden (Mixamo: scissor kick). Yalnız görünüş; maç kuralı ve skor aynı.
+- App Store'da 1.7.11 yayında: `store/SON-SURUM` 1.7.11.
 ## 13 Ara gece: 1.7.16 TestFlight
 - Maç önü seremonisinde kaleciler de düz duruyor (hazır duruşa geçmiyor; `Futbolcu.seremoni`).
 - Faulle düşme (çelme yiyip öne kapaklanma) ve taç atışı (top başın arkasında bekleyiş, iki elle atış) gerçek hareket kaydı: Mixamo Futbol Oyun Paketi (soccer trip, throw in).

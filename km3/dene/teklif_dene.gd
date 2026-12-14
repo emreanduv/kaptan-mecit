@@ -152,8 +152,12 @@ func _init() -> void:
 			var g0: Dictionary = L.gidenler()[0]
 			var kb2 := L._kadro(true)
 			_h(not (kb2.oy + kb2.yedek).any(func(o): return str(o.n) == str(g0.n)), "yeni sezonda satılan kadromuzda")
-			var ka2 := L.kulup_kadro(int(g0.k))
-			_h((ka2.oy + ka2.yedek).any(func(o): return str(o.n) == str(g0.n)), "yeni sezonda alıcıda yok")
+			# G40 (küme düşme/çıkma): alıcı kulüp küme değiştirip ligimizden çıkmış olabilir (k = -1); o zaman adı kayıtta kalır
+			if int(g0.k) >= 0:
+				var ka2 := L.kulup_kadro(int(g0.k))
+				_h((ka2.oy + ka2.yedek).any(func(o): return str(o.n) == str(g0.n)), "yeni sezonda alıcıda yok")
+			else:
+				_h(str(g0.get("ka", "")) != "", "ligden çıkan alıcının adı kayıtta yok")
 		_h(L.mal("ts") == 0.0, "gelir yeni sezona taşındı")
 		# Verilerimi sil
 		L.sil(); _h(not L.var_mi() and L.gidenler().is_empty() and L.teklifler().is_empty(), "silme")

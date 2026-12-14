@@ -45,6 +45,7 @@ func _init() -> void:
 	for i in 6: L.haftayi_simule()
 	_h(L.zindelik() == 88, "Dengeli 6 hafta sonra zindelik 88 değil: %d" % L.zindelik())
 	var g0 := L._guc_m(L.biz())
+	ai = L.satirlar().find("Antrenman")   # 0.24.0: ilk maçtan sonra Kamp satırı gider
 	# Yoğun: güç artar, zindelik düşer
 	L.kay(ai, 3)   # 0 → 3 Yoğun
 	_h(L.antrenman() == 3, "Yoğun seçilmedi")

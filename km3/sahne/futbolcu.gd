@@ -496,6 +496,10 @@ var _egim_t := 0.0
 var _egim_yaw := 0.0
 var _son_yol := -1.0
 var _dusuyor := false
+var _makas := false          # bu kafa topu makas vuruşu olarak mı oynanıyor
+var _kafa_onceki := 0.0
+var _elde := 0.0             # kaleci topu elinde tutuyordu (sn önce sıfırlanır)
+var _atis_klip := ""         # kalecinin seçtiği atış: gk_yuvarla / gk_atis / gk_vole
 var _q: Array = []
 
 static func _hareket_yukle() -> void:
@@ -628,9 +632,61 @@ func _poz_ham(p, M, now: float, gol_takim: int) -> void:
 	var kuruyor: bool = "kur" in p and p.kur > 0
 	var vuruyor: bool = (M.ball.kicker == p and p.cd > .1) or kuruyor
 	# kafa vuruşu: gerçek dikey sıçrama kaydı (CMU 13_40) + üstüne baş/göğüs vuruşu
+	if "kafa" in p:
+		if p.kafa > 0 and _kafa_onceki <= 0:
+			_makas = _hareket.has("makas") and randf() < .22      # yüksek ortaların bir kısmı makas vuruşuyla karşılanır
+		_kafa_onceki = p.kafa
 	if "kafa" in p and p.kafa > 0 and _hareket.has("kafa"):
 		_son_yol = p.anim
+		if _makas:
+			# makas: sırtı rakip kaleye döner, top başın üstünden kaleye gider
+			var arka := 0.0 if M.fwd_of(p.team) < 0 else PI
+			yaw += wrapf(arka - yaw, -PI, PI) * .35
+			var Mk: Dictionary = _hareket.makas
+			var k_: float = clampf(1.0 - p.kafa / .5, 0, 1)
+			_klip_bas(Mk, lerpf(10.0, 40.0, k_) / 2.0 / float(Mk.kare.size() - 1))   # temas (özgün 25. kare) vuruşun ortasında
+			return
 		_kafa_mocap(p); return
+	# kaleci topu elinde: göğsünde tutar, son 0,4 sn'de atışa hazırlanır; bırakınca topun hızına göre yuvarlar, atar ya da havadan vurur
+	if p.role == "G" and _hareket.has("gk_tutus"):
+		var tutuyor: bool = M.ball.owner == p and not p.ayak
+		if tutuyor:
+			_elde = .5; _atis_klip = ""
+			_son_yol = p.anim
+			var hold: float = p.hold
+			if hold < .6:
+				var Tt: Dictionary = _hareket.gk_tutus
+				_klip_bas(Tt, fposmod(now / float(Tt.sure), 1.0))
+			else:
+				var Ta: Dictionary = _hareket.gk_atis
+				_klip_bas(Ta, lerpf(0.0, 14.0, clampf((hold - .6) / .4, 0, 1)) / 2.0 / float(Ta.kare.size() - 1))
+			iskelet.set_bone_pose_position(0, Vector3.ZERO)
+			return
+		if _elde > 0 and M.ball.kicker == p and p.cd > 0:
+			if _atis_klip == "":
+				var bvx: float = M.ball.vx if "vx" in M.ball else 15.0
+				var bvy: float = M.ball.vy if "vy" in M.ball else 0.0
+				var bvz: float = M.ball.vz if "vz" in M.ball else 0.0
+				var hz := sqrt(bvx * bvx + bvy * bvy)
+				_atis_klip = "gk_vole" if (hz > 22 or bvz > 6) else ("gk_atis" if hz > 12 else "gk_yuvarla")
+			var Ka: Dictionary = _hareket[_atis_klip]
+			var temas: float = {"gk_vole": 64.0, "gk_atis": 44.0, "gk_yuvarla": 33.0}[_atis_klip]
+			var f_ := lerpf(temas - 4.0, temas + 16.0, clampf((.35 - p.cd) / .35, 0, 1))
+			_son_yol = p.anim
+			_klip_bas(Ka, f_ / 2.0 / float(Ka.kare.size() - 1))      # kök yüksekliği kayıttan (yuvarlarken çömelir)
+			return
+		_elde = maxf(0.0, _elde - .05) if M.ball.kicker != p else _elde
+	# kaleci hazır bekleyişi (top yakın, kaleci duruyor): gerçek kayıt, döngü; yana kayarken el yapımı duruş sürer
+	if kaleci_hazir and spd < .6 and _hareket.has("gk_hazir"):
+		_son_yol = p.anim
+		var fwd_: float = M.fwd_of(p.team)
+		var bak_ := Vector2(M.ball.x - p.x, M.ball.y - p.y)
+		var hedef_yaw := atan2(bak_.x, bak_.y) if bak_.length() > .5 else (0.0 if fwd_ > 0 else PI)
+		yaw += wrapf(hedef_yaw - yaw, -PI, PI) * .15
+		var Hz: Dictionary = _hareket.gk_hazir
+		_klip_bas(Hz, fposmod(now / float(Hz.sure) + float(p.no) * .31, 1.0))
+		iskelet.set_bone_pose_position(0, Vector3.ZERO)
+		return
 	# kaleci plonjonu / göğse alma ve kayarak müdahale: gerçek hareket kaydı (Mixamo Futbol Oyun Paketi)
 	if p.role == "G" and p.ucus > 0 and _hareket.has("plonjon_sol"):
 		_son_yol = p.anim
