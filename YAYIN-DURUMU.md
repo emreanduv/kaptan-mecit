@@ -17,6 +17,9 @@
 - Emre: penaltıda rakip vuruştan önce topa koştu. Kural taraması (`motor/mac.gd`): penaltıda kullanan ve kaleci dışında herkes ceza sahası ve 9,15 m dışında, savunan kaleci çizgide; kale vuruşunda rakip ceza sahası dışında; takım arkadaşının bilerek attığı pası kaleci elle tutmaz (ayakla hemen oynar). Ofsayt, faul/kart, avantaj, taç, korner, aut, santra, VAR zaten doğruydu. Eksik: el topu kuralı yok. Testler: `dene/penalti_dene.gd`, `dene/kale_vurusu_dene.gd`. Web (742af0f) ve TestFlight 1.7.13 (59).
 - CBM 4.27.7 (136) TestFlight'ta: aynı kurallar CBM motorunda (kaynak legend-heads `cbm4-kaynak` cc344d8, `src/mac/motor.js` `kutuDisiNokta`; test `test/kural.test.mjs`: önce penaltıda 23, kale vuruşunda 61 ihlal, sonra 0). champion-4 1e8bbcc.
 
+## 14 Ara gece: 1.7.20 TestFlight — milli takım kariyeri (G47 + G50)
+- KM3 0.26.0: Kupalar → Milletler Kupası → MİLLİ GÖREVE BAŞLA; 46 adaydan 23'lük çağrı, kura, üç hazırlık maçı, turnuva, federasyon güveni, dönem sonu yeni dönem / federasyon / kulüp teklifi. Deneme `km3/dene/milli_kariyer_dene.gd` TAMAM; milli, kupa, kupa karnesi, lig, küme denemeleri temiz. Web 87caea7, TestFlight KM 1.7.20 ve CBM 4.27.7 (141) başarılı.
+
 ## 14 Ara gece: 1.7.19 TestFlight — oynanabilir 2. ligler (G40)
 - KM3 0.25.0: 25 ülkenin 2. ligi, 2. lig kulübüyle kariyer, sezon sonunda 3 düşer 3 çıkar, kulüp kadrosunu yanında götürür, üyelik kayıtta; düşünce kariyer 2. ligde (hedef: Üst lige çıkmak). Deneme `km3/dene/kume_dene.gd` TAMAM; lig, arşiv, teklif, transfer, kupa, haber, maliye, camia, kurul, seyir, kamp, milli, mali denetim denemeleri temiz (mali denetimin 2. bölümü ilk haftanın sonucuna bağlı, önceden de ara sıra düşüyordu). Web d1ade7b, TestFlight KM 1.7.19 ve CBM 4.27.7 (140) tetiklendi.
 
