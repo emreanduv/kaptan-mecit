@@ -17,6 +17,10 @@
 - Emre: penaltıda rakip vuruştan önce topa koştu. Kural taraması (`motor/mac.gd`): penaltıda kullanan ve kaleci dışında herkes ceza sahası ve 9,15 m dışında, savunan kaleci çizgide; kale vuruşunda rakip ceza sahası dışında; takım arkadaşının bilerek attığı pası kaleci elle tutmaz (ayakla hemen oynar). Ofsayt, faul/kart, avantaj, taç, korner, aut, santra, VAR zaten doğruydu. Eksik: el topu kuralı yok. Testler: `dene/penalti_dene.gd`, `dene/kale_vurusu_dene.gd`. Web (742af0f) ve TestFlight 1.7.13 (59).
 - CBM 4.27.7 (136) TestFlight'ta: aynı kurallar CBM motorunda (kaynak legend-heads `cbm4-kaynak` cc344d8, `src/mac/motor.js` `kutuDisiNokta`; test `test/kural.test.mjs`: önce penaltıda 23, kale vuruşunda 61 ihlal, sonra 0). champion-4 1e8bbcc.
 
+## 14 Ara akşam: 1.7.18 TestFlight (KM ↔ CBM eşleme)
+- Canlı baskı şeridi (G129): skorun altında ince çubuk, son ~20 sn'nin baskısı, renkler takım formaları; maçın akışı raporuyla (0.22.0) birlikte G129 KM'de tamam.
+- CBM izleme modunda maç saati (G22): CBM `saat` gönderirse o, yoksa eşleşmeden sabit seçim (gece %55, gün batımı %25, gündüz %20).
+- Gelişim Defteri: KM'de G51 (arşiv, 0.21.0), G62 (hazırlık kampı, 0.24.0), G129 ✓; CBM'de G22 ✓.
 ## 14 Ara: 1.7.17 TestFlight
 - Kaleci topu elinde: göğsünde tutar, son 0,4 sn'de atışa hazırlanır; bırakınca topun hızına göre yerden yuvarlar, elle uzağa atar ya da bırakıp havadan vurur (Mixamo: goalkeeper idle (2), pass, overhand throw, drop kick).
 - Kaleci hazır bekleyişi (top yakın, kaleci duruyor) gerçek kayıt döngüsü (goalkeeper idle); yana kayarken el yapımı duruş sürer.

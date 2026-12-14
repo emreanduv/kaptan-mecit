@@ -364,6 +364,14 @@ func _dis_basla() -> void:
 	if OS.has_feature("web"): JavaScriptBridge.eval("window.__cbmHazir = true", true)
 func _dis_kur(d: Dictionary) -> void:
 	dis.kur(d); M = dis; _lig_bitis = 0.0
+	# maç saati (G22, CBM): CBM "saat" gönderirse o (0 gece, 1 gün batımı, 2 gündüz); yoksa eşleşmeden sabit seçim:
+	# maçların çoğu akşam (gece %55, gün batımı %25, gündüz %20); aynı eşleşme her izleyişte aynı saatte oynanır
+	var sa := int(d.get("saat", -1))
+	if sa < 0:
+		var h := absi(hash(str(d.get("ev", {}).get("ad", "")) + "|" + str(d.get("dep", {}).get("ad", "")))) % 100
+		sa = 0 if h < 55 else (1 if h < 80 else 2)
+	if sec_saat: sec_saat.select(sa)
+	saat_uygula(sa)
 	if stad: stad.queue_free()
 	stad = Stadyum.new(); stad.hafif = hafif; dunya.add_child(stad)
 	stad.kur(M.T[0].kit, M.T[1].kit, veri.panolar)
@@ -968,6 +976,7 @@ func _ciz(dt: float) -> void:
 	var fark: int = M.T[_y(0)].score - M.T[_y(1)].score
 	ses.taraf_heyecan(clampf((yakin if hy == 0 else 0.0) + .15 * fark, 0, 1), clampf((yakin if hy == 1 else 0.0) - .15 * fark, 0, 1))
 	dakika.text = M.min_label() + "'"
+	_baski_serit(dt)
 	_kamera_guncelle(dt)
 
 var _yavas := 0.0
@@ -1076,6 +1085,13 @@ func _arayuz() -> void:
 	tabela = Label.new(); tabela.add_theme_font_size_override("font_size", 24)
 	dakika = Label.new(); dakika.add_theme_font_size_override("font_size", 24); dakika.add_theme_color_override("font_color", Color("#f3d35a"))
 	th.add_child(tabela); th.add_child(dakika)
+	# canlı baskı şeridi (G129): skorun altında ince çubuk; son ~20 sn'nin baskısı, renkler takımların formaları
+	var tv := VBoxContainer.new(); tv.add_theme_constant_override("separation", 4)
+	tp.remove_child(th); tp.add_child(tv); tv.add_child(th)
+	_bs_serit = HBoxContainer.new(); _bs_serit.add_theme_constant_override("separation", 0); _bs_serit.custom_minimum_size = Vector2(0, 5)
+	_bs_sol = ColorRect.new(); _bs_sag = ColorRect.new()
+	for c in [_bs_sol, _bs_sag]: c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c.custom_minimum_size = Vector2(0, 5); _bs_serit.add_child(c)
+	tv.add_child(_bs_serit)
 	ui.add_child(tp)
 	# afiş (orta)
 	afis = PanelContainer.new()
@@ -1290,6 +1306,25 @@ var dil_dugme: Button
 
 # ---------- yerleşim: dik telefon ekranında arayüz büyür, çentik / ana çubuk payı bırakılır ----------
 var _tp: Control
+var _bs_serit: HBoxContainer; var _bs_sol: ColorRect; var _bs_sag: ColorRect
+var _bs_onceki := [0.0, 0.0]; var _baski := .5
+
+# Canlı baskı şeridi: maçın akışı kaydındaki (G129) baskı birikiminin son ~20 sn'lik ortalaması; sol ev sahibi
+func _baski_serit(dt: float) -> void:
+	if _bs_serit == null: return
+	var var_mi: bool = "akis" in M and not M.akis.is_empty()
+	_bs_serit.visible = var_mi
+	if not var_mi: return
+	var top := [0.0, 0.0]
+	for a in M.akis: top[0] += float(a.bs[0]); top[1] += float(a.bs[1])
+	var d0: float = maxf(0.0, top[0] - _bs_onceki[0]); var d1: float = maxf(0.0, top[1] - _bs_onceki[1])
+	_bs_onceki = top
+	if d0 + d1 > 0.0001 and d0 + d1 < 5.0:
+		_baski = lerpf(_baski, d0 / (d0 + d1), 1.0 - exp(-dt / 20.0))
+	var ev: int = _y(0)
+	var oran: float = _baski if ev == 0 else 1.0 - _baski
+	_bs_sol.size_flags_stretch_ratio = maxf(.02, oran); _bs_sag.size_flags_stretch_ratio = maxf(.02, 1.0 - oran)
+	_bs_sol.color = Color(str(M.T[_y(0)].kit.c1)); _bs_sag.color = Color(str(M.T[_y(1)].kit.c1))
 var _imza: Control
 var _ak: Control
 var _yardim_yazi: Label
