@@ -65,6 +65,7 @@ const SOZLUK := {
 	"Oklar: satır ve değer  ·  Enter: seç  ·  Esc: ana menü": "Arrows: row and value  ·  Enter: select  ·  Esc: main menu",
 	"A / tetik ya da B: kapat   ·   sol X: Verilerimi sil": "A / trigger or B: close   ·   left X: Delete my data",
 	# maç olayları
+	"Yedek kulübesi ve takım konuşması için dokun": "Tap for the bench and team talk", "Soyunma odası": "Dressing room",
 	"BAŞLAMA VURUŞU": "KICK-OFF", "DEVRE ARASI": "HALF-TIME", "2. YARI": "2ND HALF", "KALELER DEĞİŞTİ": "ENDS SWAPPED", "MAÇ SONU": "FULL TIME",
 	"UZATMA +": "ADDED TIME +", "DK": "MIN", "GOOOL!": "GOAL!", "Kendi kalesine": "Own goal", "TAÇ": "THROW-IN", "KORNER": "CORNER", "AUT": "GOAL KICK",
 	"AVANTAJ": "ADVANTAGE", "FAUL": "FOUL", "serbest vuruş": "free kick", "PENALTI KARARI İNCELENİYOR…": "CHECKING PENALTY DECISION…",

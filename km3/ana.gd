@@ -240,6 +240,20 @@ func _ready() -> void:
 		menu_goster(false); _mac_kur(Taktik.kadro_kur(_takim(0, 0), veri.ligler[0].id, _arg.get("dz", "")), Taktik.kadro_kur(_takim(0, 1), veri.ligler[0].id), 4, 1, _arg.has("gosterim"))
 		if _arg.has("seremoni"):   # deneme: maç önü seremonisinin t. saniyesi
 			ses.baslat(); _seremoni_baslat(); _seremoni_t = float(_arg.seremoni)
+	if _arg.has("devre"):   # deneme: devre arası sinemasının t. saniyesi (ilk yarı başsız oynanır)
+		_seremoni_bitir()
+		var n := 0
+		while _devre_t < 0.0 and n < 60 * 60 * 20: _adim(); M.olaylar.clear(); n += 1
+		for i in int(float(_arg.devre) * 60): _devre_kare(1.0 / 60.0)
+		print("DEVRE t=", snappedf(_devre_t, .01), " state=", M.state, " yarı=", M.half, " gizli=", _devre_gizli.size(), " görünen=", oyuncular.filter(func(f): return f.visible).size())
+	if _arg.has("son"):   # deneme: maç sonu sinemasının t. saniyesi
+		_seremoni_bitir()
+		var n := 0
+		while _son_t < 0.0 and n < 60 * 60 * 20:
+			_adim(); M.olaylar.clear(); n += 1
+			if _devre_t >= 0.0: _devre_bitir()
+		for i in int(float(_arg.son) * 60): _son_kare(1.0 / 60.0)
+		print("SON t=", snappedf(_son_t, .01), " skor ", M.T[0].score, "-", M.T[1].score, " kazanan=", _son_kazanan, " gizli=", _son_gizli.size())
 	if _arg.has("gol"):
 		var n := 0
 		while M.state != "goal" and n < 60 * 600: _adim(); n += 1
@@ -584,7 +598,9 @@ func _process(dt: float) -> void:
 	_birikim = minf(_birikim + odt, ADIM * 2)
 	var adim := 0
 	if _seremoni_t >= 0.0: _seremoni_kare(dt); _birikim = 0.0
-	while _birikim >= ADIM and adim < 2 and not _donuk and not tekrarda and _seremoni_t < 0.0:
+	if _devre_t >= 0.0: _devre_kare(dt); _birikim = 0.0
+	if _son_t >= 0.0: _son_kare(dt); _birikim = 0.0
+	while _birikim >= ADIM and adim < 2 and not _donuk and not tekrarda and _seremoni_t < 0.0 and _devre_t < 0.0 and _son_t < 0.0:
 		_birikim -= ADIM; adim += 1
 		_adim()
 	_ara = 1.0 if (tekrarda or _donuk or (menu_acik and M != null and not M.demo)) else clampf(_birikim / ADIM, 0.0, 1.0)
@@ -596,11 +612,11 @@ func _process(dt: float) -> void:
 	if lig_maci and M and M.state == "over":
 		# lig maçı bitti: düdükten birkaç saniye sonra sonuç işlenir, lig ekranına dönülür
 		_lig_bitis += dt
-		if _lig_bitis > 4.5: _lig_bitir()
+		if _lig_bitis > 4.5 and _son_t < 0.0: _lig_bitir()
 	elif M and M.state == "over" and not M.demo and not lig_maci:
 		# hızlı maç bitti: düdükten birkaç saniye sonra ana menüye dönülür, skor afişte kalır (aynı eşleşme MAÇA BAŞLA ile yeniden oynanır)
 		_lig_bitis += dt
-		if _lig_bitis > 4.5: _hizli_bitir()
+		if _lig_bitis > 4.5 and _son_t < 0.0: _hizli_bitir()
 	if _afis_t > 0:
 		_afis_t -= dt
 		if _afis_t <= 0: afis.visible = false
@@ -627,6 +643,8 @@ func _olay(o: Array) -> void:
 	match o[0]:
 		"banner":
 			afis_goster(o[1], o[2], 2.2)
+			if o[1] == "DEVRE ARASI": _devre_baslat()
+			if o[1] == "MAÇ SONU": _son_baslat()
 			if o[1] == "OFSAYT" and hakemler: hakemler.bayrak(M.ball.x < PW / 2)
 		"flash": afis_goster(o[1], "", 1.0)
 		"duduk":
@@ -664,7 +682,7 @@ func _olay(o: Array) -> void:
 
 func _sinema_guncelle(dt: float, tekrarda: bool) -> void:
 	if _sinema_bant.is_empty(): return
-	var hedef := 1.0 if (M != null and not M.demo and vr == null and not dis and (tekrarda or _seremoni_t >= 0.0 or str(M.state) in ["goal", "donus", "var"])) else 0.0
+	var hedef := 1.0 if (M != null and not M.demo and vr == null and not dis and (tekrarda or _seremoni_t >= 0.0 or _devre_t >= 0.0 or _son_t >= 0.0 or str(M.state) in ["goal", "donus", "var"])) else 0.0
 	_sinema = move_toward(_sinema, hedef, dt * 1.6)
 	var h := get_viewport().get_visible_rect().size.y * .085 * smoothstep(0.0, 1.0, _sinema)
 	for i in 2:
@@ -753,6 +771,233 @@ func _seremoni_kamera() -> void:
 	if eb < 1.0: fov = minf(fov / sqrt(maxf(eb, .35)) * .95, 72.0)      # dik ekranda kadraj daralmasın
 	kam.position = poz; kam.fov = fov; kam.look_at(bak)
 
+# ---------- devre arası sineması (Emre, 14 Ara 2026) ----------
+# İlk yarı biter: oyuncular ana tribünün altındaki tünele, soyunma odasına yürür; stat hoparlöründen müzik çalar,
+# kamera stadı havadan dolaşır. Bu arada dokununca yedek kulübesi (değişiklik, takım konuşması) açılır; kapanınca
+# ya da süre dolunca kaleler değişir, oyuncular tünelden tek sıra halinde çıkıp ikinci yarı dizilişine koşar, düdük çalar.
+const DEVRE_CIK := 7.0      # tünele yürüyüş
+const DEVRE_ARA := 13.0     # havadan stat + yedek kulübesi çağrısı
+const DEVRE_SON := 21.0     # tünelden dönüş bitti, ikinci yarı düdüğü
+var _devre_t := -1.0
+var _devre_menu := false
+var _devre_hedef: Array = []
+var _devre_bas: Array = []
+var _devre_olay: Array = []
+var _devre_gizli: Array = []
+var _devre_hud := true
+var _devre_muzik := false
+
+func _tunel() -> Vector2: return Vector2(PW + 2.5, PL / 2)      # ana tribünün altı, orta çizgi hizası (yayın kamerası tarafı)
+
+func _devre_baslat() -> void:
+	if M == null or M.demo or vr != null or dis != null or _arg.has("devresiz") or _devre_t >= 0.0: return
+	_devre_t = 0.0; _devre_menu = false; _devre_muzik = false
+	_devre_hedef.clear(); _devre_bas.clear(); _devre_olay.clear(); _devre_gizli.clear()
+	_devre_hud = bilgi.visible; bilgi.visible = false
+	Futbolcu.seremoni = true      # kaleciler hazır duruşa geçmez
+	ses.heyecan(.25)
+	ses.taraftar(0, "alkis", 1.2); ses.taraftar(1, "alkis", 1.6)
+
+func _devre_kare(dt: float) -> void:
+	if menu_acik:
+		_devre_menu = true; return       # yedek kulübesi açıkken sinema durur
+	if _devre_menu and _devre_t < DEVRE_ARA:
+		_devre_menu = false; _devre_t = DEVRE_ARA     # kulübe kapandı: oyuncular sahaya dönsün
+	var t0 := _devre_t
+	_devre_t += dt
+	var t := _devre_t
+	if not _devre_muzik and t > 1.2:
+		_devre_muzik = true; _stad("devre", 1.5)      # spikerin devre cümlesinden sonra stat hoparlörü
+	if t0 < DEVRE_CIK + .3 and t >= DEVRE_CIK + .3:
+		afis_goster("DEVRE ARASI", "Yedek kulübesi ve takım konuşması için dokun", 5.0)
+	if t < DEVRE_ARA:
+		_devre_yuru_tunele(dt)
+	else:
+		if t0 < DEVRE_ARA: _devre_donus_kur()
+		_devre_yuru_sahaya(dt, t - DEVRE_ARA)
+		if t0 < DEVRE_SON - 2.0 and t >= DEVRE_SON - 2.0 and stad_muzik: stad_muzik.sondur(1.8)
+	if t >= DEVRE_SON: _devre_bitir()
+
+# soyunma odasına: yakındakiler yürür, uzaktakiler hafif koşar; tünel ağzına varan görünmez olur
+func _devre_yuru_tunele(dt: float) -> void:
+	var tn := _tunel()
+	for p in M.P:
+		var d := Vector2(tn.x - p.x, tn.y - p.y)
+		var u := d.length()
+		if u < .6:
+			if not _devre_gizli.has(p):
+				_devre_gizli.append(p)
+				for f: Futbolcu in oyuncular:
+					if f.get_meta("oy") == p: f.visible = false
+			p.vx = 0; p.vy = 0
+			continue
+		var kalan := maxf(DEVRE_CIK - _devre_t, .8)
+		var v := clampf(u / kalan, 1.5, 7.5)
+		var s := minf(u, v * dt)
+		p.x += d.x / u * s; p.y += d.y / u * s; p.anim += s
+		p.dx = d.x / u; p.dy = d.y / u; p.vx = d.x / u * v; p.vy = d.y / u * v
+		p.slide = 0; p.stun = 0; p.cd = 0
+
+# kaleler değişir, ikinci yarı dizilişi kurulur; herkes tünel ağzından sırayla çıkar
+func _devre_donus_kur() -> void:
+	M.devre_bitir()
+	_devre_olay = M.olaylar.duplicate(); M.olaylar.clear()       # "2. YARI" afişi ve düdük dönüşten sonra
+	var tn := _tunel()
+	var sira: Array = M.P.duplicate()
+	sira.sort_custom(func(a, b): return (int(a.team) * 100 + (0 if a.role == "G" else 1) * 50 + int(a.no)) < (int(b.team) * 100 + (0 if b.role == "G" else 1) * 50 + int(b.no)))
+	_devre_hedef.clear(); _devre_bas.clear()
+	for p in M.P:
+		_devre_hedef.append(Vector2(p.x, p.y))
+		_devre_bas.append(.3 + sira.find(p) * .22 + (.6 if int(p.team) == 1 else 0.0))   # iki takım iki kafile
+		p.x = tn.x + .4; p.y = tn.y + (.6 if int(p.team) == 0 else -.6); p.vx = 0; p.vy = 0
+	for f: Futbolcu in oyuncular:
+		if _devre_gizli.has(f.get_meta("oy")): f.visible = true
+	_devre_gizli.clear()
+	_onceki.clear()
+	afis.visible = false; _afis_t = 0.0
+	ses.heyecan(.7); ses.taraftar(0, "tezahurat", 2.0); ses.taraftar(1, "tezahurat", 2.4)
+
+func _devre_yuru_sahaya(dt: float, gecen: float) -> void:
+	var sure := DEVRE_SON - DEVRE_ARA
+	for i in M.P.size():
+		var p = M.P[i]
+		if i >= _devre_hedef.size(): continue
+		var h: Vector2 = _devre_hedef[i]
+		var d := Vector2(h.x - p.x, h.y - p.y)
+		var u := d.length()
+		if gecen < _devre_bas[i] or u < .05:
+			if u < .05: p.x = h.x; p.y = h.y; p.dx = 0; p.dy = M.fwd_of(p.team)
+			p.vx = 0; p.vy = 0
+			continue
+		var kalan := maxf(sure - 1.2 - gecen, .5)
+		var v := clampf(u / kalan, 2.0, 7.0)
+		var s := minf(u, v * dt)
+		p.x += d.x / u * s; p.y += d.y / u * s; p.anim += s
+		p.dx = d.x / u; p.dy = d.y / u; p.vx = d.x / u * v; p.vy = d.y / u * v
+
+func _devre_bitir() -> void:
+	if _devre_t < 0.0: return
+	if _devre_t < DEVRE_ARA: _devre_donus_kur()
+	_devre_t = -1.0
+	for i in mini(M.P.size(), _devre_hedef.size()):
+		var p = M.P[i]; p.x = _devre_hedef[i].x; p.y = _devre_hedef[i].y; p.vx = 0; p.vy = 0; p.dx = 0; p.dy = M.fwd_of(p.team)
+	_devre_hedef.clear()
+	_onceki.clear()
+	bilgi.visible = _devre_hud
+	Futbolcu.seremoni = false
+	for o in _devre_olay: _olay(o)
+	_devre_olay.clear()
+	ses.heyecan(.3)
+	kam.position = Vector3.ZERO; _kam_hedef = Vector3.ZERO      # yayın kamerası yeniden kurulur
+
+func _devre_kamera() -> void:
+	var t := _devre_t
+	var tn := W(_tunel().x, _tunel().y)
+	var poz: Vector3; var bak: Vector3; var fov: float
+	if t < DEVRE_CIK:
+		# tünelin yanından sahaya bakan alçak kamera: oyuncular kameraya doğru yürür
+		var k := smoothstep(0.0, DEVRE_CIK, t)
+		poz = tn + Vector3(-4.5, lerpf(6.5, 2.6, k), lerpf(-15.0, -8.0, k))      # saha içinde, tünelin yanında (tribünün içinde değil)
+		bak = Vector3(0, 1.0, 0).lerp(tn + Vector3(-1.0, 1.2, 0), k * .35); fov = 44.0
+	elif t < DEVRE_ARA:
+		# havadan stat: boş saha, tribünler, ışıklar
+		var a := lerpf(.85, 2.1, smoothstep(DEVRE_CIK, DEVRE_ARA, t))      # ana tribünün arkasından değil, köşeden
+		poz = Vector3(cos(a) * 80.0, lerpf(34.0, 44.0, smoothstep(DEVRE_CIK, DEVRE_ARA, t)), sin(a) * 80.0)
+		bak = Vector3.ZERO; fov = 50.0
+	else:
+		# tünel ağzından sahaya: oyuncular çıkar, kamera yayın açısına yükselir
+		var k := smoothstep(DEVRE_SON - 3.2, DEVRE_SON, t)
+		var tp := tn + Vector3(3.0, 1.7, 3.5); var tb := tn + Vector3(-14.0, 1.2, -2.0)
+		poz = tp.lerp(Vector3(49, 19, 0), k); bak = tb.lerp(Vector3.ZERO, k); fov = lerpf(40.0, 27.0, k)
+	var eb := get_viewport().get_visible_rect().size.aspect()
+	if eb < 1.0: fov = minf(fov / sqrt(maxf(eb, .35)) * .95, 72.0)      # dik ekranda kadraj daralmasın
+	kam.position = poz; kam.fov = fov; kam.look_at(bak)
+
+# ---------- maç sonu sineması (Emre, 14 Ara 2026) ----------
+# Son düdük: herkes durur. Kazananlar orta yuvarlakta toplanıp sevinir, kaybedenler başları önde tünele yürür
+# (berabere biterse iki takım da tünele yürür). Stat hoparlöründen bitiş müziği çalar; kamera kazananların etrafında
+# döner, sonra stadı havadan gösterir. Bir dokunuş sinemayı geçer; ardından her zamanki gibi lig ekranına / menüye dönülür.
+const SON_SURE := 15.0
+var _son_t := -1.0
+var _son_kazanan := -1
+var _son_hedef: Array = []
+var _son_gizli: Array = []
+
+func _son_baslat() -> void:
+	if M == null or M.demo or vr != null or dis != null or _arg.has("sonsuz") or _son_t >= 0.0: return
+	_son_t = 0.0; _son_gizli.clear(); _son_hedef.clear()
+	_son_kazanan = 0 if M.T[0].score > M.T[1].score else (1 if M.T[1].score > M.T[0].score else -1)
+	Futbolcu.seremoni = true      # kaleciler hazır duruşa geçmez
+	bilgi.visible = false
+	var tn := _tunel()
+	var k := 0
+	for p in M.P:
+		if int(p.team) == _son_kazanan:
+			# orta yuvarlakta, kameraya bakan bir küme
+			var a := k * 2.39996; var r := 1.2 + sqrt(float(k)) * 1.05
+			_son_hedef.append(Vector2(PW / 2 + 2.0 + cos(a) * r, PL / 2 + sin(a) * r)); k += 1
+		else:
+			_son_hedef.append(tn)
+		p.vx = 0; p.vy = 0
+	ses.heyecan(1.0 if _son_kazanan >= 0 else .5)
+	if _son_kazanan >= 0: ses.taraftar(_y(_son_kazanan), "tezahurat", 2.0)
+
+func _son_kare(dt: float) -> void:
+	if menu_acik: return
+	_son_t += dt
+	if _son_t < 1.8: return           # düdük: herkes olduğu yerde
+	var tn := _tunel()
+	for i in mini(M.P.size(), _son_hedef.size()):
+		var p = M.P[i]
+		var h: Vector2 = _son_hedef[i]
+		var d := Vector2(h.x - p.x, h.y - p.y)
+		var u := d.length()
+		var tunele: bool = h == tn
+		if u < (.6 if tunele else .08):
+			p.vx = 0; p.vy = 0
+			if tunele and not _son_gizli.has(p):
+				_son_gizli.append(p)
+				for f: Futbolcu in oyuncular:
+					if f.get_meta("oy") == p: f.visible = false
+			elif not tunele:
+				p.dx = 1.0; p.dy = 0.0      # yayın kamerasına dönük
+			continue
+		var v := clampf(u / maxf(9.0 - _son_t, 1.0), 1.4, 6.0) if tunele else clampf(u / maxf(6.5 - _son_t, .8), 1.8, 7.5)
+		var s := minf(u, v * dt)
+		p.x += d.x / u * s; p.y += d.y / u * s; p.anim += s
+		p.dx = d.x / u; p.dy = d.y / u; p.vx = d.x / u * v; p.vy = d.y / u * v
+		p.slide = 0; p.stun = 0
+	if _son_t >= SON_SURE: _son_bitir()
+
+func _son_bitir() -> void:
+	if _son_t < 0.0: return
+	_son_t = -1.0
+	Futbolcu.seremoni = false
+	for f: Futbolcu in oyuncular:
+		if _son_gizli.has(f.get_meta("oy")): f.visible = true
+	_son_gizli.clear()
+	_lig_bitis = maxf(_lig_bitis, 4.5)      # sinema bitti: lig ekranına / menüye hemen geçilir
+
+func _son_kamera() -> void:
+	var t := _son_t
+	var merkez := W(PW / 2 + 2.0, PL / 2)
+	var poz: Vector3; var bak: Vector3; var fov: float
+	if t < 9.0:
+		# kazananların (berabere: orta sahanın) etrafında alçak, yavaş bir tur
+		var a := lerpf(-.35, .55, smoothstep(0.0, 9.0, t))
+		var r := lerpf(16.0, 8.5, smoothstep(0.0, 6.0, t))
+		poz = merkez + Vector3(cos(a) * r, lerpf(4.0, 2.1, smoothstep(0.0, 6.0, t)), sin(a) * r)
+		bak = merkez + Vector3(0, 1.3, 0); fov = 40.0
+	else:
+		# stat havadan; yükselen, uzaklaşan son kare
+		var k := smoothstep(9.0, SON_SURE, t)
+		var a := lerpf(.85, 1.45, k)
+		poz = Vector3(cos(a) * lerpf(40.0, 86.0, k), lerpf(12.0, 48.0, k), sin(a) * lerpf(40.0, 86.0, k))
+		bak = merkez.lerp(Vector3.ZERO, k); fov = 48.0
+	var eb := get_viewport().get_visible_rect().size.aspect()
+	if eb < 1.0: fov = minf(fov / sqrt(maxf(eb, .35)) * .95, 72.0)
+	kam.position = poz; kam.fov = fov; kam.look_at(bak)
+
 func _stad(ad: String, gecikme := 0.0) -> void:
 	if stad_muzik: stad_muzik.acik = ses.acik; stad_muzik.cal(ad, gecikme)
 
@@ -826,13 +1071,20 @@ func _input(e: InputEvent) -> void:
 	if _kaydirma_girdi(e): get_viewport().set_input_as_handled(); return
 	if _seremoni_t >= 0.0 and _seremoni_t > 1.0 and not menu_acik and (e is InputEventKey or e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventJoypadButton) and e.pressed:
 		_seremoni_bitir(); get_viewport().set_input_as_handled(); return
+	if _devre_t > 1.0 and not menu_acik and (e is InputEventKey or e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventJoypadButton) and e.pressed:
+		# devre arası: ilk dokunuş yedek kulübesini açar; oyuncular sahaya dönerken dokunuş sinemayı geçer
+		if _devre_t < DEVRE_ARA: menu_goster(true)
+		else: _devre_bitir()
+		get_viewport().set_input_as_handled(); return
+	if _son_t > 1.5 and not menu_acik and (e is InputEventKey or e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventJoypadButton) and e.pressed:
+		_son_bitir(); get_viewport().set_input_as_handled(); return
 	if not tekrar.aktif: return
 	if (e is InputEventKey or e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventJoypadButton) and e.pressed:
 		tekrar.bitir(); if _tekrar_kutu: _tekrar_kutu.visible = false
 		get_viewport().set_input_as_handled()
 
 func _girdi() -> void:
-	if dok: dok.visible = dokunmatik and M != null and not M.demo and not menu_acik and vr == null and not tekrar.aktif
+	if dok: dok.visible = dokunmatik and M != null and not M.demo and not menu_acik and vr == null and not tekrar.aktif and _devre_t < 0.0 and _son_t < 0.0
 	if M == null or M.demo or menu_acik: return
 	if vr: vr.girdi(M); return
 	var v := Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down"))
@@ -913,6 +1165,7 @@ func _ciz(dt: float) -> void:
 	if M == null: return
 	var now := Time.get_ticks_msec() / 1000.0
 	var gol: int = -1 if tekrar.aktif else M.son_gol_takimi()
+	if _son_t >= 0.0: gol = _son_kazanan      # maç sonu: kazananlar sevinir
 	for f: Futbolcu in oyuncular:
 		if not f.visible: continue
 		var p = f.get_meta("oy")
@@ -973,6 +1226,8 @@ var _sarsinti := 0.0
 func _kamera_guncelle(dt: float) -> void:
 	if vr: return
 	if _seremoni_t >= 0.0: _seremoni_kamera(); return
+	if _devre_t >= 0.0: _devre_kamera(); return
+	if _son_t >= 0.0: _son_kamera(); return
 	var b = M.ball
 	var tg := _gorunen_top()
 	var bw := W(tg.x, tg.y, tg.z)
