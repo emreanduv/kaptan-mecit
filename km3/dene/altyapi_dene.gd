@@ -64,8 +64,9 @@ func _init() -> void:
 		_h(ga > gb and gb > 0.0, "gelişim A takım %f / altyapı %f" % [ga, gb])
 		# Yoğun > Dinlenme
 		var k := L.d.duplicate(true)
-		L.d.ant = 3; var c0 := float(L.altyapi_adaylar()[0].ca); L.haftayi_simule(); var yog := float(L.altyapi_adaylar()[0].ca) - c0
-		L.d = k.duplicate(true); L.d.ant = 4; c0 = float(L.altyapi_adaylar()[0].ca); L.haftayi_simule(); var din := float(L.altyapi_adaylar()[0].ca) - c0
+		# eşli karşılaştırma: iki hafta aynı rastgele tohumla oynanır, yalnız antrenman farkı kalır (kararsız deneme düzeltmesi, 14 Ara 2026)
+		seed(20261214); L.d.ant = 3; var c0 := float(L.altyapi_adaylar()[0].ca); L.haftayi_simule(); var yog := float(L.altyapi_adaylar()[0].ca) - c0
+		seed(20261214); L.d = k.duplicate(true); L.d.ant = 4; c0 = float(L.altyapi_adaylar()[0].ca); L.haftayi_simule(); var din := float(L.altyapi_adaylar()[0].ca) - c0
 		_h(yog > din, "Yoğun %f / Dinlenme %f" % [yog, din])
 		# haberler
 		var hb := []

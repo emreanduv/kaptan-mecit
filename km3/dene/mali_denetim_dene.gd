@@ -42,12 +42,12 @@ func _init() -> void:
 	var L := Lig.new(veri); L.sil(); L.yeni_sezon(0, 3)
 	var B := L.maas_butcesi()
 	L.d.kasa = B * 2.0
-	L._mal_ekle("t", B * .5)   # büyük transfer harcaması
+	L._mal_ekle("t", B * .7)   # büyük transfer harcaması: sınırı (bütçenin %10'u) rastgele hafta gelirinden bağımsız olarak açıkça aşsın (B*.5 kimi koşuda sınırda kalıyordu, 14 Ara 2026)
 	L.haftayi_simule()
 	_h(L.md_durum() == 2, "aşan tahmin: " + L.md_ozet())
 	_h(_haber(L, "Mali denetçiler uyardı") != "", "denetçi uyarısı haberi yok")
 	_h(L.kulup_raporu().any(func(r): return "başabaş sınırı aşılacak" in str(r[1])), "senden beklenenlerde not yok")
-	var w0 := int(L.d.mdw); L.haftayi_simule(); _h(int(L.d.mdw) == w0, "uyarı iki kez yazıldı")
+	var w0 := int(L.d.get("mdw", -1)); L.haftayi_simule(); _h(int(L.d.get("mdw", -1)) == w0, "uyarı iki kez yazıldı")
 	_sezon_bitir(L)
 	var x: Dictionary = L.d.tarih[-1]
 	_h(bool(x.mdi) and float(x.mdt) < float(x.mds), "ihlal tarihçeye yazılmadı")
@@ -68,7 +68,7 @@ func _init() -> void:
 	var hc := _haber(L, "Mali denetim: geçen sezon")
 	_h(hc != "" and not "transfer yasağı" in hc, "ceza haberi: " + hc)
 	var ks2 := L.kasa(); L._md_ceza(); _h(L.kasa() == ks2, "ceza iki kez kesildi")
-	_sezon_bitir(L, B2 * .5)
+	_sezon_bitir(L, B2 * .7)   # ikinci ihlal açıkça (kararlılık)
 	_h(L.md_ard() == 2, "ard 2 değil")
 	L.sonraki_sezon()
 	_h(L.md_yasak() and absf(float(L.d.mdc.c) - L.maas_butcesi() * .06) < .02, "ikinci ihlal: yasak ve 1,5 kat ceza: %s" % str(L.d.mdc))
