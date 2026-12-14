@@ -69,8 +69,10 @@ func _init() -> void:
 	_h(L.kural("yayin") and L.kural("kirmizi") and L.d.kural_oy.has(gi), "kurallar yeni sezona geçmedi")
 	_h(L._gundem_i() >= 0 and str(Lig.GUNDEM[L._gundem_i()][0]) != gi, "aynı gündem tekrar")
 	var n: int = (L.d.takimlar as Array).size()
-	var r := L._guc_sirasi(); var c := L._yayin_carpan()
-	_h((r <= n / 3 and c < 1.0) or (r > n / 2 and c > 1.0) or (r > n / 3 and r <= n / 2 and c == 1.0), "yayın çarpanı: sıra %d çarpan %.2f" % [r, c])
+	_h(L.yayin_ucret_k() == 1.0 and absf(L.yayin_sira_odemesi(1) - L.yayin_sira_odemesi(n)) < .001, "eşit dağıtım kuralı yayın ücreti/sıralamayı eşitlemedi")
+	L.d.kural = {}
+	_h(L.yayin_sira_odemesi(1) > L.yayin_sira_odemesi(n) * 5.0, "sıralama ödemesi kademeli değil")
+	L.d.kural = {"yayin": true, "kirmizi": true, "var": true}
 	# kırmızı → 3 maç
 	var bas := (L.d.get("ceza", {}) as Dictionary).duplicate()
 	L._mac_kartlari = [[0, "Y. Deneme", "K"]]; var rng := RandomNumberGenerator.new(); rng.seed = 1

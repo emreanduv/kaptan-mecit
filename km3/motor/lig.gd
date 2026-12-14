@@ -1020,11 +1020,22 @@ func _mal_ekle(k: String, x: float) -> void:
 	if not d.has("mal"): d.mal = {"g": 0.0, "m": 0.0, "p": 0.0, "o": 0.0}
 	d.mal[k] = float(d.mal.get(k, 0.0)) + x
 func mal(k: String) -> float: return float(d.get("mal", {}).get(k, 0.0)) if var_mi() else 0.0
-func haftalik_yayin() -> float: return maas_butcesi() * .6 / maxf(1.0, hafta_sayisi()) * _yayin_carpan()
-func _yayin_carpan() -> float:   # G59: eşit dağıtım kabul edildiyse büyükler az, küçükler çok alır
-	if not kural("yayin"): return 1.0
-	var n: int = (d.takimlar as Array).size(); var r := _guc_sirasi()
-	return .9 if r <= n / 3 else (1.12 if r > n / 2 else 1.0)
+# G63 yayın geliri dağılımı: Premier League modeli (premierleague.com "How much money do clubs receive from the distribution of
+# broadcast rights?": yurt içi yayın gelirinin %50'si eşit, %25'i yayın ücreti — maçın canlı yayın sayısına göre, %25'i sıralama
+# ödemesi — final sırasına göre). Öteki liglerde aynı model "tahmin". Yayın havuzu maaş bütçesinin %60'ı ölçüsünde (model):
+# her hafta eşit pay + yayın ücreti (büyük kulüp daha çok yayınlanır: ×1,45 … ×0,55; PL'de en çok yayınlanan ≈2,6 kat), sezon
+# sonunda sıralama ödemesi (1.'ye n pay, sonuncuya 1 pay). Genel kurulda "eşit dağıtım" kabul edildiyse yayın ücreti ve sıralama eşitlenir.
+const YAYIN_PAY := [.5, .25, .25]   # eşit, yayın ücreti, sıralama
+func haftalik_yayin() -> float: return maas_butcesi() * .6 / maxf(1.0, hafta_sayisi()) * (YAYIN_PAY[0] + YAYIN_PAY[1] * yayin_ucret_k())
+func yayin_ucret_k() -> float:   # canlı yayın sıklığı çarpanı (güç sırasına göre)
+	if kural("yayin"): return 1.0
+	var n: int = (d.takimlar as Array).size()
+	return 1.45 - .9 * float(_guc_sirasi() - 1) / maxf(1.0, n - 1)
+func yayin_sira_odemesi(s: int) -> float:   # sezon sonu sıralama ödemesi (s. sıra)
+	var n: int = (d.takimlar as Array).size()
+	var pay := 1.0 if kural("yayin") else float(n - s + 1) / (float(n + 1) / 2.0)
+	return maas_butcesi() * .6 * YAYIN_PAY[2] * pay
+func yayin_kaynak() -> String: return "premierleague.com (50/25/25)" if _tk_lig() == "en" else _hb("tahmin (Premier League modeli)", "estimate (Premier League model)")
 func bilet_geliri() -> float: return maas_butcesi() * .4 / maxf(1.0, hafta_sayisi() / 2.0) * (.55 + taraftar() / 133.0)   # nabız 60 → ≈1
 func _maliye_isle() -> void:   # haftanın sonunda (hafta_bitir; skorlar yazıldıktan sonra, hafta ilerlemeden)
 	var w := int(d.hafta); var k0 := kasa(); var k := k0
@@ -1047,6 +1058,8 @@ func _odul_isle() -> void:   # sezon sonu: sıra ödülü (bitti() olduktan sonr
 	if d.has("odul"): return
 	var n: int = (d.takimlar as Array).size(); var s := sira_biz()
 	var od := maas_butcesi() * (.25 * float(n - s + 1) / n + (.15 if s == 1 else 0.0))
+	var ys := yayin_sira_odemesi(s)   # G63: yayın gelirinin sıralama payı
+	d.yso = snappedf(ys, .01); _mal_ekle("g", ys); d.kasa = snappedf(kasa() + ys, .001)
 	d.odul = snappedf(od, .01); d.kasa = snappedf(kasa() + od, .001); _mal_ekle("o", od)
 func maliye_guven() -> float:   # yönetim güvenine: kasa eksideyse −, mali disiplinci başkan 1,5 kat
 	var k := kasa(); if k >= 0.0: return 0.0
@@ -1090,7 +1103,7 @@ func md_tahmin() -> float:   # bu sezonun beklenen mali sonucu (bitince gerçek 
 			if int(mc[0]) == biz(): r += bilet_geliri()
 	if not d.has("odul"):
 		var n: int = (d.takimlar as Array).size(); var s := sira_biz()
-		r += B * (.25 * float(n - s + 1) / n + (.15 if s == 1 else 0.0))
+		r += B * (.25 * float(n - s + 1) / n + (.15 if s == 1 else 0.0)) + yayin_sira_odemesi(s)   # G63
 	return r
 func md_toplam(tahmin := false) -> float:
 	var t := md_tahmin() if tahmin else mali_sonuc()
@@ -2145,6 +2158,10 @@ func kulup_raporu() -> Array:
 	r.append(["s", "Mali denetim (3 sezon)", md_ozet(), false])   # 0.23.0
 	if d.has("mdc"): r.append(["s", "Denetim cezası", para(float(d.mdc.c)) + (_hb("  ·  yaz transfer yasağı", "  ·  summer transfer ban") if md_yasak() else ""), false])
 	r.append(["s", "Maaş bütçesi (sezon)", para(maas_butcesi()), false])
+	r.append(["s", _hb("Yayın geliri (haftalık)", "Broadcast income (weekly)"), _hb("%s · yayın sıklığı ×%s", "%s · TV picks ×%s") % [para(haftalik_yayin()), ("%.2f" % yayin_ucret_k()) if Dil.en else ("%.2f" % yayin_ucret_k()).replace(".", ",")], false])   # G63
+	r.append(["s", _hb("Sıralama ödemesi (şu anki sırayla)", "Merit payment (current position)"), para(yayin_sira_odemesi(sira)) + "  ·  " + yayin_kaynak(), false])
+	if d.has("yso"): r.append(["s", _hb("Alınan sıralama ödemesi", "Merit payment received"), para(float(d.yso)), false])
+	r.append(["s", _hb("Sezon takvimi", "Season calendar"), "%s – %s  ·  %s" % [hafta_tarihi(0), hafta_tarihi(hafta_sayisi() - 1), takvim_kaynak()], false])
 	r.append(["s", "Ödenen primler", para(mal("p")), false])
 	if mal("t") > 0.0: r.append(["s", "Transfer harcaması", para(mal("t")), false])
 	if mal("ts") > 0.0: r.append(["s", "Transfer geliri", para(mal("ts")), false])   # 0.19.0
@@ -3529,7 +3546,7 @@ func _genc_metin(ad: String) -> String:
 	return ad
 
 # ---------- transfer (0.18.0): FM'deki transfer dönemi ve Champion Battle Manager'daki transfer pazarının lig karşılığı ----------
-# İki dönem: yaz (sezonun ilk TR_YAZ haftası) ve ara transfer (ilk yarının bitiminden sonraki TR_ARA hafta). Gözlemci,
+# İki dönem: yaz ve ara transfer, ülkenin gerçek kayıt dönemleriyle (G63, aşağıda TAKVIM/PENCERE). Gözlemci,
 # ligin öteki kulüplerinin gerçek kadrolarından (türetilmiş adlar) ilk 11'imizi güçlendirecek oyuncuları listeler; her
 # kulübün en iyi TR_KORUNAN oyuncusu satılık değildir. Bonservis bedeli oyuncunun yeteneği ve ligin büyüklüğüyle (LIG_OLCEK)
 # hesaplanan bir modeldir, gerçek piyasa değeri değildir; kasadan ödenir, kasa yetmezse transfer olmaz (yönetim borçla
@@ -3537,8 +3554,6 @@ func _genc_metin(ad: String) -> String:
 # satan kulübün kadrosundan çıkar: iki kulübün gücü, gol payları ve maaş bütçemiz yeniden hesaplanır.
 # Kayıt d.tr ([{n, m, y, ca, no, k, b, h, s}]: ad, mevki, yakın mevkiler, yetenek, forma no, satan kulüp, bedel, hafta, sezon)
 # — user://km3-lig.json; Verilerimi sil / Ligi bırak siler.
-const TR_YAZ := 4
-const TR_ARA := 3
 const TR_HAK := 2
 const TR_KORUNAN := 3
 const TR_LISTE := 8
@@ -3560,24 +3575,111 @@ func satilanlar(k: int) -> Array:   # k kulübünün bize sattığı oyuncular (
 func kulup_kadro(i: int) -> Dictionary:   # öteki kulüplerin kadrosu (bize satılanlar yok)
 	return _kadro(true) if var_mi() and i == biz() else Taktik.kadro_kur(takim(i), str(lig_veri().id), "", satilanlar(i), alinanlar_ek(i))   # 0.19.0: bizden aldıkları var
 
-func transfer_donemi() -> int:   # 0 kapalı, 1 yaz, 2 ara transfer
+
+# ---------- gerçek takvim ve kayıt dönemleri (G63; Champion Battle Manager 4.15.1'in karşılığı) ----------
+# Lig haftaları gerçek sezon takvimine yayılır (başlangıç, bitiş, devre arası); transfer dönemleri ülkenin gerçek kayıt dönemleridir.
+# Kaynaklar: Türkiye — TFF Yönetim Kurulu 2026-27 sezon planlaması (12 Mayıs 2026: 14 Ağustos 2026 – 23 Mayıs 2027, ilk yarı sonu
+# 21 Aralık, ikinci yarı 15 Ocak); İngiltere — premierleague.com "Dates for 2026/27 Premier League season confirmed" (22 Ağustos 2026 –
+# 30 Mayıs 2027). Öteki ligler: "tahmin" (son sezonların olağan takvimi). Kayıt dönemleri: FIFA TMS kayıt dönemleri, Champion Battle
+# Manager verisiyle aynı (tr, en, es, it, de, fr, nl, be, pt, br, sa); listede olmayan ligler: "tahmin" (1 Temmuz – 1 Eylül, 2 Ocak – 1 Şubat).
+# Kariyer sezon öncesinde başladığı için ilk haftadan önce yaz dönemi her ligde açıktır.
+const TAKVIM := {   # lig: [başlangıç, bitiş, devre arası başı, devre arası sonu, kaynak]
+	"tr": ["08-14", "05-23", "12-21", "01-15", "TFF 2026-27"], "en": ["08-22", "05-30", "", "", "premierleague.com 2026/27"],
+	"es": ["08-16", "05-23", "", "", "tahmin"], "it": ["08-23", "05-30", "", "", "tahmin"], "de": ["08-28", "05-22", "12-21", "01-08", "tahmin"],
+	"fr": ["08-21", "05-22", "12-21", "01-02", "tahmin"], "pt": ["08-09", "05-16", "", "", "tahmin"], "nl": ["08-08", "05-16", "12-21", "01-10", "tahmin"],
+	"be": ["07-24", "05-16", "", "", "tahmin"], "at": ["07-31", "05-23", "12-14", "02-06", "tahmin"], "gr": ["08-22", "05-16", "", "", "tahmin"],
+	"sc": ["08-01", "05-16", "", "", "tahmin"], "br": ["04-11", "12-05", "", "", "tahmin"], "ar": ["01-24", "12-12", "", "", "tahmin"],
+	"mx": ["07-10", "05-23", "12-14", "01-08", "tahmin"], "us": ["02-20", "10-17", "", "", "tahmin"], "co": ["01-23", "12-12", "", "", "tahmin"],
+	"sa": ["08-20", "05-27", "", "", "tahmin"], "jp": ["02-19", "12-04", "", "", "tahmin"], "kr": ["02-27", "11-28", "", "", "tahmin"],
+	"au": ["10-16", "04-30", "", "", "tahmin"], "qa": ["08-14", "05-01", "", "", "tahmin"], "cn": ["03-05", "11-07", "", "", "tahmin"],
+	"ma": ["09-04", "06-05", "", "", "tahmin"], "eg": ["08-14", "06-04", "", "", "tahmin"], "dz": ["08-21", "06-04", "", "", "tahmin"],
+	"tn": ["08-07", "05-21", "", "", "tahmin"], "za": ["08-07", "05-23", "", "", "tahmin"]}
+const PENCERE := {   # FIFA TMS kayıt dönemleri: yaz, kış
+	"tr": [["06-22", "09-04"], ["01-01", "02-05"]], "en": [["06-15", "08-31"], ["01-01", "02-01"]], "es": [["07-01", "09-01"], ["01-02", "02-02"]],
+	"it": [["06-29", "09-01"], ["01-02", "02-02"]], "de": [["07-01", "08-31"], ["01-01", "02-02"]], "fr": [["07-01", "08-31"], ["01-01", "02-02"]],
+	"nl": [["06-22", "09-02"], ["01-02", "02-02"]], "be": [["06-16", "09-07"], ["01-02", "02-02"]], "pt": [["07-01", "09-15"], ["01-02", "02-02"]],
+	"br": [["07-20", "09-11"], ["01-02", "02-02"]], "sa": [["07-22", "10-06"], ["01-02", "02-02"]]}
+const PENCERE_TAHMIN := [["07-01", "09-01"], ["01-02", "02-01"]]
+
+func _tk_lig() -> String:   # takvim/kayıt dönemi için lig kimliği (2. lig üst ligin takvimini izler)
+	var L := lig_veri()
+	return str(L.get("ust", L.id))
+static func _gun(yil: int, ag: String) -> int:   # "MM-DD" → gün sayısı (1970'ten)
+	return int(Time.get_unix_time_from_datetime_dict({"year": yil, "month": int(ag.left(2)), "day": int(ag.right(2)), "hour": 12}) / 86400)
+func _sezon_bas_gun() -> int:
+	var T: Array = TAKVIM.get(_tk_lig(), ["08-15", "05-23", "", "", "tahmin"])
+	var y := 2025 + int(d.get("sezon", 1)) + (0 if int(str(T[0]).left(2)) >= 7 else 1)
+	return _gun(y, T[0])
+func _ileri(bas: int, ag: String) -> int:   # bas gününden sonra (en çok bir yıl) gelen ilk "MM-DD"
+	var y := int(Time.get_datetime_dict_from_unix_time(bas * 86400).year)
+	var g := _gun(y, ag)
+	while g < bas: y += 1; g = _gun(y, ag)
+	return g
+func hafta_gunu(w: int) -> int:   # w. haftanın (0'dan) maç günü: sezona eşit aralıkla yayılır, devre arası atlanır
+	var T: Array = TAKVIM.get(_tk_lig(), ["08-15", "05-23", "", "", "tahmin"])
+	var S := _sezon_bas_gun(); var E := _ileri(S + 1, T[1])
+	var a0 := -1; var a1 := -1
+	if str(T[2]) != "": a0 = _ileri(S, T[2]); a1 = _ileri(a0, T[3])
+	var ara := (a1 - a0) if a0 > 0 and a1 > a0 and a1 < E else 0
+	var n := maxi(2, hafta_sayisi())
+	var g := S + roundi(float(E - S - ara) * w / (n - 1))
+	if ara > 0 and g >= a0: g += ara
+	return g
+func hafta_tarihi(w: int) -> String:   # "14 Ağustos 2026"
+	return "%s %d" % [_gun_metni(hafta_gunu(w)), int(Time.get_datetime_dict_from_unix_time(hafta_gunu(w) * 86400).year)]
+func _pencere_h(w: int) -> Array:   # w. haftanın maçından önce açık kayıt dönemi: [tip (1 yaz, 2 ara), açılış günü, kapanış günü] ya da []
+	var P: Array = PENCERE.get(_tk_lig(), PENCERE_TAHMIN)
+	var S := _sezon_bas_gun(); var g := hafta_gunu(w)
+	for p in P:
+		var ac := _ileri(S - 200, p[0])
+		for _k in 2:   # bu yılki ve bir sonraki tekrarı
+			var ka := _ileri(ac, p[1])
+			if g >= ac and g <= ka: return [1 if ac <= S else 2, ac, ka]
+			ac = _ileri(ac + 1, p[0])
+	return []
+func donem_h(w: int) -> int:   # w. haftanın maçından önce hangi kayıt dönemi açık: 0 kapalı, 1 yaz, 2 ara
+	if w >= hafta_sayisi(): return 0
+	var x := _pencere_h(w)
+	if not x.is_empty(): return int(x[0])
+	return 1 if w <= 0 else 0   # kariyer sezon öncesinde başlar: ilk maçtan önce yaz dönemi her ligde açık
+func _gun_metni(g: int) -> String:
+	var t := Time.get_datetime_dict_from_unix_time(g * 86400)
+	var AY := ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"] if not Dil.en else ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+	return "%d %s" % [int(t.day), AY[int(t.month) - 1]]
+func donem_kapanis(dn: int) -> String:   # açık dönemin (ya da sezondaki ilk dn döneminin) kapanış tarihi
+	for w in range(maxi(0, int(d.get("hafta", 0))), hafta_sayisi()):
+		if donem_h(w) != dn: continue
+		var x := _pencere_h(w)
+		if x.is_empty(): return _hb("ilk maçtan önce (%s)", "before the first match (%s)") % _gun_metni(hafta_gunu(0))
+		return _gun_metni(int(x[2]))
+	return ""
+func yaz_son_hafta() -> int:   # yaz döneminin kapandığı ilk hafta
+	for w in hafta_sayisi():
+		if donem_h(w) != 1: return w
+	return hafta_sayisi()
+func ara_bas_hafta() -> int:   # ara dönemin açık olduğu ilk hafta (yoksa -1)
+	for w in hafta_sayisi():
+		if donem_h(w) == 2: return w
+	return -1
+func takvim_kaynak() -> String: return str(TAKVIM.get(_tk_lig(), ["", "", "", "", "tahmin"])[4])
+
+func transfer_donemi() -> int:   # 0 kapalı, 1 yaz, 2 ara transfer (G63: gerçek kayıt dönemleri)
 	if not var_mi() or bitti(): return 0
-	var h := int(d.hafta); var u := ucretsiz_hafta()
-	if h < TR_YAZ: return 1
-	if h >= u and h < u + TR_ARA: return 2
-	return 0
+	return donem_h(int(d.hafta))
 func transfer_kalan_hafta() -> int:
-	var h := int(d.hafta)
-	match transfer_donemi():
-		1: return TR_YAZ - h
-		2: return ucretsiz_hafta() + TR_ARA - h
-	return 0
+	var dn := transfer_donemi()
+	if dn == 0: return 0
+	var n := 0
+	for w in range(int(d.hafta), hafta_sayisi()):
+		if donem_h(w) != dn: break
+		n += 1
+	return n
 func transfer_hak() -> int:   # bu dönemde kalan transfer hakkı
 	var dn := transfer_donemi(); if dn == 0: return 0
 	if dn == 1 and md_yasak(): return 0   # 0.23.0: mali denetim cezası
 	var n := 0
 	for x in transferler():
-		if int(x.s) == int(d.sezon) and (1 if int(x.h) < TR_YAZ else 2) == dn: n += 1
+		if int(x.s) == int(d.sezon) and (1 if int(x.h) < yaz_son_hafta() else 2) == dn: n += 1
 	return maxi(0, TR_HAK - n)
 var _ort_ca := {}
 func _lig_ort_ca() -> float:   # ligdeki kulüplerin en iyi 11 oyuncusunun ortalama yeteneği (ham)
@@ -3708,10 +3810,11 @@ func transfer_raporu() -> Array:   # sol panel: ["b"/"s"/"n", sol, sağ, vurgulu
 	r.append(["b", "TRANSFER DÖNEMİ", "", false])
 	if dn > 0:
 		r.append(["s", _hb("Yaz transfer dönemi", "Summer window") if dn == 1 else _hb("Ara transfer dönemi", "Winter window"), _hb("açık · %d hafta kaldı", "open · %d weeks left") % transfer_kalan_hafta(), true])
+		r.append(["s", _hb("Kayıt dönemi kapanışı", "Registration closes"), donem_kapanis(dn) + ("" if PENCERE.has(_tk_lig()) else _hb(" (tahmin)", " (estimate)")), false])   # G63
 		r.append(["s", "Transfer hakkı · kasa", "%d  ·  %s" % [transfer_hak(), para(kasa())], false])
 	else:
-		var u := ucretsiz_hafta()
-		var acilis := _hb("Ara transfer dönemi %d. haftada açılır.", "The winter window opens in week %d.") % (u + 1) if int(d.hafta) < u else _hb("Yaz transfer dönemi yeni sezonla açılır.", "The summer window opens with the new season.")
+		var u := ara_bas_hafta()
+		var acilis := _hb("Ara transfer dönemi %d. haftada (%s) açılır.", "The winter window opens in week %d (%s).") % [u + 1, hafta_tarihi(u)] if u >= 0 and int(d.hafta) < u else _hb("Yaz transfer dönemi yeni sezonla açılır.", "The summer window opens with the new season.")
 		r.append(["n", _hb("Transfer dönemi kapalı. ", "The transfer window is closed. ") + acilis, "", false])
 	if dn > 0:
 		r.append(["b", "GÖZLEMCİNİN LİSTESİ", "", false])
@@ -3775,7 +3878,8 @@ func teklifler() -> Array: return d.get("tt", []) if var_mi() else []
 func _donem_teklifleri(dn := -1) -> Array:   # bu sezonun, şu anki (ya da dn) transfer döneminin teklifleri
 	var dd := transfer_donemi() if dn < 0 else dn
 	if dd == 0: return []
-	return teklifler().filter(func(x): return int(x.s) == int(d.sezon) and (1 if int(x.h) < TR_YAZ else 2) == dd)
+	var ys := yaz_son_hafta()
+	return teklifler().filter(func(x): return int(x.s) == int(d.sezon) and (1 if int(x.h) < ys else 2) == dd)
 func teklif() -> Dictionary:   # bekleyen teklif (dönem kapanınca düşer)
 	for x in _donem_teklifleri():
 		if str(x.dur) == "b": return x
@@ -3980,7 +4084,7 @@ func kurul_puan(u: Dictionary, i: int) -> int:   # üyenin isteğe tutumu (≥60
 			else: p += 6.0
 		"sportif":
 			if i in [0, 1]: p += 6.0
-			if int(d.hafta) >= TR_YAZ: p += clampf(2.0 * (hedef_sira() - sira_biz()), -10.0, 10.0)
+			if int(d.hafta) >= yaz_son_hafta(): p += clampf(2.0 * (hedef_sira() - sira_biz()), -10.0, 10.0)
 		"altyapi":
 			if i == 2: p += 12.0
 			elif i == 0: p -= 3.0
