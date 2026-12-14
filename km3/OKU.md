@@ -285,6 +285,15 @@ Taktik: Champion Battle Manager'ın 34 dizilişi ve teknik direktör asistanı (
 - Kod: `Lig.MD_*`, `mali_sonuc()`, `md_tahmin()`, `md_toplam()`, `md_sinir()`, `md_durum()`, `md_ozet()`, `md_ard()`, `_md_ceza()` (`sonraki_sezon`), `md_yasak()` (`transfer_hak`), `md_guven()` (`guven`), `md_haberleri()`.
 - Deneme: `godot --headless --path km3 -s dene/mali_denetim_dene.gd` (4 lig olağan sezon uygun; aşan harcama → uyarı bir kez, not, sezon sonu kararı, arşiv; ilk ihlal cezası, kasa, gider, güven, transfer serbest, haber, ceza bir kez; ikinci ihlal 1,5 kat + yaz yasağı, Transfer yap yok, satış var, ara dönemde kalkar; EN; eski kayıt; silme). Ekran: `--ligsezon=35 --ligmd=2 --lig --ligkulup --kaydir=700 --ekran=x.png` (`--ligmd=n`: n. ihlalin cezası + aşan tahmin; `--kaydir=px`: lig ekranını aşağı kaydırır; `--ligtr`, `--dil=en`, `--vrsahte`, `--resolution 390x844`).
 
+## 0.28.0 — Futbolun düzeni: hakem, VAR, tahkim, genel kurul, medya
+- Champion Battle Manager 4.14.0'ın karşılığı (Gelişim Defteri G59, CBM'de ✓).
+- **Hakem ataması:** her ligin 14 kişilik kurmaca hakem kadrosu (sertlik, hata payı); maçımızın hakemi rakip raporunda ("kartı bol / dengeli / sakin"). Sertlik simüle maçta kart sayısını değiştirir (400 maçta sakin hakem 573, sert hakem 1042 kart). Hakemler kurmacadır: tartışma gerçek bir kişiye bağlanmasın (HUKUK).
+- **VAR tartışması:** yakın maçta hakemin hata payına göre tartışmalı pozisyon (penaltı, ofsayt, kırmızı); aleyhimizeyse o hafta **VAR'ı şikâyet et** (bir kez): Hakem Kurulu haklı bulursa taraftar memnun, reddederse yönetim rahatsız.
+- **Cezaya itiraz (tahkim):** doğrudan kırmızıdan gelen cezaya o hafta bir kez itiraz; %35 (aleyhte VAR hatası varsa %55) ile 1 maç düşer.
+- **Federasyon genel kurulu:** devre arasında bir gündem (yayın gelirinin eşit dağıtımı, VAR'ın genişletilmesi, kırmızıda 3 maç ceza, derbilerde yabancı hakem); kulüpler çıkarına göre oy verir, bizim oyumuz da sayılır. Kabul edilen kural sonraki haftalardan itibaren işler ve sezonlar boyu sürer (yayın gelirinde büyük kulüp ×0,9 / küçük ×1,12, VAR'la tartışma yarıya iner, kırmızı 3 maç, derbide yabancı hakem). Kulüp raporunda **Yürürlükteki kurallar**.
+- **Medya:** haftanın manşeti (VAR'a takıldık, durdurulamıyor, kötü gidiş), dört haftada bir köşe yazısı (kurmaca takma adlar), kulüp raporunda **Medya baskısı**. Haberler o anki dilde yazılır.
+- Deneme `dene/duzen_dene.gd`; rakip raporu denemesi 23 satıra güncellendi.
+
 ## 0.27.0 — Arama ve milli takım sayfaları
 - Champion Battle Manager 4.17.0'ın karşılığı (Gelişim Defteri G65, CBM'de ✓). Lig menüsünde **Ara** ve **Milli takımlar**.
 - **Ara:** oyuncu, kulüp, lig (2. ligler dahil) ve milli takım. Türkçe harf ve aksan duyarsız (“ozil” → Özil, “odegeerd” → Ødegeerd); her kelime bir adın kelime başına uyar (“ist sar” → İstanbul Sarı-…). Mevki yazınca süzgeç olur (“sf ka”, İngilizcede “st ka”). Oyuncunun mevkisi, kulübü, yeteneği ve A millîyse ülkesi; kariyerde transfer ettiğimiz oyuncu yeni kulübünde görünür. Web ve telefonda cihazın kendi giriş kutusu, masaüstünde küçük pencere; VR'de klavye yok (sonuçlar ve milli sayfalar VR panelinde görünür).

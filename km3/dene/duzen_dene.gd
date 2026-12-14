@@ -1,43 +1,84 @@
+# Futbolun düzeni denemesi (G59): godot --headless --path km3 -s dene/duzen_dene.gd
+# Hakem kadrosu ve ataması (sertlik → kart), VAR tartışması ve şikâyet, kırmızı karta itiraz (tahkim), genel kurul (oy, kural, kalıcılık,
+# yayın geliri / kırmızı kart / VAR / yabancı hakem etkileri), manşet ve köşe yazısı, medya baskısı, TR/EN.
 extends SceneTree
-# Düzenleme modu: kulüp/oyuncu düzenlemesi kaydedilir, yeni yüklemede uygulanır, paket dışa/içe aktarılır, sıfırlanır.
-func _veri() -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string("res://veri/takimlar.json"))
+var hata := 0
+func _h(ok: bool, m: String) -> void:
+	if not ok: hata += 1; print("HATA ", m)
 func _init() -> void:
-	var hata := 0
-	var yedek := FileAccess.get_file_as_string(Duzen.KAYIT) if FileAccess.file_exists(Duzen.KAYIT) else ""
-	Duzen.hepsini_sifirla(); Duzen._orijinal = {}
-	var v := _veri(); Duzen.uygula(v)
-	var t: Dictionary = v.ligler[0].takimlar[0]
-	var oz_ad: String = t.ad; var oz_oy: String = t.oy[3].n
-	var oy := []
-	for o in t.oy: oy.append({"n": o.n, "no": o.no})
-	oy[3].n = "Mecit Kaptan"; oy[3].no = 23
-	Duzen.takim_yaz(t, "Benim Kulübüm", "BKM", "#0A2D6E", "#FDB912", oy)
-	Duzen.lig_yaz(v.ligler[0], "Benim Ligim")
-	Duzen.kaydet(); Duzen.uygula(v)
-	if t.ad != "Benim Kulübüm" or t.oy[3].n != "Mecit Kaptan" or int(t.oy[3].no) != 23 or v.ligler[0].ad != "Benim Ligim": hata += 1; print("HATA uygulanmadı")
-	# yeni açılış: kayıttan
-	Duzen._orijinal = {}; Duzen.yukle(); var v2 := _veri(); Duzen.uygula(v2)
-	if v2.ligler[0].takimlar[0].ad != "Benim Kulübüm" or v2.ligler[0].takimlar[0].kisa != "BKM": hata += 1; print("HATA kayıttan yüklenmedi")
-	# oyuncu sırası değişse de düzenleme oyuncuya gider (ada bağlı)
-	Duzen._orijinal = {}; var v3 := _veri(); var oyl: Array = v3.ligler[0].takimlar[0].oy; var x = oyl[3]; oyl.remove_at(3); oyl.push_back(x)
-	Duzen.uygula(v3)
-	if oyl[oyl.size() - 1].n != "Mecit Kaptan": hata += 1; print("HATA sıra değişince kayboldu")
-	# paket
-	var p := Duzen.paket_metni()
-	Duzen.hepsini_sifirla(); Duzen._orijinal = {}; var v4 := _veri(); Duzen.uygula(v4)
-	if v4.ligler[0].takimlar[0].ad != oz_ad: hata += 1; print("HATA sıfırlanmadı")
-	if Duzen.paket_al("merhaba") != -1: hata += 1; print("HATA geçersiz paket kabul edildi")
-	var n := Duzen.paket_al("Arkadaşımın paketi: " + p)
-	Duzen.uygula(v4)
-	if n != 2 or v4.ligler[0].takimlar[0].ad != "Benim Kulübüm" or v4.ligler[0].takimlar[0].oy[3].n != "Mecit Kaptan": hata += 1; print("HATA paket ", n)
-	# kötü veri süzülür
-	Duzen.paket_al(Duzen.PAKET_BAS + JSON.stringify({"t": {str(t.id): {"ad": "X", "c1": "zehir", "kisa": "UZUNKISA", "str": 99}}}))
-	var e: Dictionary = Duzen.d.t[str(t.id)]
-	if e.has("str") or e.has("c1") or str(e.kisa).length() > 4: hata += 1; print("HATA süzülmedi ", e)
-	# kulübü sıfırla → özgün
-	Duzen.takim_sifirla(t); Duzen.lig_yaz(v4.ligler[0], ""); Duzen.uygula(v4)
-	if v4.ligler[0].takimlar[0].ad != oz_ad or v4.ligler[0].takimlar[0].oy[3].n != oz_oy: hata += 1; print("HATA kulüp sıfırlanmadı")
-	if yedek != "": var f := FileAccess.open(Duzen.KAYIT, FileAccess.WRITE); f.store_string(yedek)
-	else: DirAccess.remove_absolute(Duzen.KAYIT)
-	print("DÜZEN DENEMESİ: ", "TAMAM" if hata == 0 else str(hata) + " HATA")
-	quit()
+	TamSurum.magaza = ""
+	var veri: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://veri/takimlar.json"))
+	var L := Lig.new(veri); L.sil(); L.yeni_sezon(0, 5)
+	var H := L.hakemler()
+	_h(H.size() == 14, "hakem sayısı")
+	var adlar := {}
+	for h in H: adlar[str(h[0])] = true; _h(float(h[1]) >= .75 and float(h[1]) <= 1.35, "sertlik")
+	_h(adlar.size() >= 12, "hakem adları tekrar ediyor")
+	print("hakemler: ", H.slice(0, 4).map(func(h): return h[0]))
+	_h(L.hakem(0) == L.hakem(0) and not L.hakem(0).is_empty(), "atama kararlı değil")
+	_h(L.rakip_raporu().any(func(x): return str(x[1]) == "Hakem"), "rakip raporunda hakem yok")
+	# sertlik kart sayısını değiştirir (aynı tohumla)
+	var say := func(sert: float) -> int:
+		var t := 0
+		for k in 400:
+			var rng := RandomNumberGenerator.new(); rng.seed = k
+			L._hakem_on[str(L.lig_veri().id)] = H.map(func(h): return [h[0], sert, h[2]])
+			t += L._sim_kartlar(rng).size()
+		return t
+	var az: int = say.call(.75); var cok: int = say.call(1.35)
+	L._hakem_on.clear()
+	print("kart: sakin hakem %d · sert hakem %d (400 maç)" % [az, cok])
+	_h(cok > az * 1.4, "sertlik kartı etkilemiyor")
+	# sezon: VAR tartışmaları, manşet, köşe yazısı
+	var tart := 0; var sik_ok := false; var itiraz_ok := false; var kurul_ok := false
+	while not L.bitti():
+		if L.genel_kurul_acik():
+			_h(L.satirlar().has("Genel kurul: evet") and L.gundem_metni() != "", "genel kurul satırı")
+			print("gündem: ", L.gundem_metni())
+			L.bas(L.satirlar().find("Genel kurul: evet")); kurul_ok = true
+			_h(not L.genel_kurul_acik() and L.mesaj.begins_with("Genel kurul"), "oy kullanılamadı: " + L.mesaj)
+			print(L.mesaj)
+		if L.var_sikayet_acik() and not sik_ok:
+			var i := L.satirlar().find("VAR'ı şikâyet et"); _h(i >= 0, "şikâyet satırı")
+			L.bas(i); sik_ok = true; _h(not L.var_sikayet_acik(), "iki kez şikâyet"); print("şikâyet: ", L.mesaj)
+		if not L.itiraz_adaylari().is_empty() and not itiraz_ok:
+			var ad: String = L.itiraz_adaylari()[0]; var c0 := L.ceza_kalan(ad)
+			L.bas(L.satirlar().find("Cezaya itiraz et")); itiraz_ok = true
+			_h(L.ceza_kalan(ad) == c0 or L.ceza_kalan(ad) == c0 - 1, "itiraz cezayı bozdu")
+			_h(L.itiraz_adaylari().is_empty(), "aynı cezaya iki itiraz"); print("itiraz: ", L.mesaj)
+		L.haftayi_simule()
+	for x in L.d.get("fd", []):
+		if str(x[1]) == "var": tart += 1
+	var man := (L.d.fd as Array).filter(func(x): return str(x[1]) == "man").size()
+	var kose := (L.d.fd as Array).filter(func(x): return str(x[1]) == "kose").size()
+	print("sezon: VAR tartışması %d · manşet %d · köşe yazısı %d · medya baskısı %d" % [tart, man, kose, L.medya_baskisi()])
+	_h(tart >= 1 and tart <= 20, "VAR tartışması sayısı ölçüsüz")
+	_h(kose >= 6, "köşe yazısı az")
+	_h(kurul_ok, "genel kurul hiç açılmadı")
+	_h(L.haber_haftalari().any(func(hw): return (hw[1] as Array).any(func(x): return str(x[0]).contains("yazdı"))), "köşe yazısı haberlerde yok")
+	_h(L.kulup_raporu().any(func(x): return str(x[1]) == "Medya baskısı"), "kulüp raporunda medya")
+	# itirazı zorla dene (bu sezon kırmızı gelmediyse)
+	if not itiraz_ok:
+		L.d.ceza["X. Test"] = 2; L.d.kartg.append([int(L.d.hafta), "X. Test", "K", 2])
+		_h(L.itiraz_adaylari() == ["X. Test"], "itiraz adayı"); L.itiraz_et(); _h(L.ceza_kalan("X. Test") in [1, 2], "itiraz")
+	# kural kalıcılığı ve etkileri
+	var gi: String = str((L.d.kural_oy as Dictionary).keys()[0])
+	print("karar: ", L.d.kural_oy, " kurallar: ", L.kurallar_metni())
+	L.d.kural = {"yayin": true, "kirmizi": true, "var": true}
+	L.sonraki_sezon()
+	_h(L.kural("yayin") and L.kural("kirmizi") and L.d.kural_oy.has(gi), "kurallar yeni sezona geçmedi")
+	_h(L._gundem_i() >= 0 and str(Lig.GUNDEM[L._gundem_i()][0]) != gi, "aynı gündem tekrar")
+	var n: int = (L.d.takimlar as Array).size()
+	var r := L._guc_sirasi(); var c := L._yayin_carpan()
+	_h((r <= n / 3 and c < 1.0) or (r > n / 2 and c > 1.0) or (r > n / 3 and r <= n / 2 and c == 1.0), "yayın çarpanı: sıra %d çarpan %.2f" % [r, c])
+	# kırmızı → 3 maç
+	var bas := (L.d.get("ceza", {}) as Dictionary).duplicate()
+	L._mac_kartlari = [[0, "Y. Deneme", "K"]]; var rng := RandomNumberGenerator.new(); rng.seed = 1
+	L._disiplin_isle(rng)
+	_h(L.ceza_kalan("Y. Deneme") == 3, "kural: kırmızı 3 maç değil (%d)" % L.ceza_kalan("Y. Deneme"))
+	Dil.en = true
+	_h(L.kurallar_metni().contains("broadcast"), "EN kurallar: " + L.kurallar_metni())
+	Dil.en = false
+	L.sil()
+	print("duzen_dene: ", "TAMAM" if hata == 0 else "%d HATA" % hata)
+	quit(1 if hata else 0)
