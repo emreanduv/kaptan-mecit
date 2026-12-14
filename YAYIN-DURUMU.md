@@ -22,6 +22,9 @@
 - Emre: penaltıda rakip vuruştan önce topa koştu. Kural taraması (`motor/mac.gd`): penaltıda kullanan ve kaleci dışında herkes ceza sahası ve 9,15 m dışında, savunan kaleci çizgide; kale vuruşunda rakip ceza sahası dışında; takım arkadaşının bilerek attığı pası kaleci elle tutmaz (ayakla hemen oynar). Ofsayt, faul/kart, avantaj, taç, korner, aut, santra, VAR zaten doğruydu. Eksik: el topu kuralı yok. Testler: `dene/penalti_dene.gd`, `dene/kale_vurusu_dene.gd`. Web (742af0f) ve TestFlight 1.7.13 (59).
 - CBM 4.27.7 (136) TestFlight'ta: aynı kurallar CBM motorunda (kaynak legend-heads `cbm4-kaynak` cc344d8, `src/mac/motor.js` `kutuDisiNokta`; test `test/kural.test.mjs`: önce penaltıda 23, kale vuruşunda 61 ihlal, sonra 0). champion-4 1e8bbcc.
 
+## 15 Ara gece: 1.7.23 TestFlight — gerçek takvim, kayıt dönemleri, yayın geliri (G63)
+- KM3 0.29.0: lig haftaları gerçek sezon takvimine (TFF 2026-27, premierleague.com 2026/27; öteki ligler tahmin), transfer dönemleri FIFA TMS kayıt dönemlerine, yayın geliri Premier League 50/25/25 modeline göre. Transfer, teklif, kurul, maliye, mali denetim, Tam Sürüm, lig, küme, kamp, düzen denemeleri temiz. TestFlight KM 1.7.23 ve CBM 4.27.7 (144). KM↔CBM eşleme listesinde KM tarafında açık madde kalmadı.
+
 ## 14 Ara gece: 1.7.22 TestFlight — futbolun düzeni (G59)
 - KM3 0.28.0: hakem ataması (kurmaca hakemler, sertlik → kart), VAR tartışması ve şikâyet, kırmızıya itiraz (tahkim), devre arasında federasyon genel kurulu (oy, kalıcı kurallar), manşet, köşe yazısı, medya baskısı. Deneme `km3/dene/duzen_dene.gd` TAMAM; rakip (23 satır), disiplin, haber, basın, maliye denemeleri temiz. Web edccd26, TestFlight KM 1.7.22 ve CBM 4.27.7 (143).
 
