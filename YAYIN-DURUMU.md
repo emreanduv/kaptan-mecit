@@ -22,6 +22,9 @@
 - Emre: penaltıda rakip vuruştan önce topa koştu. Kural taraması (`motor/mac.gd`): penaltıda kullanan ve kaleci dışında herkes ceza sahası ve 9,15 m dışında, savunan kaleci çizgide; kale vuruşunda rakip ceza sahası dışında; takım arkadaşının bilerek attığı pası kaleci elle tutmaz (ayakla hemen oynar). Ofsayt, faul/kart, avantaj, taç, korner, aut, santra, VAR zaten doğruydu. Eksik: el topu kuralı yok. Testler: `dene/penalti_dene.gd`, `dene/kale_vurusu_dene.gd`. Web (742af0f) ve TestFlight 1.7.13 (59).
 - CBM 4.27.7 (136) TestFlight'ta: aynı kurallar CBM motorunda (kaynak legend-heads `cbm4-kaynak` cc344d8, `src/mac/motor.js` `kutuDisiNokta`; test `test/kural.test.mjs`: önce penaltıda 23, kale vuruşunda 61 ihlal, sonra 0). champion-4 1e8bbcc.
 
+## 14 Ara gece: 1.7.22 TestFlight — futbolun düzeni (G59)
+- KM3 0.28.0: hakem ataması (kurmaca hakemler, sertlik → kart), VAR tartışması ve şikâyet, kırmızıya itiraz (tahkim), devre arasında federasyon genel kurulu (oy, kalıcı kurallar), manşet, köşe yazısı, medya baskısı. Deneme `km3/dene/duzen_dene.gd` TAMAM; rakip (23 satır), disiplin, haber, basın, maliye denemeleri temiz. Web edccd26, TestFlight KM 1.7.22 ve CBM 4.27.7 (143).
+
 ## 14 Ara gece: 1.7.21 TestFlight — arama ve milli takım sayfaları (G65)
 - KM3 0.27.0: lig menüsünde Ara (oyuncu/kulüp/lig/ülke; Türkçe harf ve aksan duyarsız, kelime başı, mevki süzgeci) ve Milli takımlar (32 ülkenin son kadrosu, kulüp, A milli maç/gol; adaylar). Deneme `km3/dene/arama_dene.gd` TAMAM; lig ve milli kariyer denemeleri temiz. Web fa1a77d, TestFlight KM 1.7.21 ve CBM 4.27.7 (142) başarılı. App Store'da hâlâ 1.7.11 yayında; incelemeye gönderim Emre'nin cihaz denemesini bekliyor.
 
