@@ -42,3 +42,4 @@ teklif_dene.gd
 top_ayak_dene.gd
 transfer_dene.gd
 xg_dene.gd
+sozlesme_dene.gd

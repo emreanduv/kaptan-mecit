@@ -307,7 +307,7 @@ func _lazer_guncelle() -> void:
 
 # ---------- 3B menü ----------
 const SATIRLAR := ["Lig", "Senin takımın", "Rakip", "Diziliş", "Süre", "Zorluk", "Koltuk", "Nasıl oynanır", "MAÇA BAŞLA", "LİG VE KUPALAR", "Dil / Language", "Maç saati"]
-const SURUM := "0.29.0"
+const SURUM := "0.30.0"
 var _bas: Label3D
 var _ipucu: Label3D
 var _mesaj: Label3D
@@ -518,6 +518,13 @@ func _lig_ciz() -> void:
 		for x in L.sezonun_11i():
 			var v := ["", Lig.mevki_adi(x[1]) + "  ·  " + x[2] + "  ·  " + x[3], "", "", "", "", "", str(x[4])]
 			for j in v.size(): sutun[j] += "\n" + v[j]
+	elif L.var_mi() and L.gorunum == "sozlesme":   # 0.30.0: masa + seçili teklif + kadronun sözleşmeleri
+		if L.mesaj == "": _mesaj.text = Lig._hb("SÖZLEŞMELER  ·  ", "CONTRACTS  ·  ") + L.lig_veri().ad + "  ·  " + L.sezon_adi()
+		sutun = ["", Lig._hb("SÖZLEŞMELER", "CONTRACTS"), "", "", "", "", "", ""]
+		for x in L.sozlesme_raporu().filter(func(x): return x[0] != "n").slice(0, 18):
+			var v := ["", (("\u2014 " + x[1] + " \u2014") if x[0] == "b" else x[1] + ":  " + x[2]), "", "", "", "", "", ""]
+			if Dil.cevir(v[1]).length() > 58: v[1] = Dil.cevir(v[1]).left(57).strip_edges() + "…"
+			for j in v.size(): sutun[j] += "\n" + v[j]
 	elif L.var_mi() and L.gorunum in ["milli", "ara"]:   # G65: milli takım sayfası (arama sonuçları telefondan)
 		var mi: bool = L.gorunum == "milli"
 		if L.mesaj == "": _mesaj.text = ("MİLLİ TAKIM  ·  " + L.milli_adi()) if mi else ("ARAMA  ·  " + L.ara_q)
@@ -597,10 +604,10 @@ func _lig_eylemler(L: Lig) -> void:
 		l.font_size = 38 if adim >= .07 else int(clampf(adim / .07 * 44.0, 28.0, 36.0))
 		if Dil.cevir(l.text).length() > 34 and l.text.count("  ·  ") >= 2:   # uzun kupa satırı (EN "PLAY THE MATCH · Group 2/3 · …") panelden taşmasın: tur adı sağdaki özette
 			var pr := l.text.split("  ·  "); l.text = pr[0] + "  ·  " + pr[pr.size() - 1]
-		if L.satirlar()[i] in ["A takıma al", "Transfer yap", "Teklifi kabul et"] and " (" in l.text: l.text = l.text.left(l.text.find(" (")) + ("  ›" if sec else "")   # 0.17.0: VR'da yalnız ad (sütuna sığsın)
+		if L.satirlar()[i] in ["A takıma al", "Transfer yap", "Teklifi kabul et", "Sözleşme"] and " (" in l.text: l.text = l.text.left(l.text.find(" (")) + ("  ›" if sec else "")   # 0.17.0: VR'da yalnız ad (sütuna sığsın)
 		if Dil.cevir(l.text).length() > 24: l.font_size = mini(l.font_size, 30)
 		if _lig_iki_sutun and Dil.cevir(l.text).length() > 22 and (L.satirlar().has("A takıma al") or L.satirlar().has("Transfer yap") or L.satirlar().has("Teklifi kabul et")): l.font_size = mini(l.font_size, 22)   # altyapı görünümünde iki uzun satır yan yana
-		if _lig_iki_sutun and L.satirlar()[i] in ["Teklifi kabul et", "Pazarlık yap", "Teklifi reddet", "İstek", "Kurula sun", "Arşiv sezonu", "Kamp yeri", "Kampa git"]: l.font_size = mini(l.font_size, 20)   # 0.20.0: kurul satırları da   # 0.19.0: teklif satırları sağ sütuna sığsın
+		if _lig_iki_sutun and L.satirlar()[i] in ["Teklifi kabul et", "Pazarlık yap", "Teklifi reddet", "İstek", "Kurula sun", "Arşiv sezonu", "Kamp yeri", "Kampa git", "Sözleşme", "Teklif", "Sözleşme öner"]: l.font_size = mini(l.font_size, 20)   # 0.20.0: kurul satırları da   # 0.19.0: teklif satırları sağ sütuna sığsın
 		if _lig_iki_sutun and i < ss and Dil.cevir(l.text).length() > 20: l.font_size = mini(l.font_size, 26)   # sol sütunda uzun satır (Satın alımı geri yükle) tabloya binmesin
 		if _lig_iki_sutun: l.position = Vector3(.26 if i < ss else .62, -.08 - (i % ss) * adim, .001)
 		else: l.position = Vector3(.45, -.08 - i * adim, .001)
