@@ -297,6 +297,20 @@ func _forma_yazi(ba: BoneAttachment3D, metin: String, renk: Color, boyut: int, p
 	l.shaded = true
 	ba.add_child(l)
 
+# Yedek kulübesinde oturuş (Emre, 15 Ara 2026: kulübe, yedekler, teknik ekip). Kalça oturağa (≈.47 m) iner, uyluklar öne
+# yatay, baldırlar dik; gövde hafif öne eğik, eller dizlerde. egil 0..1: maç heyecanında öne doğru eğilme.
+# Kayıtlı oturma hareketi yok; duruş bir kez kurulur, her karede yeniden hesaplanmaz (kulübede çok kişi var).
+func otur(egil := 0.0, yan := 0.0) -> void:
+	if iskelet == null: return
+	_sifirla()
+	_kok_y = -.48
+	_x("bacakL", -1.5); _x("bacakR", -1.5); _z("bacakL", -.1 - .05 * yan); _z("bacakR", .1 + .05 * yan)
+	_x("dizL", 1.55); _x("dizR", 1.5); _x("bilekL", -.05); _x("bilekR", -.05)
+	_x("bel", .12 + .3 * egil); _x("gogus", .05 + .15 * egil); _x("bas", -.1 - .2 * egil); _y("boyun", .25 * yan)
+	_s("omuzL", Vector3(-.3 - .25 * egil, 0, -.14)); _s("omuzR", Vector3(-.3 - .25 * egil, 0, .14))
+	_x("dirsekL", -1.05); _x("dirsekR", -1.0)
+	_uygula()
+
 # el ile poz (hakem kartı, yan hakem bayrağı): kemiği verilen Euler açısına w oranında karıştırır.
 # Her karede hareket kaydından sonra çağrılır; w = 0 ise hareket aynen kalır.
 func kol_bindir(kemik: String, e: Vector3, w: float) -> void:
