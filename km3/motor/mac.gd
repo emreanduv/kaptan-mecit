@@ -1162,7 +1162,7 @@ func move_player(p: Oy, dt: float) -> void:
 			if b.owner != null and b.owner.team != p.team:
 				var o := b.owner
 				o.stun = .8; o.cd = .9; b.owner = null
-				if randf() < .5: dusur(o)        # kayarak müdahalede topu kaptıran çoğu zaman yere gider
+				if randf() < .35: dusur(o)        # kayarak müdahalede topu kaptıran üçte bir yere gider
 			if b.owner == null:
 				var hum := not demo and p == ctrl
 				if hum: take(p); p.won = true; olay("vurus", .5)
