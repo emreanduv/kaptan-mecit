@@ -56,6 +56,8 @@ func _init() -> void:
 		Dil.en = false
 		# yeni sezonda bant kalır, sezon başı haberi yeni kaptanla
 		while not L2.bitti(): L2.haftayi_simule()
+		if not L2.d.has("sz"): L2.d.sz = {}
+		L2.d.sz[yeni] = 5; L2.d.erase("szo")   # 0.30.0: kaptanın sözleşmesi sürüyor (sözleşmesi biten ayrılabilir)
 		L2.sonraki_sezon()
 		if L2.kaptan()[0] != yeni: hata += 1; print("HATA yeni sezon kaptan ", L2.kaptan())
 		L2.haftayi_simule()
