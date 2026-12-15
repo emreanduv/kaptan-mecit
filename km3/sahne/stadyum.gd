@@ -401,7 +401,10 @@ func _panolar() -> void:
 		var x = s * (HX + 4.5)
 		var z := -HZ + L / 2
 		while z < HZ:
-			duzen.append([Vector3(x, y, z), -s * PI / 2, L]); z += L + .15
+			# yedek kulübeleri (X−, Z ±15 içi) ve çıkış tüneli (X+, Z ±4,6 içi) önünde pano yok (sahne/kulube.gd)
+			var bos := absf(z) < 15.0 if s < 0 else absf(z) < 4.6
+			if not bos: duzen.append([Vector3(x, y, z), -s * PI / 2, L])
+			z += L + .15
 	for s in [-1.0, 1.0]:
 		var z = s * (HZ + 5.0)
 		for cx in [-28.0, -19.5, -11.0, 11.0, 19.5, 28.0]:

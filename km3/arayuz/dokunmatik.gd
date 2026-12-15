@@ -100,6 +100,22 @@ func _ciz_klasik() -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	resized.connect(queue_redraw)
+	visibility_changed.connect(func(): if not is_visible_in_tree(): birak())
+
+# Bütün parmakları bırakılmış say (Emre, 15 Ara 2026: sol çubuk ekranda basılı kalıp takıldı). Parmak kalkarken denetim
+# gizliyse (gol, tekrar, mola, sinematik) ya da iOS dokunuşu iptal ederse (bildirim, denetim merkezi, kenardan kaydırma)
+# bırakma olayı gelmiyordu; çubuk "basılı" kalıyor, oyuncu kendi kendine koşuyordu.
+func birak() -> void:
+	if _cubuk_parmak < 0 and _dugme_parmak.is_empty() and vec == Vector2.ZERO: return
+	_cubuk_parmak = -1; vec = Vector2.ZERO
+	for i in _dugme_parmak:
+		if _dugme_parmak[i] == "pas": pas_birak = true
+		else: sut_birak = true
+	_dugme_parmak.clear()
+	queue_redraw()
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_PAUSED, NOTIFICATION_UNPAUSED]: birak()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _dugmeler() -> Dictionary:
@@ -109,6 +125,9 @@ func _dugmeler() -> Dictionary:
 		"mola": [Vector2(s.x * .5, ust + r * .55), r * .42]}
 
 func _input(e: InputEvent) -> void:
+	# bırakma olayı denetim gizliyken de işlenir; yoksa parmak kalktığı halde çubuk basılı kalır
+	if e is InputEventScreenTouch and not e.pressed and (e.index == _cubuk_parmak or _dugme_parmak.has(e.index)) and not visible:
+		birak(); return
 	if not visible: return
 	if klasik: _input_klasik(e); return
 	if e is InputEventScreenTouch:

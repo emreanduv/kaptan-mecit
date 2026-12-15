@@ -13,6 +13,7 @@ var M = null     # Mac; CBM Modern izleme modunda DisMac (motor/dis_mac.gd)
 var stad: Stadyum = null
 var oyuncular: Array = []
 var hakemler: Hakemler = null      # hakem ve yan hakemler (görünüş)
+var kulube: Kulube = null          # yedek kulübeleri, teknik ekip, ısınanlar, dördüncü hakem, çıkış tüneli (görünüş)
 var top: MeshInstance3D
 var _top_ekran_say := 0
 var isaret: MeshInstance3D
@@ -266,6 +267,23 @@ func _ready() -> void:
 			if _devre_t >= 0.0: _devre_bitir()
 		for i in int(float(_arg.son) * 60): _son_kare(1.0 / 60.0)
 		print("SON t=", snappedf(_son_t, .01), " skor ", M.T[0].score, "-", M.T[1].score, " kazanan=", _son_kazanan, " gizli=", _son_gizli.size())
+	if _arg.has("pozdene"):   # deneme: düşüş/kayma/kalkış duruşu, "tür,sn" (dus | k0 | k1); oyun donar, kamera oyuncuda
+		_seremoni_bitir()
+		var a: PackedStringArray = str(_arg.pozdene).split(",")
+		var t := float(a[1]) if a.size() > 1 else 0.0
+		var p = M.P[9]
+		p.x = PW / 2 + 6; p.y = PL / 2; p.dx = 0; p.dy = 1; p.vx = 0; p.vy = 0
+		M.ball.owner = null; M.ball.x = p.x - 2.5; M.ball.y = p.y - 1.0; M.ball.vx = 0; M.ball.vy = 0
+		if a[0] == "dus":
+			p.dus_sure = M.DUS_SURE; p.dus = maxf(.001, M.DUS_SURE - t); p.dus_tur = 0; p.stun = p.dus
+		else:
+			p.kayma_tur = 1 if a[0] == "k1" else 0
+			if t < .42: p.slide = .42 - t
+			else:
+				var k: float = M.KALK_KAYMA[p.kayma_tur]
+				p.dus_sure = k; p.dus = maxf(.001, k - (t - .42)); p.dus_tur = 10 + p.kayma_tur; p.stun = p.dus
+		M.state = "over"
+		_pozdene_oy = p
 	if _arg.has("gol"):
 		var n := 0
 		while M.state != "goal" and n < 60 * 600: _adim(); n += 1
@@ -461,6 +479,10 @@ func _hakem_kur() -> void:
 	hakemler = Hakemler.new()
 	dunya.add_child(hakemler)
 	hakemler.kur()
+	if kulube: kulube.queue_free()
+	kulube = Kulube.new(); kulube.hafif = hafif
+	dunya.add_child(kulube)
+	kulube.kur(M, _y(0))
 
 func _futbolcu_kur(p) -> Futbolcu:
 	var kit: Dictionary = M.T[p.team].kit
@@ -798,6 +820,7 @@ func _seremoni_kamera() -> void:
 const DEVRE_CIK := 7.0      # tünele yürüyüş
 const DEVRE_ARA := 13.0     # havadan stat + yedek kulübesi çağrısı
 const DEVRE_SON := 21.0     # tünelden dönüş bitti, ikinci yarı düdüğü
+var _pozdene_oy = null
 var _devre_t := -1.0
 var _devre_menu := false
 var _devre_hedef: Array = []
@@ -1193,6 +1216,7 @@ func _ciz(dt: float) -> void:
 		f.position = W(g.x, g.y)
 		f.poz(p, M, now, gol)
 	if hakemler: hakemler.guncelle(dt, M, M.ball.x, M.ball.y, _seremoni_t >= 0.0, now)
+	if kulube: kulube.guncelle(dt, M, gol, now)
 	var b = M.ball
 	var tg := _gorunen_top()
 	top.position = W(tg.x, tg.y, tg.z + .12)
@@ -1246,6 +1270,13 @@ var _yavas := 0.0
 var _sarsinti := 0.0
 func _kamera_guncelle(dt: float) -> void:
 	if vr: return
+	if _arg.has("kamdene"):   # deneme: sabit kamera "x,y,z,bx,by,bz,fov" (kulübe, tünel gibi saha kenarı ayrıntılarını görmek için)
+		var c: PackedStringArray = str(_arg.kamdene).split(",")
+		kam.position = Vector3(float(c[0]), float(c[1]), float(c[2])); kam.fov = float(c[6]) if c.size() > 6 else 40.0
+		kam.look_at(Vector3(float(c[3]), float(c[4]), float(c[5]))); return
+	if _pozdene_oy != null:   # deneme kamerası: oyuncunun yanından, omuz yüksekliğinde
+		var w := W(_pozdene_oy.x, _pozdene_oy.y)
+		kam.position = w + Vector3(4.2, 1.6, -3.0); kam.fov = 40.0; kam.look_at(w + Vector3(0, .5, 0)); return
 	if _seremoni_t >= 0.0: _seremoni_kamera(); return
 	if _devre_t >= 0.0: _devre_kamera(); return
 	if _son_t >= 0.0: _son_kamera(); return

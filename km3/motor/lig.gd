@@ -47,6 +47,7 @@ static func alt_lig_ekle(v: Dictionary) -> void:
 		for l in j.get("ligler", []):
 			if var_olan.has(str(l.ust)) and not var_olan.has(str(l.id)): v.ligler.append(l)
 		for k in j.get("havuz", {}): Taktik.V.havuz[k] = j.havuz[k]
+	if not Duzen.bos_mu(): Duzen.uygula(v)   # 2. lig kulüplerinin düzenlemesi (ana.gd'deki ilk uygulama 2. ligler eklenmeden önce)
 	_orj.clear()
 	for l in v.ligler:
 		for t in l.takimlar:
@@ -1118,7 +1119,10 @@ func md_tahmin() -> float:   # bu sezonun beklenen mali sonucu (bitince gerçek 
 		for mc in d.fikstur[w]:
 			if int(mc[0]) == biz(): r += bilet_geliri()
 	if not d.has("odul"):
-		var n: int = (d.takimlar as Array).size(); var s := sira_biz()
+		var n: int = (d.takimlar as Array).size()
+		# beklenen final sırası: sezonun ilk çeyreğinde tablo henüz bir şey söylemez → kadro gücü sırası; sonra ikisi harmanlanır, son çeyrekte tablo
+		var f := clampf((float(d.hafta) / maxf(1.0, H) - .25) / .5, 0.0, 1.0)
+		var s := clampi(roundi(lerpf(float(_guc_sirasi()), float(sira_biz()), f)), 1, n)
 		r += B * (.25 * float(n - s + 1) / n + (.15 if s == 1 else 0.0)) + yayin_sira_odemesi(s)   # G63
 	return r
 func md_toplam(tahmin := false) -> float:

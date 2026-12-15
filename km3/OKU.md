@@ -17,6 +17,13 @@ penaltı (ceza sahasında faul), ofsayt (pas anında sondan ikinci rakip çizgis
 Taktik: Champion Battle Manager'ın 34 dizilişi ve teknik direktör asistanı (`motor/taktik.gd`, veri: `veri/taktik.json`,
 üretici: `araclar/km2-veri/taktik-uret.js`). Menüde Diziliş: Otomatik ya da 34'ten biri; asistan havuzdan en uygun 11'i ve 9 yedeği kurar.
 
+
+## Saha kenarı ve gol müziği (15 Ara 2026)
+- **Gol müziği anonsa kadar:** golden sonra stat hoparlörü sevinç, tekrar ve santraya dönüş boyunca kesilmeden çalar; "golü kaydeden oyuncu … numara" anonsunda kısılır, anons bitince birkaç saniyede söner (anons gelmezse bir dakikada). Gol kesitleri 9,5 sn'den 40 sn'ye uzadı (Emre'nin şarkılarının en coşkulu 40 saniyesi; `ses/stad/KAYNAK.md`). Yeni parça başlarken eski kısma iptal edilir.
+- **Yedek kulübeleri (`sahne/kulube.gd`):** yayın kamerasının karşı kenarında iki pleksi çatılı kulübe, takım renginde koltuklar, kesik çizgili teknik alan; kulübede yardımcı antrenör, kondisyoner, yedek kaleci ve yedekler oturur (`Futbolcu.otur()`), kendi golünde ayağa fırlayıp sevinir. Teknik direktör teknik alanda ayakta topu izler, ara sıra kolunu uzatıp yön verir; yenilen golde başını eğer. Dördüncü hakem ve masası iki kulübenin arasında. Kenarda fosforlu yelekle ısınan yedekler koşar adım gider gelir.
+- **Çıkış tüneli:** ana tribünün altından sahaya uzanan körüklü tünel (devre arası ve maç sonu sinematiklerinde oyuncular buraya yürür). Kulübe ve tünel önünde reklam panosu yok.
+- CBM izleme modunda (`dis_mac`) da görünür. Telefon/Quest (`hafif`) daha az kişi. Deneme kamerası: `kamdene=x,y,z,bx,by,bz,fov`.
+
 ## 0.4.0
 - Tribün sesleri: her tribün kendi takımı için (ev: güney kale arkası + ana tribün, misafir: kuzey kale arkası), sesler tribünün yerinden gelir (AudioStreamPlayer3D). Klipler `araclar/ses/tezahurat.py` ile sentezlenir (28 sesli kalabalık şarkısı + davul + alkış, ıslık, yuh): `python3 araclar/ses/tezahurat.py`.
   - Gol: atan takımın tribünü tezahürata başlar, diğeri susar. Faul: faul yiyenin taraftarı ıslıklar; kart: kart görenin taraftarı ıslıklar / yuhalar; ofsayt: ofsayta düşenin taraftarı ıslıklar; korner ve penaltı: alkış; VAR iptali: yuh. Arada hücum eden / önde olan tribün kendiliğinden tezahürat yapar.
@@ -293,6 +300,11 @@ Taktik: Champion Battle Manager'ın 34 dizilişi ve teknik direktör asistanı (
 - Zamlar maaş giderine (haftalık maliye, mali denetim tahmini), imza paraları gidere (`mal.si`) girer; kulüp raporunda TEKNİK EKİP → Sözleşmeler, MALİYE → maaş bütçesi + zamlar, imza paraları. Haberler TR/EN; Tam Sürüm kilidinde Sözleşme öner kapalı.
 - Kayıt `user://km3-lig.json` → `sz`, `szm`, `szr`, `szo`, `szu`, `szg`, `szy`; Verilerimi sil / Ligi bırak siler; eski kayıt açılır (bitişler veriden).
 - Kod: `Lig.sozlesmeler()`, `sz_masada()`, `sz_sans()`, `sz_kosul()`, `sozlesme_oner()`, `_sz_on_sozlesme()`, `_sz_sezon_sonu()`, `sozlesme_raporu()`, `sozlesme_haberleri()`; `LigEkran._ist_panel(…, "sozlesme")`; `vr._lig_ciz()`. Deneme: `godot --headless --path km3 -s dene/sozlesme_dene.gd`; ekran `--ligsezon=8 --lig --ligsz [--ligszsec=n --ligsztek=1]` (`--vrsahte`, `--dil=en`).
+
+## 0.30.0 — Düzenleme modu düzeltmesi: aynı kimlikli kulüpler birbirine karışmıyor; KM ↔ CBM ortak paket
+- **Hata düzeltmesi (önemli):** kulüp kimlikleri ligler arasında tekrar ediyor ("y03" 23 ülkede ayrı kulüp, "mnk" hem İngiltere'de hem Almanya'da, "bbm" İngiltere ve İspanya…). Düzenleme modu özgün değerleri yalnız kimliğe göre tuttuğu için oyun her açılışta aynı kimlikli 377 kulübün adını ve oyuncu adlarını ilk kulübünkiyle değiştiriyordu (ör. İspanya'daki Barselona Bordo-Mavi → "Birmingham Bordo-Mavi"). Artık her şey "lig:kulüp" anahtarıyla tutulur; açılışta hiçbir kulüp değişmez. Eski kayıt ve paketlerdeki yalın kimlik doğru kulübe taşınır (tek ligdeyse o lig, değilse oyuncu adlarını kadrosunda taşıyan kulüp). 2. lig kulüpleri de düzenlenebilir.
+- **Ortak paket (Gelişim Defteri G17):** Champion Battle Manager 4.27.8 editörü Kaptan Mecit paketini (KMPAKET1) okur ve kendi paketini KM biçiminde verir; iki oyun birbirinin düzenlemesini alır.
+- Düzenleme denemesi (`dene/duzen_dene.gd`) G59 denemesinin altında kalmıştı; geri getirildi, G59 denemesi `dene/futbol_duzeni_dene.gd` oldu. Yeni `dene/duzen_anahtar_dene.gd`. Regresyon tabanına 1.7.19–1.7.23 denemeleri eklendi.
 
 ## 0.29.0 — Gerçek takvim, kayıt dönemleri ve yayın geliri dağılımı
 - Champion Battle Manager 4.15.1'in karşılığı (Gelişim Defteri G63, CBM'de ✓): rakamlar kaynaklı, tahmin olanlar "tahmin" yazılı (`motor/lig.gd` TAKVIM, PENCERE, YAYIN_PAY).

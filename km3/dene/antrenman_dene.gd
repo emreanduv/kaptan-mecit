@@ -62,7 +62,7 @@ func _init() -> void:
 	var bek := false
 	for x in L.kulup_raporu(): if "dinlenme haftası" in str(x[1]): bek = true
 	_h(bek, "yorgun takımda SENDEN BEKLENENLER uyarısı yok")
-	ai = L.satirlar().find("Antrenman")   # G59: VAR şikâyeti / itiraz / genel kurul satırları üste eklenebilir
+	ai = L.satirlar().find("Antrenman")   # haftalar geçince menüye satır girip çıkabilir (G59 VAR şikâyeti / itiraz / genel kurul, İstek, Kamp…): sırayı yeniden bul
 	L.kay(ai, 1)   # Yoğun → Dinlenme
 	for i in 3: L.haftayi_simule()
 	_h(L.zindelik() == 85, "3 hafta Dinlenme sonrası zindelik 85 değil: %d" % L.zindelik())
