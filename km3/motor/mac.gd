@@ -1514,6 +1514,7 @@ func score_goal(ti: int, scorer: Oy, own: Oy) -> void:
 		if asist != null: oy_k(asist).a += 1
 	events.append({"min": maxi(1, minute()), "n": name, "team": ti, "as": asist.n if asist != null else ""})
 	if not demo: akis[donem()].gol[ti] += 1
+	son_gol = {"ti": ti, "d": donem(), "who": who, "own": own, "as": asist}   # VAR iptal ederse geri alınır
 	gol_atan = who if (who != null and P.has(who)) else null
 	if gol_atan != null:
 		var gy := goal_y_of(ti)
@@ -1839,12 +1840,25 @@ func var_gol(ti: int) -> void:
 		if not iptal:
 			olay("banner", "VAR", "GOL GEÇERLİ"); _gol_devam(ti); return
 		T[ti].score -= 1
+		_gol_geri_al(ti)
 		for i in range(events.size() - 1, -1, -1):
 			if events[i].team == ti: events.remove_at(i); break
 		olay("gol_iptal", ti)
 		olay("banner", "VAR", "GOL İPTAL · %s · %d-%d" % ["OFSAYT" if cizgide else "ATAKTA FAUL", T[0].score, T[1].score])
 		var og := own_goal_y(1 - ti)
 		restart(1 - ti, PW / 2, 14.0 if og == 0 else PL - 14)
+
+# VAR'ın iptal ettiği golün istatistiği geri alınır: dönem akışı, isabetli şut, golcünün golü, asist (yoksa maç akışında ve
+# notlarda iptal edilen gol sayılmaya devam ediyordu: CI regresyonu, 15 Ara 2026)
+var son_gol := {}
+func _gol_geri_al(ti: int) -> void:
+	if son_gol.is_empty() or int(son_gol.ti) != ti or demo: son_gol = {}; return
+	var a: Dictionary = akis[int(son_gol.d)]; a.gol[ti] = maxi(0, int(a.gol[ti]) - 1)
+	if son_gol.own == null:
+		ist.isabet[ti] = maxi(0, int(ist.isabet[ti]) - 1)
+		if son_gol.who != null: var k = oy_k(son_gol.who); k.g = maxi(0, int(k.g) - 1); k.i = maxi(0, int(k.i) - 1)
+	if son_gol.get("as") != null: var ka = oy_k(son_gol["as"]); ka.a = maxi(0, int(ka.a) - 1)
+	son_gol = {}
 
 # gol sevinci: golcü köşe bayrağına koşar, takım arkadaşları ona doğru koşup etrafında toplanır; rakipler başları önde yerlerine yürür
 func _kos(p: Oy, hedef: Vector2, hiz: float, dt: float, dur := .4) -> void:

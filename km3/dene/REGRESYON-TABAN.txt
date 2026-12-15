@@ -30,6 +30,7 @@ kural_dene.gd
 kurul_dene.gd
 lig_dene.gd
 macadami_dene.gd
+macakisi_dene.gd
 mali_denetim_dene.gd
 maliye_dene.gd
 milli_dene.gd
@@ -47,4 +48,5 @@ tamsurum_dene.gd
 teklif_dene.gd
 top_ayak_dene.gd
 transfer_dene.gd
+var_iptal_dene.gd
 xg_dene.gd
