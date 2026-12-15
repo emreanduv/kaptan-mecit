@@ -13,6 +13,7 @@ var M = null     # Mac; CBM Modern izleme modunda DisMac (motor/dis_mac.gd)
 var stad: Stadyum = null
 var oyuncular: Array = []
 var hakemler: Hakemler = null      # hakem ve yan hakemler (görünüş)
+var kulube: Kulube = null          # yedek kulübeleri, teknik ekip, ısınanlar, dördüncü hakem, çıkış tüneli (görünüş)
 var top: MeshInstance3D
 var _top_ekran_say := 0
 var isaret: MeshInstance3D
@@ -477,6 +478,10 @@ func _hakem_kur() -> void:
 	hakemler = Hakemler.new()
 	dunya.add_child(hakemler)
 	hakemler.kur()
+	if kulube: kulube.queue_free()
+	kulube = Kulube.new(); kulube.hafif = hafif
+	dunya.add_child(kulube)
+	kulube.kur(M, _y(0))
 
 func _futbolcu_kur(p) -> Futbolcu:
 	var kit: Dictionary = M.T[p.team].kit
@@ -1210,6 +1215,7 @@ func _ciz(dt: float) -> void:
 		f.position = W(g.x, g.y)
 		f.poz(p, M, now, gol)
 	if hakemler: hakemler.guncelle(dt, M, M.ball.x, M.ball.y, _seremoni_t >= 0.0, now)
+	if kulube: kulube.guncelle(dt, M, gol, now)
 	var b = M.ball
 	var tg := _gorunen_top()
 	top.position = W(tg.x, tg.y, tg.z + .12)
@@ -1263,6 +1269,10 @@ var _yavas := 0.0
 var _sarsinti := 0.0
 func _kamera_guncelle(dt: float) -> void:
 	if vr: return
+	if _arg.has("kamdene"):   # deneme: sabit kamera "x,y,z,bx,by,bz,fov" (kulübe, tünel gibi saha kenarı ayrıntılarını görmek için)
+		var c: PackedStringArray = str(_arg.kamdene).split(",")
+		kam.position = Vector3(float(c[0]), float(c[1]), float(c[2])); kam.fov = float(c[6]) if c.size() > 6 else 40.0
+		kam.look_at(Vector3(float(c[3]), float(c[4]), float(c[5]))); return
 	if _pozdene_oy != null:   # deneme kamerası: oyuncunun yanından, omuz yüksekliğinde
 		var w := W(_pozdene_oy.x, _pozdene_oy.y)
 		kam.position = w + Vector3(4.2, 1.6, -3.0); kam.fov = 40.0; kam.look_at(w + Vector3(0, .5, 0)); return
