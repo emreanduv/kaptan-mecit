@@ -1130,7 +1130,7 @@ func move_player(p: Oy, dt: float) -> void:
 	var Tt: Dictionary = T[p.team]
 	var vx: float; var vy: float
 	if p.slide > 0:
-		p.slide -= dt; p.vx *= pow(.15, dt); p.vy *= pow(.15, dt); vx = p.vx; vy = p.vy
+		p.slide -= dt; p.vx *= pow(.1, dt); p.vy *= pow(.1, dt); vx = p.vx; vy = p.vy      # gerçek kayma ≈ 2,5–3 m
 		var b := ball
 		var d := hyp(b.x - p.x, b.y - p.y)
 		if d < 1.45 and b.z < 1 and b.owner != p and not (duran_top_bekliyor() and b.owner.team != p.team):
@@ -1148,7 +1148,10 @@ func move_player(p: Oy, dt: float) -> void:
 		if p.slide <= 0:
 			p.stun = 0.0 if ball.owner == p else .35; p.won = false
 	elif p.stun > 0:
-		vx = p.vx * .8; vy = p.vy * .8
+		# yerdeki / sendeleyen oyuncu hızla durur (Emre, 15 Ara 2026: "durmaksızın kaya kaya metrelerce gidiyor").
+		# Önceden hız hiç sönmüyordu (vx = p.vx * .8 her karede aynı): kaymadan ya da çelmeden sonra yerde 4–5 m süzülüyordu.
+		var sn := pow(.004, dt)
+		p.vx *= sn; p.vy *= sn; vx = p.vx; vy = p.vy
 	else:
 		var hum := not demo and p == ctrl
 		var ucuyor := p.ucus > .65          # uçan kaleci yerden kalkana kadar koşamaz

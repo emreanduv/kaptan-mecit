@@ -50,3 +50,4 @@ top_ayak_dene.gd
 transfer_dene.gd
 var_iptal_dene.gd
 xg_dene.gd
+kayma_dene.gd
