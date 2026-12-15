@@ -86,7 +86,8 @@ func _init() -> void:
 		print("  lig %d: bütçe %s · kasa %s · prim %s · ödül %s" % [lt[0], Lig.para(B), Lig.para(ks), Lig.para(L.mal("p")), Lig.para(float(L.d.odul))])
 		_h(L.satirlar().find("Prim") < 0, "sezon sonunda Prim satırı olmamalı")
 		L.sonraki_sezon()
-		_h(absf(L.kasa() - ks) < .01 and L.mal("g") == 0.0 and not L.d.has("primg") and not L.d.has("odul"), "yeni sezon kasa taşınması / sıfırlama")
+		var ceza := float(L.d.get("mdc", {}).get("c", 0.0))   # 0.23.0: her hafta prim verilen sezon mali denetimi aşabilir; ceza yeni sezonun kasasından düşer
+		_h(absf(L.kasa() - (ks - ceza)) < .01 and L.mal("g") == 0.0 and not L.d.has("primg") and not L.d.has("odul"), "yeni sezon kasa taşınması / sıfırlama")
 		L.sil(); _h(not FileAccess.file_exists(Lig.KAYIT), "Verilerimi sil kaydı silmedi")
 	# EN
 	var E := Lig.new(veri); E.sil(); E.yeni_sezon(0, 0)
