@@ -213,6 +213,7 @@ func _ready() -> void:
 		for _i in int(_arg.ligaltal): lig.altyapi_yukselt(0)
 		lig.mesaj = ""
 	if _arg.has("ligkurul"): lig.gorunum = "kurul"   # 0.20.0
+	if _arg.has("ligsz"): lig.gorunum = "sozlesme"; lig.sz_sec = int(_arg.get("ligszsec", 0)); lig.sz_tek = int(_arg.get("ligsztek", 0))   # 0.30.0
 	if _arg.has("ligxg") and lig.var_mi():   # deneme (0.22.0): n tane 3B lig maçının xG kaydı
 		lig.d.xgm = []
 		for _i in int(_arg.ligxg): lig.d.xgm.append([_i + 1, 1.1 + 0.3 * (_i % 4), 0.9 + 0.2 * (_i % 3), 1 + _i % 3, _i % 2])
