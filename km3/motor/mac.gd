@@ -381,6 +381,7 @@ func step(dt: float) -> void:
 		state_t -= dt
 		for p: Oy in P:
 			p.kur = 0.0
+			p.slide = maxf(0.0, p.slide - dt); p.stun = maxf(0.0, p.stun - dt)   # oyun dururken de kayma/sendeleme biter (yoksa kayma duruşu donup kalıyordu)
 			p.vx *= .85; p.vy *= .85; p.x += p.vx * dt; p.y += p.vy * dt; p.anim += hyp(p.vx, p.vy) * dt
 		if state == "goal" and gol_atan != null: gol_kutlama(dt)
 		elif state == "donus": _donus_adim(dt)
@@ -1130,7 +1131,7 @@ func move_player(p: Oy, dt: float) -> void:
 	var Tt: Dictionary = T[p.team]
 	var vx: float; var vy: float
 	if p.slide > 0:
-		p.slide -= dt; p.vx *= pow(.15, dt); p.vy *= pow(.15, dt); vx = p.vx; vy = p.vy
+		p.slide -= dt; p.vx *= pow(.1, dt); p.vy *= pow(.1, dt); vx = p.vx; vy = p.vy      # gerçek kayma ≈ 2,5–3 m
 		var b := ball
 		var d := hyp(b.x - p.x, b.y - p.y)
 		if d < 1.45 and b.z < 1 and b.owner != p and not (duran_top_bekliyor() and b.owner.team != p.team):
@@ -1148,7 +1149,10 @@ func move_player(p: Oy, dt: float) -> void:
 		if p.slide <= 0:
 			p.stun = 0.0 if ball.owner == p else .35; p.won = false
 	elif p.stun > 0:
-		vx = p.vx * .8; vy = p.vy * .8
+		# yerdeki / sendeleyen oyuncu hızla durur (Emre, 15 Ara 2026: "durmaksızın kaya kaya metrelerce gidiyor").
+		# Önceden hız hiç sönmüyordu (vx = p.vx * .8 her karede aynı): kaymadan ya da çelmeden sonra yerde 4–5 m süzülüyordu.
+		var sn := pow(.004, dt)
+		p.vx *= sn; p.vy *= sn; vx = p.vx; vy = p.vy
 	else:
 		var hum := not demo and p == ctrl
 		var ucuyor := p.ucus > .65          # uçan kaleci yerden kalkana kadar koşamaz
@@ -1862,6 +1866,7 @@ func _gol_geri_al(ti: int) -> void:
 
 # gol sevinci: golcü köşe bayrağına koşar, takım arkadaşları ona doğru koşup etrafında toplanır; rakipler başları önde yerlerine yürür
 func _kos(p: Oy, hedef: Vector2, hiz: float, dt: float, dur := .4) -> void:
+	if p.stun > 0: p.x += p.vx * dt; p.y += p.vy * dt; return      # yerdeki önce kalkar
 	var dx := hedef.x - p.x; var dy := hedef.y - p.y; var d := hyp(dx, dy)
 	if d > dur:
 		var v := minf(hiz, 1.2 + d * 1.4)
@@ -1873,6 +1878,13 @@ func _kos(p: Oy, hedef: Vector2, hiz: float, dt: float, dur := .4) -> void:
 func gol_kutlama(dt: float) -> void:
 	var g := gol_atan
 	var ti := g.team
+	# golü kayarak/düşerken atan ya da o anda yerde olan: gol durumunda move_player çalışmadığı için kayma ve sendeleme
+	# süresi hiç azalmıyordu; golcü kayma duruşunda kaleden köşe bayrağına "kayarak" gidiyordu (Emre, 15 Ara 2026).
+	# Kayma biter, yerdeki önce kalkar, sonra koşar.
+	for p: Oy in P:
+		p.slide = 0.0
+		if p.stun > 0:
+			p.stun = maxf(0.0, p.stun - dt); p.vx *= pow(.004, dt); p.vy *= pow(.004, dt)
 	_kos(g, kutlama_yer, 6.8, dt, .6)
 	var i := 0
 	for p: Oy in P:
