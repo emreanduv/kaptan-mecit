@@ -25,5 +25,15 @@ func _init() -> void:
 	var yol2: float = absf(q.y - y0)
 	print("CELME yol=", snappedf(yol2, .01), " m")
 	if yol2 > 2.0: hata += 1; print("HATA celme ", yol2)
+	# 3) golü kayarak atan: gol sevincinde kayma duruşunda köşe bayrağına kaymaz
+	var g = M.P[9]
+	g.x = 30; g.y = 8; g.slide = .3; g.stun = 0; g.vx = 0; g.vy = -6
+	M.gol_atan = g; M.kutlama_yer = Vector2(1.5, 2.0); M.state = "goal"
+	var kaygin := 0.0
+	for i in 240:
+		M.gol_kutlama(1.0 / 60.0)
+		if g.slide > 0: kaygin += Vector2(g.vx, g.vy).length() / 60.0
+	print("SEVINC kayma duruşunda yol=", snappedf(kaygin, .01), " m  köşeye uzaklık=", snappedf(Vector2(g.x - 1.5, g.y - 2.0).length(), .1))
+	if kaygin > .5: hata += 1; print("HATA sevinçte kayma ", kaygin)
 	print("kayma_dene: hata=", hata)
 	quit()

@@ -381,6 +381,7 @@ func step(dt: float) -> void:
 		state_t -= dt
 		for p: Oy in P:
 			p.kur = 0.0
+			p.slide = maxf(0.0, p.slide - dt); p.stun = maxf(0.0, p.stun - dt)   # oyun dururken de kayma/sendeleme biter (yoksa kayma duruşu donup kalıyordu)
 			p.vx *= .85; p.vy *= .85; p.x += p.vx * dt; p.y += p.vy * dt; p.anim += hyp(p.vx, p.vy) * dt
 		if state == "goal" and gol_atan != null: gol_kutlama(dt)
 		elif state == "donus": _donus_adim(dt)
@@ -1865,6 +1866,7 @@ func _gol_geri_al(ti: int) -> void:
 
 # gol sevinci: golcü köşe bayrağına koşar, takım arkadaşları ona doğru koşup etrafında toplanır; rakipler başları önde yerlerine yürür
 func _kos(p: Oy, hedef: Vector2, hiz: float, dt: float, dur := .4) -> void:
+	if p.stun > 0: p.x += p.vx * dt; p.y += p.vy * dt; return      # yerdeki önce kalkar
 	var dx := hedef.x - p.x; var dy := hedef.y - p.y; var d := hyp(dx, dy)
 	if d > dur:
 		var v := minf(hiz, 1.2 + d * 1.4)
@@ -1876,6 +1878,13 @@ func _kos(p: Oy, hedef: Vector2, hiz: float, dt: float, dur := .4) -> void:
 func gol_kutlama(dt: float) -> void:
 	var g := gol_atan
 	var ti := g.team
+	# golü kayarak/düşerken atan ya da o anda yerde olan: gol durumunda move_player çalışmadığı için kayma ve sendeleme
+	# süresi hiç azalmıyordu; golcü kayma duruşunda kaleden köşe bayrağına "kayarak" gidiyordu (Emre, 15 Ara 2026).
+	# Kayma biter, yerdeki önce kalkar, sonra koşar.
+	for p: Oy in P:
+		p.slide = 0.0
+		if p.stun > 0:
+			p.stun = maxf(0.0, p.stun - dt); p.vx *= pow(.004, dt); p.vy *= pow(.004, dt)
 	_kos(g, kutlama_yer, 6.8, dt, .6)
 	var i := 0
 	for p: Oy in P:
