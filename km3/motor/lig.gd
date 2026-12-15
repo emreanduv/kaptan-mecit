@@ -47,6 +47,7 @@ static func alt_lig_ekle(v: Dictionary) -> void:
 		for l in j.get("ligler", []):
 			if var_olan.has(str(l.ust)) and not var_olan.has(str(l.id)): v.ligler.append(l)
 		for k in j.get("havuz", {}): Taktik.V.havuz[k] = j.havuz[k]
+	if not Duzen.bos_mu(): Duzen.uygula(v)   # 2. lig kulüplerinin düzenlemesi (ana.gd'deki ilk uygulama 2. ligler eklenmeden önce)
 	_orj.clear()
 	for l in v.ligler:
 		for t in l.takimlar:
