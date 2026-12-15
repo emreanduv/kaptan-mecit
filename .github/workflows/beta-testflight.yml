@@ -40,12 +40,16 @@ jobs:
           echo "::notice::Commit ${{ github.sha }} · ${{ needs.regresyon.outputs.urun }} ${{ needs.regresyon.outputs.surum }}"
       - uses: actions/checkout@v4
         with: { ref: "${{ github.sha }}" }
-      - name: "Araçlar (CBM: beta dalından)"
-        if: needs.regresyon.outputs.urun == 'cbm'
-        uses: actions/checkout@v4
-        with: { ref: beta, path: _km, sparse-checkout: "araclar\nstore" }
       - uses: actions/download-artifact@v4
         with: { name: km3-web, path: "${{ runner.temp }}/km3-web" }
+      - name: "KM3 kaynağı (regresyonun denediği commit)"
+        id: ks
+        run: echo "sha=$(tr -d '[:space:]' < $RUNNER_TEMP/km3-web/KAYNAK-SHA)" >> "$GITHUB_OUTPUT"
+      - name: "Araçlar (CBM: beta dalından, regresyonla aynı commit)"
+        if: needs.regresyon.outputs.urun == 'cbm'
+        uses: actions/checkout@v4
+        # beta'nın o anki ucu değil, regresyonun dışa aktardığı KAYNAK-SHA: iki iş arasında beta ilerlerse farklı sürüm karışmasın (ChatGPT incelemesi, PR #13)
+        with: { ref: "${{ steps.ks.outputs.sha }}", path: _km, sparse-checkout: "araclar\nstore" }
       - uses: actions/download-artifact@v4
         with: { name: beta-not, path: "${{ runner.temp }}/not" }
       - uses: actions/setup-node@v4
@@ -106,6 +110,11 @@ jobs:
           X
             codesign -f -s - --entitlements $RUNNER_TEMP/yetki.xcent "$APP"
           fi
+      - name: Dal ucu yeniden denetlenir (imzadan hemen önce)
+        run: |
+          # Derleme sürerken dala yeni commit geldiyse bu (artık eski) derleme imzalanmaz; yenisi kendi çalışmasıyla gider (ChatGPT incelemesi, PR #13).
+          UC=$(git ls-remote "https://github.com/${{ github.repository }}" "refs/heads/${{ github.ref_name }}" | cut -f1)
+          [ "$UC" = "${{ github.sha }}" ] || { echo "::error::${{ github.ref_name }} ucu derleme sırasında değişti ($UC ≠ ${{ github.sha }}): imzalanmadı."; exit 1; }
       - name: İmzala ve TestFlight'a yükle
         run: |
           cat > $RUNNER_TEMP/export.plist <<PL
