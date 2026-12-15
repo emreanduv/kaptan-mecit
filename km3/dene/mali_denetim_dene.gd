@@ -42,7 +42,7 @@ func _init() -> void:
 	var L := Lig.new(veri); L.sil(); L.yeni_sezon(0, 3)
 	var B := L.maas_butcesi()
 	L.d.kasa = B * 2.0
-	L._mal_ekle("t", B * .7)   # büyük transfer harcaması: sınırı (bütçenin %10'u) rastgele hafta gelirinden bağımsız olarak açıkça aşsın (B*.5 kimi koşuda sınırda kalıyordu, 14 Ara 2026)
+	L._mal_ekle("t", B * 1.0)   # büyük transfer harcaması: sınırı (bütçenin %10'u) rastgele hafta gelirinden bağımsız olarak açıkça aşsın (B*.5 kimi koşuda sınırda kalıyordu, 14 Ara 2026; 1.7.23'ten beri tahmine yayın gelirinin sıralama ödemesi de girdiği için B*.7 de ilk haftayı kazanınca sınırda kalabiliyordu)
 	L.haftayi_simule()
 	_h(L.md_durum() == 2, "aşan tahmin: " + L.md_ozet())
 	_h(_haber(L, "Mali denetçiler uyardı") != "", "denetçi uyarısı haberi yok")

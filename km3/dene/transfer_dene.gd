@@ -78,8 +78,8 @@ func _init() -> void:
 		_h(L2.transferler().size() == 2, "kayıttan yüklenmedi")
 		_h(absf(float(L2.d.guc[satici]) - float(L.d.guc[satici])) < .01, "kayıtta satan kulübün gücü")
 		# haftalar: haber ve dönem kapanışı
-		for _w in Lig.TR_YAZ: L.haftayi_simule()
-		_h(L.transfer_donemi() == 0, "4. haftadan sonra dönem kapanmadı")
+		while int(L.d.hafta) < L.yaz_son_hafta(): L.haftayi_simule()
+		_h(L.transfer_donemi() == 0, "yaz dönemi kapanmadı (G63 takvim: %d. hafta)" % L.yaz_son_hafta())
 		_h(L.transfer_raporu().any(func(r): return r[0] == "n" and "kapalı" in str(r[1])), "kapalı notu")
 		var hab := L.haberler(40)
 		_h(hab.any(func(r): return "Transfer: " + str(x1.n) in str(r[1])), "haber yok")
@@ -87,7 +87,7 @@ func _init() -> void:
 		# simülasyonda satan kulüp oyuncumuzla gol atamaz
 		_h(not (L.d.golcu[satici] as Array).any(func(g): return str(g[0]) == str(x1.n)), "satan kulübün golcü listesinde")
 		# ara dönem + Tam Sürüm kilidi
-		while int(L.d.hafta) < L.ucretsiz_hafta(): L.haftayi_simule()
+		while int(L.d.hafta) < maxi(L.ucretsiz_hafta(), L.ara_bas_hafta()): L.haftayi_simule()
 		_h(L.transfer_donemi() == 2, "ara dönem açılmadı")
 		_h(L.transfer_hak() == Lig.TR_HAK, "ara dönemde hak yenilenmedi")
 		TamSurum.magaza = "sahte"; TamSurum.alindi = false

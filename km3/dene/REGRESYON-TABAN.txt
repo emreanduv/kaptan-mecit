@@ -1,8 +1,10 @@
 # KM3 regresyon tabanı: bu denemeler her beta PR'ında geçmek zorunda (araclar/km3-regresyon.sh).
 # İlk taban: CI ölçümü 13 Ara 2026, beta + PR #3 (9d70c7a), 42 deneme. Küçültülmez; yeni özellik kendi denemesini ekler.
+# 15 Ara 2026 (KM 1.7.24): 1.7.19–1.7.23 özelliklerinin denemeleri ve düzenleme anahtarı denemesi eklendi.
 akis_dene.gd
 altyapi_dene.gd
 antrenman_dene.gd
+arama_dene.gd
 arsiv_dene.gd
 basin_dene.gd
 calim_dene.gd
@@ -10,7 +12,9 @@ camia_dene.gd
 dil_dene.gd
 disiplin_dene.gd
 duran_dene.gd
+duzen_anahtar_dene.gd
 duzen_dene.gd
+futbol_duzeni_dene.gd
 haber_dene.gd
 ist_dene.gd
 kale_vurusu_dene.gd
@@ -18,6 +22,7 @@ kaleci_dene.gd
 kaptan_dene.gd
 karne_dene.gd
 kontrol_dene.gd
+kume_dene.gd
 kupa_dene.gd
 kupagol_dene.gd
 kupakarne_dene.gd
@@ -25,9 +30,11 @@ kural_dene.gd
 kurul_dene.gd
 lig_dene.gd
 macadami_dene.gd
+macakisi_dene.gd
 mali_denetim_dene.gd
 maliye_dene.gd
 milli_dene.gd
+milli_kariyer_dene.gd
 moral3b_dene.gd
 moral_dene.gd
 penalti_dene.gd
@@ -41,4 +48,5 @@ tamsurum_dene.gd
 teklif_dene.gd
 top_ayak_dene.gd
 transfer_dene.gd
+var_iptal_dene.gd
 xg_dene.gd

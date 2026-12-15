@@ -114,7 +114,7 @@ func _init() -> void:
 			_h(L.transfer_adaylar().all(func(a): return str(a.n) != str(x.n)), "satılan oyuncu gözlemci listesinde")
 		# ara dönemde Tam Sürüm kilidi: teklif satırları çalışmaz
 		var L4 := Lig.new(veri); L4.yukle()
-		while L4.var_mi() and not L4.bitti() and int(L4.d.hafta) < L4.ucretsiz_hafta(): L4.hafta_bitir()
+		while L4.var_mi() and not L4.bitti() and int(L4.d.hafta) < maxi(L4.ucretsiz_hafta(), L4.ara_bas_hafta()): L4.hafta_bitir()
 		if L4.var_mi() and L4.transfer_donemi() == 2:
 			L4.d.tt = L4.teklifler().filter(func(t): return str(t.dur) != "b")
 			L4.d.tt.append({"n": "Deneme Oyuncu", "m": "MOS", "y": "", "ca": 100.0, "no": 99, "k": (L4.biz() + 1) % 10, "b": 1.0, "h": int(L4.d.hafta), "s": int(L4.d.sezon), "dur": "b"})
