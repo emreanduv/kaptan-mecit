@@ -3,6 +3,11 @@
 
 
 
+
+## 14 Ara 23:40: beta → main (Emre onayı) · 1.7.21 (68) TestFlight'ta
+- `beta` (PR #5 stadyum çimi, #8 kararlı denemeler, #9 devre arası ve maç sonu sineması, stat hoparlöründen devre müziği) `main`'e birleşti (dcde430). Sebep: main'den çıkan 1.7.19–1.7.21 derlemeleri beta'nın 1.7.16 (65) derlemesini telefonda geride bıraktı, Emre devre arasında sinema görmedi.
+- Web (emreanduv.github.io 83b6424) main dcde430'dan; iOS 1.7.21 (68). **main'den derleme alan oturumlar: beta'yı main'in gerisinde bırakmayın; yeni işler önce beta'ya (AGENTS.md).**
+
 ## 14 Ara (günlük görev): KM3 0.24.0 — Hazırlık kampı · Tam Sürüm hâlâ Emre'yi bekliyor
 - Tam Sürüm (1,99 $; ücretsiz indirme + oyun içinde Tam Sürüm) kodda hazır (0.11.0+). Add-on `tam_surum` taslakta; Data Use Checkup'taki satın alma beyanı ve add-on yayını Emre'nin. Bu oturum Meta'da hiçbir şeyi değiştirmedi; Quest derlemesi tetiklenmedi.
 - Lig: **Hazırlık kampı** (km3/OKU.md → 0.24.0; Gelişim Defteri G62, CBM'de ✓): kariyer ve her yeni sezon kamp ekranında açılır; beş kamp türü (kendi tesislerimiz, dağ, yüksek irtifa, sıcak iklim, yurt dışı turu) bedel, zindelik, takım uyumu (ilk 8 haftada güce/morale, söner) ve başka liglerin kulüplerine karşı hazırlık maçlarıyla; seçmeden maça çıkılırsa yardımcı bütçeye göre kurar. Kulüp raporu (teknik ekip + MALİYE, mali denetime girer), 1. hafta haberleri, tarihçe ve arşiv; TR/EN, ekran + VR. Deneme `dene/kamp_dene.gd` hata=0; lig, maliye, transfer, teklif, kurul, arşiv, tamsurum, rakip, rapor, haber, altyapı, basın, antrenman (eski satır sırası denemede düzeltildi), moral, kaptan, maçın akışı, mali denetim, ist, sakatlık, disiplin, kupa, milli, camia denemeleri temiz (karne/dil çıkışta Godot'nun bilinen başsız çökmesi; sonuç TAMAM). 844×390 TR/EN, 390×844 ve VR ekran görüntüsüyle bakıldı. Ekrandaki sürüm 0.24.0.
@@ -16,6 +21,15 @@
 ## 13 Ara öğle: 1.7.13 (59) TestFlight'ta — futbol kuralları
 - Emre: penaltıda rakip vuruştan önce topa koştu. Kural taraması (`motor/mac.gd`): penaltıda kullanan ve kaleci dışında herkes ceza sahası ve 9,15 m dışında, savunan kaleci çizgide; kale vuruşunda rakip ceza sahası dışında; takım arkadaşının bilerek attığı pası kaleci elle tutmaz (ayakla hemen oynar). Ofsayt, faul/kart, avantaj, taç, korner, aut, santra, VAR zaten doğruydu. Eksik: el topu kuralı yok. Testler: `dene/penalti_dene.gd`, `dene/kale_vurusu_dene.gd`. Web (742af0f) ve TestFlight 1.7.13 (59).
 - CBM 4.27.7 (136) TestFlight'ta: aynı kurallar CBM motorunda (kaynak legend-heads `cbm4-kaynak` cc344d8, `src/mac/motor.js` `kutuDisiNokta`; test `test/kural.test.mjs`: önce penaltıda 23, kale vuruşunda 61 ihlal, sonra 0). champion-4 1e8bbcc.
+
+## 15 Ara gece: 1.7.23 TestFlight — gerçek takvim, kayıt dönemleri, yayın geliri (G63)
+- KM3 0.29.0: lig haftaları gerçek sezon takvimine (TFF 2026-27, premierleague.com 2026/27; öteki ligler tahmin), transfer dönemleri FIFA TMS kayıt dönemlerine, yayın geliri Premier League 50/25/25 modeline göre. Transfer, teklif, kurul, maliye, mali denetim, Tam Sürüm, lig, küme, kamp, düzen denemeleri temiz. TestFlight KM 1.7.23 ve CBM 4.27.7 (144). KM↔CBM eşleme listesinde KM tarafında açık madde kalmadı.
+
+## 14 Ara gece: 1.7.22 TestFlight — futbolun düzeni (G59)
+- KM3 0.28.0: hakem ataması (kurmaca hakemler, sertlik → kart), VAR tartışması ve şikâyet, kırmızıya itiraz (tahkim), devre arasında federasyon genel kurulu (oy, kalıcı kurallar), manşet, köşe yazısı, medya baskısı. Deneme `km3/dene/duzen_dene.gd` TAMAM; rakip (23 satır), disiplin, haber, basın, maliye denemeleri temiz. Web edccd26, TestFlight KM 1.7.22 ve CBM 4.27.7 (143).
+
+## 14 Ara gece: 1.7.21 TestFlight — arama ve milli takım sayfaları (G65)
+- KM3 0.27.0: lig menüsünde Ara (oyuncu/kulüp/lig/ülke; Türkçe harf ve aksan duyarsız, kelime başı, mevki süzgeci) ve Milli takımlar (32 ülkenin son kadrosu, kulüp, A milli maç/gol; adaylar). Deneme `km3/dene/arama_dene.gd` TAMAM; lig ve milli kariyer denemeleri temiz. Web fa1a77d, TestFlight KM 1.7.21 ve CBM 4.27.7 (142) başarılı. App Store'da hâlâ 1.7.11 yayında; incelemeye gönderim Emre'nin cihaz denemesini bekliyor.
 
 ## 14 Ara gece: 1.7.20 TestFlight — milli takım kariyeri (G47 + G50)
 - KM3 0.26.0: Kupalar → Milletler Kupası → MİLLİ GÖREVE BAŞLA; 46 adaydan 23'lük çağrı, kura, üç hazırlık maçı, turnuva, federasyon güveni, dönem sonu yeni dönem / federasyon / kulüp teklifi. Deneme `km3/dene/milli_kariyer_dene.gd` TAMAM; milli, kupa, kupa karnesi, lig, küme denemeleri temiz. Web 87caea7, TestFlight KM 1.7.20 ve CBM 4.27.7 (141) başarılı.
