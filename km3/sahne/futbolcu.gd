@@ -391,7 +391,7 @@ func _poz_yordamsal(p, M, now: float, gol_takim: int) -> void:
 	var a := clampf(spd / 7.5, 0, 1)
 	var fz: float = p.anim * 3.9
 	var sL := sin(fz); var sR := -sL
-	if p.slide > 0 or p.stun > .3:
+	if p.slide > 0 or _yerde(p):
 		var kay: bool = p.slide > 0
 		_kok_y = .16 if kay else .12
 		_x("kalca", -1.25 if kay else -1.5)
@@ -495,7 +495,8 @@ var _egim := 0.0
 var _egim_t := 0.0
 var _egim_yaw := 0.0
 var _son_yol := -1.0
-var _dusuyor := false
+var _kat := 0                # 0 ayakta, 1 kayıyor, 2 yerde (düşüş/kalkış)
+var _gecis := 0.0
 var _makas := false          # bu kafa topu makas vuruşu olarak mı oynanıyor
 var _kafa_onceki := 0.0
 var _elde := 0.0             # kaleci topu elinde tutuyordu (sn önce sıfırlanır)
@@ -548,7 +549,13 @@ func poz(p, M, now: float, gol_takim: int) -> void:
 		_q.append(iskelet.get_bone_pose_position(0))
 		return
 	var hizli: bool = (p.role == "G" and p.ucus > 0) or (M.ball.kicker == p and p.cd > .1)
-	var f := 1.0 - exp(-dt * (30.0 if hizli else 16.0))
+	# koşu ↔ kayma ↔ yerde ↔ kalkış geçişlerinde kısa harmanlama: duruş bir karede sıçramaz (15 Ara 2026)
+	var kat: int = 1 if p.slide > 0 else (2 if _yerde(p) else 0)
+	if kat != _kat:
+		_gecis = .22 if not (_kat == 1 and kat == 2) else .12
+		_kat = kat
+	_gecis = maxf(0.0, _gecis - dt)
+	var f := 1.0 - exp(-dt * (30.0 if hizli else (7.0 if _gecis > 0 else 16.0)))
 	for i in KEMIK.size():
 		var h: Quaternion = iskelet.get_bone_pose_rotation(i)
 		var q: Quaternion = (_q[i] as Quaternion).slerp(h, f)
@@ -616,14 +623,48 @@ func _kaleci_mocap(p, M) -> void:
 	var o: Vector2 = p.ucus_ofs * (1.0 - clampf(_klip_dizi(K, "yan", ev), 0, 1))
 	position += Vector3(o.x, 0, o.y)
 
+# Kayarak müdahale (15 Ara 2026): önceden 1,8 sn'lik kaydın 3-36. kareleri oyunun 0,42 sn'sine sıkıştırılıyordu (≈4 kat hız,
+# "komik ve keskin"). Şimdi motorun kayışı (0,42 sn) yalnız yere iniş + kayış karelerine, kaydın kendi hızına yakın eşlenir;
+# kayıştan sonraki yerde kalış ve kalkış dus süresinde kendi hızında oynar (_yerde_mocap). İki kayıt: düz (soccer tackle 2)
+# ve yandan (soccer tackle).
+const KAYMA_ARALIK := [Vector2(9, 24), Vector2(27, 36)]     # özgün 30 fps kareler: motorun kayışına denk gelen kısım
+func _kayma_klip(tur: int) -> Dictionary: return _hareket.kayma2 if tur == 1 and _hareket.has("kayma2") else _hareket.kayma
+
+static func _kare_ev(K: Dictionary, f: float) -> float:   # özgün 30 fps kare → klip evresi (alt örneklenmiş kayıtlar dahil)
+	var adim: float = 30.0 / float(K.get("fps", 30.0))
+	return clampf((f / adim) / float(K.kare.size() - 1), 0, 1)
+
 func _kayma_mocap(p) -> void:
 	var dx: float = p.dx; var dy: float = p.dy
 	if dx != 0 or dy != 0: yaw = atan2(dx, dy)
-	var K: Dictionary = _hareket.kayma
+	var tur: int = int(p.kayma_tur) if "kayma_tur" in p else 0
+	var yan := tur == 1 and _hareket.has("kayma2")
+	var K := _kayma_klip(tur)
+	var a: Vector2 = KAYMA_ARALIK[1 if yan else 0]
 	var k: float = clampf(1.0 - p.slide / .42, 0, 1)
-	# kayıt: son adım → ayaklar önde kayış (özgün 3-36. kareler); oyunun 0,42 sn'lik kayışı bu aralığa eşlenir
-	var f := lerpf(3.0, 36.0, k)
-	_klip_bas(K, clampf((f / 2.0) / float(K.kare.size() - 1), 0, 1))
+	_klip_bas(K, _kare_ev(K, lerpf(a.x, a.y, k)))
+
+func _yerde(p) -> bool: return "dus" in p and p.dus > 0
+
+# yerdeki oyuncu: motorun dus zamanına bağlı tek bir zaman çizgisi (kayıtların kendi hızı, 30 fps özgün kareler)
+#   dus_tur 0   öne düşüş (soccer trip 9-36) → yerde kalış (trip 36-46) → kalkış (standing up 6-50; düşüşün son karesine hizalı)
+#   dus_tur 10  düz kaymadan kalkış (soccer tackle 2, 24-53)
+#   dus_tur 11  yandan kaymadan kalkış (soccer tackle, 36-81)
+func _yerde_mocap(p) -> void:
+	var e: float = float(p.dus_sure) - float(p.dus)
+	var tur: int = int(p.dus_tur)
+	if tur >= 10:
+		var yan := tur == 11 and _hareket.has("kayma2")
+		var K := _kayma_klip(tur - 10)
+		var bas: float = 36.0 if yan else 24.0
+		_klip_bas(K, _kare_ev(K, bas + e * 30.0)); return
+	var D: Dictionary = _hareket.dusme
+	var dus_bit := 0.9; var yat_bit: float = float(p.dus_sure) - 1.4
+	if e < dus_bit: _klip_bas(D, _kare_ev(D, 9.0 + e * 30.0))
+	elif e < yat_bit: _klip_bas(D, _kare_ev(D, minf(36.0 + (e - dus_bit) * 30.0, 46.0)))
+	else:
+		var Kk: Dictionary = _hareket.kalk
+		_klip_bas(Kk, _kare_ev(Kk, 6.0 + (e - yat_bit) * 30.0))
 
 func _poz_ham(p, M, now: float, gol_takim: int) -> void:
 	_hareket_yukle()
@@ -694,16 +735,10 @@ func _poz_ham(p, M, now: float, gol_takim: int) -> void:
 	if p.slide > 0 and _hareket.has("kayma"):
 		_son_yol = p.anim
 		_kayma_mocap(p); return
-	# faul: çelme yiyip öne düşme (yalnız gerçek faulde; kısa sendelemelerde değil)
-	if p.stun > .6: _dusuyor = true
-	elif p.stun <= .3: _dusuyor = false
-	if _dusuyor and _hareket.has("dusme"):
+	# yerde: çelme/faul düşüşü, yerde kalış, kalkış ya da kayarak müdahaleden kalkış — hepsi kaydın kendi hızında
+	if _yerde(p) and _hareket.has("kalk"):
 		_son_yol = p.anim
-		var D: Dictionary = _hareket.dusme
-		var ddx: float = p.dx; var ddy: float = p.dy
-		if ddx != 0 or ddy != 0: yaw += wrapf(atan2(ddx, ddy) - yaw, -PI, PI) * .3
-		_klip_bas(D, clampf((.8 - p.stun) / .5, 0, 1) * .66 + .08)    # özgün 4-35. kareler: sendeleme → yere kapaklanma
-		return
+		_yerde_mocap(p); return
 	# taç: top başın arkasında bekleyiş, sonra adım alıp iki elle atış
 	if _hareket.has("tac") and "set_piece" in M:
 		var T: Dictionary = _hareket.tac
@@ -725,7 +760,7 @@ func _poz_ham(p, M, now: float, gol_takim: int) -> void:
 		iskelet.set_bone_pose_position(0, Vector3.ZERO)
 		return
 	# yere düşme, kaleci hazır duruşu, gol sevinci ve duran oyuncu: el yapımı hareketler
-	if _hareket.has("yok") or ("kafa" in p and p.kafa > 0) or p.slide > 0 or p.stun > .3 or kaleci_hazir or (p.role == "G" and (p.dive == 1 or p.ucus > 0)) or spd < .45 and not vuruyor:
+	if _hareket.has("yok") or ("kafa" in p and p.kafa > 0) or p.slide > 0 or _yerde(p) or kaleci_hazir or (p.role == "G" and (p.dive == 1 or p.ucus > 0)) or spd < .45 and not vuruyor:
 		_son_yol = p.anim
 		_poz_yordamsal(p, M, now, gol_takim); return
 	var dx: float = p.dx; var dy: float = p.dy

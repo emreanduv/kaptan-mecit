@@ -52,6 +52,10 @@ class Oy:
 	var scd := 0.0
 	var slide := 0.0
 	var stun := 0.0
+	var dus := 0.0        # yerde geçecek süre (düşüş → yerde kalış → kalkış; görüntü bu zamana bağlı, 15 Ara 2026)
+	var dus_sure := 0.0
+	var dus_tur := 0      # 0 öne düşüş (çelme/faul), 10/11 kayarak müdahaleden kalkış (kayma klibi 0/1)
+	var kayma_tur := 0    # 0 düz kayma (soccer tackle 2), 1 yandan kayma (soccer tackle)
 	var hold := 0.0
 	var dec := 0.0
 	var hedef := false
@@ -338,7 +342,7 @@ func kickoff(ti: int) -> void:
 		var yy := h.y
 		if fwd_of(p.team) == -1.0: yy = maxf(yy, PL / 2 + 2)
 		else: yy = minf(yy, PL / 2 - 2)
-		p.x = h.x; p.y = yy; p.vx = 0; p.vy = 0; p.dx = 0; p.dy = fwd_of(p.team); p.cd = 0; p.slide = 0; p.stun = 0; p.hold = 0
+		p.x = h.x; p.y = yy; p.vx = 0; p.vy = 0; p.dx = 0; p.dy = fwd_of(p.team); p.cd = 0; p.slide = 0; p.stun = 0; p.dus = 0; p.hold = 0
 	var kt: Array = P.filter(func(p): return p.team == ti and p.role == "F")
 	var yed: Array = P.filter(func(p): return p.team == ti and p.role != "G" and p.role != "F")
 	while kt.size() < 2 and yed.size() > 0: kt.append(yed.pop_back())
@@ -373,7 +377,24 @@ func uzatma_kontrol(sinir: float) -> bool:
 	return (olu == 1 and u > 30) or (olu == 0 and not tehlike()) or (clock >= bitis + dur * .045 and temiz and u > 24) or (clock >= bitis + dur * .08 and temiz)
 
 # ---------- ana adım ----------
+# yerde yatan / kalkan oyuncu kımıldamaz: oyun durumunun hiçbir yolu (dizilme, duran top, mesafe kuralı) onu kaydırmaz
+const DUS_SURE := 2.65            # öne düşüş .9 + yerde .35 + kalkış 1.4 (Mixamo soccer trip + fallen idle + standing up)
+const DUS_KAYIS := .9             # düşüşün ilk kısmında gövde öne kayarak yere iner (bu kısımda motor hızı söner)
+const KALK_KAYMA := [1.0, 1.5]    # kayarak müdahaleden kalkış süresi (klibin kendi hızıyla)
 func step(dt: float) -> void:
+	var sabit := {}
+	for p: Oy in P:
+		if p.dus > 0 and (p.dus_tur >= 10 or p.dus_sure - p.dus > DUS_KAYIS): sabit[p] = Vector2(p.x, p.y)
+	_step_ic(dt)
+	for p: Oy in sabit:
+		if P.has(p) and p.dus > 0: p.x = sabit[p].x; p.y = sabit[p].y; p.vx = 0; p.vy = 0
+
+func dusur(p: Oy) -> void:
+	p.dus = DUS_SURE; p.dus_sure = DUS_SURE; p.dus_tur = 0
+	p.stun = maxf(p.stun, DUS_SURE); p.slide = 0; p.won = false; p.hedef = false
+	if ball.owner == p: ball.owner = null
+
+func _step_ic(dt: float) -> void:
 	if demo: giris.x = 0.0; giris.y = 0.0
 	_dolum_adim(dt)
 	if state == "over": return
@@ -381,7 +402,7 @@ func step(dt: float) -> void:
 		state_t -= dt
 		for p: Oy in P:
 			p.kur = 0.0
-			p.slide = maxf(0.0, p.slide - dt); p.stun = maxf(0.0, p.stun - dt)   # oyun dururken de kayma/sendeleme biter (yoksa kayma duruşu donup kalıyordu)
+			p.slide = maxf(0.0, p.slide - dt); p.stun = maxf(0.0, p.stun - dt); p.dus = maxf(0.0, p.dus - dt)   # oyun dururken de kayma/sendeleme biter (yoksa kayma duruşu donup kalıyordu)
 			p.vx *= .85; p.vy *= .85; p.x += p.vx * dt; p.y += p.vy * dt; p.anim += hyp(p.vx, p.vy) * dt
 		if state == "goal" and gol_atan != null: gol_kutlama(dt)
 		elif state == "donus": _donus_adim(dt)
@@ -432,7 +453,7 @@ func step(dt: float) -> void:
 	manual_t = maxf(0, manual_t - dt)
 	update_ctrl()
 	for p: Oy in P:
-		p.cd = maxf(0, p.cd - dt); p.scd = maxf(0, p.scd - dt); p.stun = maxf(0, p.stun - dt); p.dec -= dt
+		p.cd = maxf(0, p.cd - dt); p.scd = maxf(0, p.scd - dt); p.stun = maxf(0, p.stun - dt); p.dus = maxf(0, p.dus - dt); p.dec -= dt
 		if p.ucus > 0: p.ucus = maxf(0, p.ucus - dt)
 	if set_piece != null:
 		set_piece.t += dt
@@ -1124,6 +1145,7 @@ func do_slide(p: Oy, dx: float, dy: float) -> void:
 	var n := hyp(dx, dy)
 	if n == 0: n = 1
 	p.dx = dx / n; p.dy = dy / n; p.slide = .42; p.scd = 1.1; p.vx = p.dx * 10.5; p.vy = p.dy * 10.5
+	p.kayma_tur = 0    # yandan kayma kaydı (soccer tackle) denendi, uçarak ters dönüyordu; şimdilik tek, düz kayma
 	olay("kayma")
 
 # ---------- hareket ----------
@@ -1140,6 +1162,7 @@ func move_player(p: Oy, dt: float) -> void:
 			if b.owner != null and b.owner.team != p.team:
 				var o := b.owner
 				o.stun = .8; o.cd = .9; b.owner = null
+				if randf() < .5: dusur(o)        # kayarak müdahalede topu kaptıran çoğu zaman yere gider
 			if b.owner == null:
 				var hum := not demo and p == ctrl
 				if hum: take(p); p.won = true; olay("vurus", .5)
@@ -1147,11 +1170,15 @@ func move_player(p: Oy, dt: float) -> void:
 					b.vx = p.dx * 7 + rnd(-3, 3); b.vy = p.dy * 7 + rnd(-3, 3); b.vz = .8; b.last_team = p.team; b.last = p; b.intended = null; b.shot = false
 					olay("vurus", .5)
 		if p.slide <= 0:
-			p.stun = 0.0 if ball.owner == p else .35; p.won = false
+			p.won = false
+			if ball.owner == p: p.stun = 0.0
+			else:
+				var k: float = KALK_KAYMA[p.kayma_tur]      # kayan oyuncu yerden kalkar (kayıt kendi hızında)
+				p.stun = k; p.dus = k; p.dus_sure = k; p.dus_tur = 10 + p.kayma_tur
 	elif p.stun > 0:
 		# yerdeki / sendeleyen oyuncu hızla durur (Emre, 15 Ara 2026: "durmaksızın kaya kaya metrelerce gidiyor").
 		# Önceden hız hiç sönmüyordu (vx = p.vx * .8 her karede aynı): kaymadan ya da çelmeden sonra yerde 4–5 m süzülüyordu.
-		var sn := pow(.004, dt)
+		var sn := pow(.1 if (p.dus > 0 and p.dus_tur == 0 and p.dus_sure - p.dus < DUS_KAYIS) else .004, dt)
 		p.vx *= sn; p.vy *= sn; vx = p.vx; vy = p.vy
 	else:
 		var hum := not demo and p == ctrl
@@ -1380,7 +1407,7 @@ func mesafe_kurali() -> void:
 	var bj_oy := []
 	for e in bj:
 		var q: Oy = e[0]; bj_oy.append(q)
-		q.x = e[1]; q.y = e[2]; q.vx = 0; q.vy = 0; q.dx = e[3]; q.dy = e[4]; q.slide = 0
+		q.x = e[1]; q.y = e[2]; q.vx = 0; q.vy = 0; q.dx = e[3]; q.dy = e[4]; q.slide = 0; q.dus = 0
 		var ex: float = q.x - b.x; var ey: float = q.y - b.y; var ed := maxf(hyp(ex, ey), .001)
 		if ed < DURAN_MESAFE: q.x = b.x + ex / ed * DURAN_MESAFE; q.y = b.y + ey / ed * DURAN_MESAFE
 	var pen: bool = set_piece.get("pen", false)
@@ -1392,18 +1419,18 @@ func mesafe_kurali() -> void:
 			if q.role == "G":
 				if q.team != ti: q.y = .4 if goal_y_of(ti) == 0.0 else PL - .4
 				continue
-			q.slide = 0
+			q.slide = 0; q.dus = 0   # mesafe kuralının ittiği oyuncu yerde kalmaz
 			penalti_kutu_disi(q, b, goal_y_of(ti))
 			q.vx *= .3; q.vy *= .3
 			continue
 		if set_piece.get("aut", false) and q.team != ti:
 			# aut (kale vuruşu): rakip, vuruş yapılana dek kendi kalesinin ceza sahası dışında ve topun 9,15 m dışında kalır
-			q.slide = 0
+			q.slide = 0; q.dus = 0   # mesafe kuralının ittiği oyuncu yerde kalmaz
 			penalti_kutu_disi(q, b, own_goal_y(ti))
 			q.vx *= .3; q.vy *= .3
 			continue
 		if q.team == ti or bj_oy.has(q): continue
-		q.slide = 0
+		q.slide = 0; q.dus = 0
 		if ko:
 			# santra: rakip kendi yarısında
 			if fwd_of(q.team) == -1.0: q.y = maxf(q.y, PL / 2 + .3)
@@ -1465,7 +1492,7 @@ func restart(ti: int, x: float, y: float, pick_role := "") -> void:
 		var bd := 1e9
 		for q: Oy in P:
 			if q.team == ti and q.role != "G":
-				var d := hyp(q.x - x, q.y - y)
+				var d := hyp(q.x - x, q.y - y) + (40.0 if q.dus > 0 else 0.0)   # yerde yatan değil, ayaktaki takım arkadaşı kullanır
 				if d < bd: bd = d; p = q
 	var hx := x + (-.4 if x <= 0 else (.4 if x >= PW else 0.0))
 	var hy := y + (-.4 if y <= 0 else (.4 if y >= PL else 0.0))
@@ -1615,6 +1642,7 @@ func faul_yap(o: Oy, p: Oy, arkadan: bool, kayma: bool) -> void:
 	if not kutu and dg < 55 and b.owner == p and randf() < .3:
 		o.cd = 1.2; o.stun = .5; o.slide = 0; olay("flash", "AVANTAJ"); kart_ver.call(); return
 	p.stun = .5; o.cd = .6; b.owner = null; b.vx = 0; b.vy = 0; b.vz = 0
+	if kayma or arkadan or randf() < .7: dusur(p)      # faul yiyen yere düşer (hafif omuz temasında ayakta kalabilir)
 	if kutu:
 		olay("duduk", 1); kart_ver.call(); olay("taraftar", 1 - ti, "islik"); penalti_ver(ti); return
 	olay("duduk", 1); kart_ver.call(); olay("taraftar", ti, "islik")
@@ -1744,7 +1772,7 @@ func degistir(ti: int, p: Oy, b: Dictionary, neden: String) -> bool:
 	degisiklikler.append({"team": ti, "min": maxi(1, minute()), "out": p.n, "in": b.n})
 	if ball.owner == p: ball.owner = null
 	var eski := p.n
-	p.n = b.n; p.no = int(b.no); p.ten = b.ten; p.sac = b.sac; p.st = 1.0; p.inj = false; p.stun = 0; p.slide = 0
+	p.n = b.n; p.no = int(b.no); p.ten = b.ten; p.sac = b.sac; p.st = 1.0; p.inj = false; p.stun = 0; p.slide = 0; p.dus = 0
 	oy_k(p).gir = maxi(1, minute())
 	B[ti].erase(b)
 	olay("degisiklik", p)
