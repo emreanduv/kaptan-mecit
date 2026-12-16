@@ -179,7 +179,7 @@ tackle  ·  right stick or X: seat  ·  menu button: pause
 Touch:  run with your finger on the left of the screen  ·  PASS / SHOOT at the bottom right  ·  II at the top: pause
 Keyboard:  WASD / arrows run  ·  X pass  ·  Z / space shoot  ·  C camera  ·  M pause
 Gamepad:  left stick run  ·  A pass  ·  B shoot  ·  Y camera  ·  Start pause
-League screen:  Q / E tabs  ·  W S / arrows buttons  ·  A D ‹ › value  ·  Enter select  ·  Esc menu
+League screen:  W S / arrows move  ·  Enter open  ·  Esc back  ·  Q / E section  ·  A D ‹ › value
 Hold shoot longer for a harder shot; hold and release pass for a
 through ball (into the space ahead of your team-mate).
 

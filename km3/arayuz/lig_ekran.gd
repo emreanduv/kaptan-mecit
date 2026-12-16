@@ -1,7 +1,8 @@
-# Kaptan Mecit 3 — lig ekranı (düz ekran): Champion Battle Manager'ın "Menajer Merkezi" düzeni (16 Ara 2026, Emre:
-# "ya CBM ile aynı menüyü kullanalım ya da çözelim"). Aydınlık krem zemin, koyu yeşil başlık:
-#   üst şerit: ◀ ana menü · kulüp rozeti · lig/hafta/sıra · ana eylemler (MAÇA ÇIK, simüle et, yeni sezon, Tam Sürüm)
-#   sekmeler: Genel Bakış · Kadro · Transfer · Fikstür · Lig · Kulüp · Haberler · Dünya (Q / E)
+# Kaptan Mecit 3 — lig ekranı (düz ekran). 16 Ara 2026, Emre: "menü böyle basit ve kullanışlı olmalı" (PES'in sergi
+# menüsü): açılışta ortada tek sütun, büyük satırlar; her satır bir bölümü açar, ◀ / Esc bir üst seviyeye döner.
+# Aydınlık krem zemin, koyu yeşil başlık (CBM renkleri):
+#   üst şerit: ◀ (bölümde: menüye, menüde: ana menü) · kulüp rozeti · lig/hafta/sıra · ana eylemler (MAÇA ÇIK, simüle et…)
+#   menü: Maç hazırlığı · Kadro · Transfer · Fikstür · Lig · Kulüp · Haberler · Dünya (oklarla gez, Enter aç; Q / E bölüm)
 #   alt sekmeler (hap düğmeler) ve görünüme bağlı eylemler (‹ değer › seçiciler) içeriğin hemen üstünde.
 # Satırlar / eylemler yine Lig'den gelir (VR paneli de aynılarını kullanır); bu dosya yalnız yerleşimi kurar.
 # Kupa, milli takım ve kulüp seçimi kısa listeler: üst şerit + içerik + sağda eylem sütunu.
@@ -26,7 +27,9 @@ const CERCEVE := Color("#d8c9a6")
 const SUTUNLAR := ["O", "G", "B", "M", "A", "Y", "Av", "P"]
 
 # sekmeler: [kimlik, TR, EN]
-const SEKMELER := [["genel", "Genel Bakış", "Overview"], ["kadro", "Kadro", "Squad"], ["transfer", "Transfer", "Transfers"], ["fikstur", "Fikstür", "Fixtures"], ["lig", "Lig", "League"], ["kulup", "Kulüp", "Club"], ["haber", "Haberler", "News"], ["dunya", "Dünya", "World"]]
+const SEKMELER := [["genel", "Maç hazırlığı", "Match prep"], ["kadro", "Kadro", "Squad"], ["transfer", "Transfer", "Transfers"], ["fikstur", "Fikstür", "Fixtures"], ["lig", "Lig", "League"], ["kulup", "Kulüp", "Club"], ["haber", "Haberler", "News"], ["dunya", "Dünya", "World"]]
+# menüde satırın altındaki kısa açıklama
+const ACIKLAMA := {"genel": ["Sıradaki maç, rakip raporu, antrenman, basın, prim", "Next match, scouting, training, press, bonus"], "kadro": ["Kadro, gelişim, altyapı, sözleşmeler", "Squad, development, academy, contracts"], "transfer": ["Oyuncu al, gelen teklifler", "Sign players, incoming offers"], "fikstur": ["Maçlar, sonuçlar, sezon seyri", "Matches, results, season graph"], "lig": ["Puan durumu, gol krallığı, istatistik, ödüller", "Table, top scorers, statistics, awards"], "kulup": ["Kulüp raporu, yönetim kurulu, tarihçe, arşiv", "Club report, board, history, archive"], "haber": ["Ligden ve kulübünden haberler", "League and club news"], "dunya": ["Milli takımlar, oyuncu ara, kupalar", "National teams, player search, cups"]}
 # alt sekmeler: [görünüm, Lig satırı ("" = puan durumu), TR, EN]
 const ALT := {
 	"genel": [["tablo", "", "Genel bakış", "Overview"], ["rakip", "Rakip raporu", "Rakip raporu", "Opponent"], ["kamp", "Kamp", "Hazırlık kampı", "Pre-season camp"]],
@@ -54,7 +57,11 @@ var _odak: Array = []         # dugmeler ile aynı sırada Lig satır adları
 var _govde: Control
 var dikey := false   # dik telefon: tek sütun, kaydırılır
 var ust := 0.0
-var sekme := "genel"
+var sekme := "ana"            # "ana" = menü listesi; öbürleri SEKMELER'deki bölümler
+var _ozel := ""               # klavye odağı Lig satırı olmayan bir düğmedeyse ("@kadro", "@geri")
+var _kaydirma := 0          # yenilemede kaydırma yeri korunur (aynı sekme/görünümde kalınca başa sıçramaz)
+var _kaydirma_yer := ""
+var _sc: ScrollContainer
 signal eylem(ad: String)
 
 func _init(l: Lig) -> void:
@@ -68,6 +75,7 @@ static func _t(tr: String, en: String) -> String: return en if Dil.en else tr
 func _kariyer() -> bool: return lig.kip == "lig" and lig.var_mi()
 
 func yenile() -> void:
+	if _sc and is_instance_valid(_sc): _kaydirma = _sc.scroll_vertical
 	if _govde: _govde.queue_free()
 	dugmeler.clear(); _odak.clear()
 	var mv := VBoxContainer.new(); mv.add_theme_constant_override("separation", 0)
@@ -77,10 +85,10 @@ func yenile() -> void:
 	mv.add_child(_ust_serit())
 	if _kariyer():
 		sekme = _sekme_bul()
-		mv.add_child(_sekme_serit())
+		if sekme != "ana": mv.add_child(_bolum_bandi())
 	var sc := ScrollContainer.new(); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	mv.add_child(sc)
+	mv.add_child(sc); _sc = sc
 	var ic := MarginContainer.new(); ic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for k in ["left", "right", "top", "bottom"]: ic.add_theme_constant_override("margin_" + k, 12)
 	sc.add_child(ic)
@@ -88,12 +96,15 @@ func yenile() -> void:
 	var ms := _mesaj_kutu()
 	if ms: gv.add_child(ms)
 	if _kariyer():
-		var hap := _hap_serit()
-		if hap: gv.add_child(hap)
-		var bc := _baglam_cubugu()
-		if bc: gv.add_child(bc)
-		gv.add_child(_genel_panel() if (sekme == "genel" and lig.gorunum == "tablo") else _icerik())
-		if sekme == "kulup": gv.add_child(_birak_satiri())
+		if sekme == "ana":
+			gv.add_child(_menu_listesi())
+		else:
+			var hap := _hap_serit()
+			if hap: gv.add_child(hap)
+			var bc := _baglam_cubugu()
+			if bc: gv.add_child(bc)
+			gv.add_child(_genel_panel() if (sekme == "genel" and lig.gorunum == "tablo") else _icerik())
+			if sekme == "kulup": gv.add_child(_birak_satiri())
 	else:
 		var hb := BoxContainer.new(); hb.vertical = dikey; hb.add_theme_constant_override("separation", 12)
 		gv.add_child(hb)
@@ -102,8 +113,19 @@ func yenile() -> void:
 			hb.add_child(_liste_panel()); hb.add_child(sol)
 		else:
 			hb.add_child(sol); hb.add_child(_liste_panel())
+	if _ozel != "" and not _odak.has(_ozel): _ozel = ""
 	satir = clampi(satir, 0, maxi(0, lig.satirlar().size() - 1))
+	var yer := "%s/%s/%s" % [lig.kip, sekme, lig.gorunum]
+	if yer != _kaydirma_yer: _kaydirma = 0
+	_kaydirma_yer = yer
+	if _kaydirma > 0: _kaydirma_geri.call_deferred(sc, _kaydirma)
 	ciz()
+
+# içerik yerleşince (bir kare sonra) eski kaydırma yerine dön
+func _kaydirma_geri(sc: ScrollContainer, y: int) -> void:
+	if not is_instance_valid(sc): return
+	await get_tree().process_frame
+	if is_instance_valid(sc): sc.scroll_vertical = y
 
 # görünüme göre sol / ana içerik
 func _icerik() -> Control:
@@ -132,6 +154,7 @@ func _icerik() -> Control:
 # ---------- sekmeler ----------
 func _sekme_bul() -> String:
 	var g := lig.gorunum
+	if g == "tablo" and sekme == "ana": return "ana"
 	if g == "tablo": return sekme if sekme in ["genel", "lig"] else ("lig" if sekme in ["lig"] else "genel")
 	for s in ALT:
 		for a in ALT[s]:
@@ -150,7 +173,85 @@ func sekme_ac(s: String) -> void:
 func sekme_kay(yon: int) -> void:
 	if not _kariyer(): return
 	var ids: Array = SEKMELER.map(func(x): return x[0])
+	if sekme == "ana": sekme_ac(ids[0] if yon > 0 else ids[-1]); return
 	sekme_ac(ids[posmod(ids.find(sekme) + yon, ids.size())])
+
+# menüye dön (bölümden)
+func menu_ac() -> void:
+	sekme = "ana"; _ozel = ""
+	if lig.gorunum != "tablo": lig.gorunum = "tablo"
+	yenile()
+
+# ◀ / Esc: bölümdeysek menüye döner (true); menüdeysek false (ana.gd ana menüye çıkar)
+func geri() -> bool:
+	if _kariyer() and sekme != "ana": menu_ac(); return true
+	return false
+
+# klavye odağı menü satırındaysa Enter onu açar (true); değilse false (ana.gd Lig satırına basar)
+func ozel_bas() -> bool:
+	if _ozel == "": return false
+	var o := _ozel; _ozel = ""
+	if o == "@geri": menu_ac()
+	else:
+		sekme_ac(o.trim_prefix("@"))
+		if _klavye and not _odak.is_empty(): _odak_sec(0)
+	return true
+
+func _odak_sec(j: int) -> void:
+	var ad: String = _odak[j]
+	if ad.begins_with("@"): _ozel = ad
+	else: _ozel = ""; satir = maxi(0, lig.satirlar().find(ad))
+	ciz()
+
+# ---------- menü: ortada tek sütun, büyük satırlar (PES sergi menüsü gibi) ----------
+func _menu_listesi() -> Control:
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 6)
+	var S := lig.satirlar()
+	for ad in KARAR.filter(func(x): return S.has(x)):
+		var b := _dugme(lig.satir_metni(S.find(ad), false).strip_edges(), TURUNCU, Color.WHITE, 19); b.custom_minimum_size = Vector2(0, 54)
+		var a: String = ad
+		b.pressed.connect(func(): _bas_ad(a)); v.add_child(b); _odak_ekle(b, ad)
+	for s in SEKMELER:
+		var sid: String = s[0]
+		var b := _menu_satiri(_t(s[1], s[2]), _t(ACIKLAMA[sid][0], ACIKLAMA[sid][1]))
+		b.pressed.connect(func(): sekme_ac(sid))
+		v.add_child(b); _odak_ekle(b, "@" + sid)
+	if dikey:
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var bos := Control.new(); bos.custom_minimum_size = Vector2(0, 8); v.add_child(bos)
+		v.add_child(_mac_karti())   # dik ekranda altta kalan yer: sıradaki maç
+		return v
+	var cc := CenterContainer.new(); cc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.custom_minimum_size.x = 760; cc.add_child(v)
+	return cc
+
+func _menu_satiri(baslik: String, aciklama: String) -> Button:
+	var b := _dugme("", PANEL, YAZI, 20)
+	b.custom_minimum_size = Vector2(0, 80 if dikey else 56)
+	var hb := HBoxContainer.new(); hb.set_anchors_preset(Control.PRESET_FULL_RECT); hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.offset_left = 18; hb.offset_right = -14; hb.add_theme_constant_override("separation", 12); b.add_child(hb)
+	var yazi := BoxContainer.new(); yazi.vertical = dikey; yazi.size_flags_horizontal = Control.SIZE_EXPAND_FILL; yazi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	yazi.alignment = BoxContainer.ALIGNMENT_CENTER; yazi.add_theme_constant_override("separation", 0 if dikey else 16); hb.add_child(yazi)
+	var l1 := _etiket(baslik, 25 if dikey else 22, YAZI); l1.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if not dikey: l1.custom_minimum_size.x = 200
+	var l2 := _etiket(aciklama, 17 if dikey else 16, SOLUK); l2.size_flags_vertical = Control.SIZE_SHRINK_CENTER; l2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l2.clip_text = true; l2.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	yazi.add_child(l1); yazi.add_child(l2)
+	var ok := _etiket("›", 28, ALTIN); ok.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hb.add_child(ok)
+	for c in [l1, l2, ok]: c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return b
+
+# bölüm açıkken üstte: ‹ Menü · bölümün adı (dokununca menüye döner)
+func _bolum_bandi() -> Control:
+	var p := PanelContainer.new(); var st := _kutu(KOYU2, 0, 0); st.content_margin_left = 10; st.content_margin_right = 10; st.content_margin_top = 4; st.content_margin_bottom = 4
+	p.add_theme_stylebox_override("panel", st)
+	var ad := ""
+	for s in SEKMELER:
+		if s[0] == sekme: ad = _t(s[1], s[2])
+	var b := _dugme("‹  " + _t("Menü", "Menu") + "   ·   " + ad, KOYU2, Color.WHITE, 20)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2(0, 48)
+	b.pressed.connect(menu_ac); p.add_child(b); _odak_ekle(b, "@geri")
+	return p
 
 # alt sekmeye geç: Lig.bas açık görünümü kapatıp istenene geçer (seçicileri sıfırlar); "tablo" doğrudan
 func gorunum_ac(g: String, satir_adi: String) -> void:
@@ -160,29 +261,6 @@ func gorunum_ac(g: String, satir_adi: String) -> void:
 	var i := lig.satirlar().find(satir_adi)
 	if i < 0: yenile(); return
 	satir = i; eylem.emit("bas")
-
-func _sekme_serit() -> Control:
-	var p := PanelContainer.new(); var st := _kutu(KOYU, 0, 0); st.content_margin_left = 10; st.content_margin_right = 10; st.content_margin_top = 4
-	p.add_theme_stylebox_override("panel", st)
-	var fl := HFlowContainer.new(); fl.add_theme_constant_override("h_separation", 4); fl.add_theme_constant_override("v_separation", 4); p.add_child(fl)
-	for s in SEKMELER:
-		var b := Button.new(); b.text = _t(s[1], s[2]); b.focus_mode = Control.FOCUS_NONE
-		var acik: bool = s[0] == sekme
-		b.add_theme_font_size_override("font_size", 18)
-		b.custom_minimum_size = Vector2(0, 46)
-		var st2 := _kutu(ZEMIN if acik else KOYU2, 0, 0); st2.corner_radius_top_left = 8; st2.corner_radius_top_right = 8
-		st2.content_margin_left = 16; st2.content_margin_right = 16; st2.content_margin_top = 8; st2.content_margin_bottom = 8
-		for d in ["normal", "hover", "pressed", "focus"]: b.add_theme_stylebox_override(d, st2 if d != "hover" or acik else _sekme_hover())
-		for d in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: b.add_theme_color_override(d, YAZI if acik else Color("#e8efe9"))
-		var sid: String = s[0]
-		b.pressed.connect(func(): sekme_ac(sid))
-		fl.add_child(b)
-	return p
-
-func _sekme_hover() -> StyleBoxFlat:
-	var s := _kutu(Color("#3b6560"), 0, 0); s.corner_radius_top_left = 8; s.corner_radius_top_right = 8
-	s.content_margin_left = 16; s.content_margin_right = 16; s.content_margin_top = 8; s.content_margin_bottom = 8
-	return s
 
 # hap düğmeler (CBM'deki alt sekmeler)
 func _hap_serit() -> Control:
@@ -230,8 +308,13 @@ func _ust_serit() -> Control:
 	var gb := _dugme("◀\uFE0E", PANEL, YAZI, 20)
 	gb.custom_minimum_size = Vector2(56, 52); gb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	gb.tooltip_text = _t("Lige dön", "Back to league") if geri_ad == "Lige dön" else _t("Ana menü", "Main menu")
-	gb.pressed.connect(func(): _bas_ad(geri_ad))
-	sol.add_child(gb); _odak_ekle(gb, geri_ad)
+	if _kariyer() and _sekme_bul() != "ana":
+		gb.tooltip_text = _t("Menü", "Menu")
+		gb.pressed.connect(menu_ac)
+	else:
+		gb.pressed.connect(func(): _bas_ad(geri_ad))
+		_odak_ekle(gb, geri_ad)
+	sol.add_child(gb)
 	sol.add_child(_rozet())
 	var bilgi := VBoxContainer.new(); bilgi.add_theme_constant_override("separation", 0); bilgi.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bilgi.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -514,9 +597,9 @@ func _odak_ekle(b: Button, ad: String) -> void:
 func adim(yon: int) -> void:
 	if _odak.is_empty(): return
 	var S := lig.satirlar()
-	var j := _odak.find(S[satir]) if satir < S.size() else -1
+	var j := _odak.find(_ozel) if _ozel != "" else (_odak.find(S[satir]) if satir < S.size() else -1)
 	j = 0 if j < 0 else posmod(j + yon, _odak.size())
-	satir = maxi(0, S.find(_odak[j])); ciz()
+	_odak_sec(j)
 
 func _dugme(t: String, zemin: Color, yazi: Color, boy: int) -> Button:
 	var b := Button.new(); b.text = t; b.focus_mode = Control.FOCUS_NONE; b.add_theme_font_size_override("font_size", boy)
@@ -548,10 +631,11 @@ func ciz() -> void:
 		var b: Button = dugmeler[i]
 		if not is_instance_valid(b): continue
 		var st: StyleBoxFlat = b.get_meta("st")
-		var odak: bool = _odak[i] == sec and _klavye
+		var odak: bool = _odak[i] == (_ozel if _ozel != "" else sec) and _klavye
 		var s2 := st.duplicate() as StyleBoxFlat
 		if odak: s2.border_color = Color("#f0b400"); s2.set_border_width_all(3)
 		b.add_theme_stylebox_override("normal", s2)
+		if odak and _sc and is_instance_valid(_sc) and _sc.is_ancestor_of(b): _sc.ensure_control_visible.call_deferred(b)   # klavyeyle aşağıdaki düğmeye gelince kaydır
 
 var _klavye := false   # odak çerçevesi yalnız klavye / kol kullanılınca görünür (dokunuşta gereksiz)
 func klavye_kullan() -> void:
