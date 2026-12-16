@@ -8,7 +8,20 @@ on:
 permissions:
   contents: write
 jobs:
+  km3web:
+    # Modern maç görünümü main'deki güncel KM3'ten dışa aktarılır, canlı siteden alınmaz (16 Ara 2026).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - name: KM3 web dışa aktarımı (main)
+        run: |
+          bash araclar/km3-web-disa.sh $RUNNER_TEMP/km3-web
+          git rev-parse HEAD > $RUNNER_TEMP/km3-web/KAYNAK-SHA
+      - uses: actions/upload-artifact@v4
+        with: { name: km3-web, path: "${{ runner.temp }}/km3-web" }
   build:
+    needs: km3web
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,8 +41,10 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: km3-web, path: "${{ runner.temp }}/km3-web" }
       - name: Modern maç görünümü (Kaptan Mecit 3 web)
-        run: bash _ana/araclar/modern-al-champion.sh www
+        run: KAYNAK_DIR=$RUNNER_TEMP/km3-web bash _ana/araclar/modern-al-champion.sh www
       - run: npx cap sync android
       - name: AAB derle (imzasız; imza ayrı yapılır)
         working-directory: android
