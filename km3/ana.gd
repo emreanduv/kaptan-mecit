@@ -1164,10 +1164,12 @@ func _girdi() -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and lig_ekran.visible:
-		var n := lig.satirlar().size()
+		lig_ekran.klavye_kullan()   # odak çerçevesi klavye / kolla görünür
 		match e.physical_keycode:
-			KEY_UP, KEY_W: lig_ekran.satir = posmod(lig_ekran.satir - 1, n); lig_ekran.ciz(); return
-			KEY_DOWN, KEY_S: lig_ekran.satir = posmod(lig_ekran.satir + 1, n); lig_ekran.ciz(); return
+			KEY_UP, KEY_W: lig_ekran.adim(-1); return
+			KEY_DOWN, KEY_S: lig_ekran.adim(1); return
+			KEY_Q: lig_ekran.sekme_kay(-1); return     # sekmeler (CBM gibi)
+			KEY_E: lig_ekran.sekme_kay(1); return
 			KEY_LEFT, KEY_A: lig_kay(lig_ekran.satir, -1); return
 			KEY_RIGHT, KEY_D: lig_kay(lig_ekran.satir, 1); return
 			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: lig_bas(lig_ekran.satir); return
