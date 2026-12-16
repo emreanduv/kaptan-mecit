@@ -4,6 +4,10 @@
 # Tek kaynak: emreanduv.github.io deposundaki kaptan-mecit-3/ (km3'ün her web derlemesi oraya gönderilir).
 set -euo pipefail
 H="${1:?hedef klasör}"
+# CBM mağaza derlemesi (CI) canlı siteden paketlenemez: KM3 main'den dışa aktarılır (16 Ara 2026).
+if [ "${CI:-}" = true ] && [ -z "${KAYNAK_DIR:-}" ] && [ "${SITEDEN:-}" != evet ]; then
+  echo "::error::KAYNAK_DIR yok: KM3 main'den dışa aktarılmalı (araclar/km3-web-disa.sh), canlı siteden paketleme yapılmaz."; exit 1
+fi
 T=$(mktemp -d)
 git clone -q --depth 1 --filter=blob:none --sparse https://github.com/emreanduv/emreanduv.github.io "$T/site"
 git -C "$T/site" sparse-checkout set kaptan-mecit-3
