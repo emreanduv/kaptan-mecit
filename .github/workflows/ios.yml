@@ -10,10 +10,25 @@ env:
   ASC_ISSUER_ID: f4943ef8-df6f-42c8-a561-58554097ea35
   APPLE_TEAM_ID: 4UFRQ97N4C
 jobs:
+  km3web:
+    # Modern görünüm (KM3) canlı siteden değil, bu commit'ten dışa aktarılır (16 Ara 2026: 1.7.24 (71) ve 1.7.25 (72)
+    # canlı sitedeki eski KM3'le paketlendi; kulübeler, düşüş, gol müziği TestFlight'a gitmedi).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: KM3 web dışa aktarımı (bu commit'ten)
+        run: |
+          bash araclar/km3-web-disa.sh $RUNNER_TEMP/km3-web
+          git rev-parse HEAD > $RUNNER_TEMP/km3-web/KAYNAK-SHA
+      - uses: actions/upload-artifact@v4
+        with: { name: km3-web, path: "${{ runner.temp }}/km3-web" }
   build:
+    needs: km3web
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: km3-web, path: "${{ runner.temp }}/km3-web" }
       - name: Yayın öncesi kontrol
         run: bash araclar/yayin-kontrol.sh "${{ github.ref_name }}" "${{ inputs.version_name }}" store/SON-SURUM
       - uses: actions/setup-node@v4
@@ -25,7 +40,7 @@ jobs:
           xcodebuild -version
       - run: npm ci
       - name: Kaptan Mecit Modern (KM3 web)
-        run: bash araclar/modern-al.sh
+        run: KAYNAK_DIR=$RUNNER_TEMP/km3-web bash araclar/modern-al.sh
       - run: npx cap sync ios
       - name: App Store Connect anahtarı
         env: { P8: "${{ secrets.ASC_KEY_P8 }}" }
