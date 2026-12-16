@@ -214,6 +214,11 @@ func _ready() -> void:
 		for _i in int(_arg.ligaltal): lig.altyapi_yukselt(0)
 		lig.mesaj = ""
 	if _arg.has("ligkurul"): lig.gorunum = "kurul"   # 0.20.0
+	if _arg.has("liggel"):   # 0.31.0: gelişim görünümü; --liggeloz=n: n. oyuncuya özel çalışma; --liggelyaz: bir sezon sonu gelişimi
+		lig.gorunum = "gelisim"
+		if _arg.has("liggeloz") and lig.var_mi(): lig.gel_ozel_degistir(int(_arg.liggeloz))
+		if _arg.has("liggelyaz") and lig.var_mi(): lig.d.erase("gelss"); lig._gel_sezon_sonu(); lig._gel_bagla(); lig._transfer_guc()
+		lig.mesaj = ""
 	if _arg.has("ligsz"): lig.gorunum = "sozlesme"; lig.sz_sec = int(_arg.get("ligszsec", 0)); lig.sz_tek = int(_arg.get("ligsztek", 0))   # 0.30.0
 	if _arg.has("ligxg") and lig.var_mi():   # deneme (0.22.0): n tane 3B lig maçının xG kaydı
 		lig.d.xgm = []
@@ -1164,10 +1169,12 @@ func _girdi() -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and lig_ekran.visible:
-		var n := lig.satirlar().size()
+		lig_ekran.klavye_kullan()   # odak çerçevesi klavye / kolla görünür
 		match e.physical_keycode:
-			KEY_UP, KEY_W: lig_ekran.satir = posmod(lig_ekran.satir - 1, n); lig_ekran.ciz(); return
-			KEY_DOWN, KEY_S: lig_ekran.satir = posmod(lig_ekran.satir + 1, n); lig_ekran.ciz(); return
+			KEY_UP, KEY_W: lig_ekran.adim(-1); return
+			KEY_DOWN, KEY_S: lig_ekran.adim(1); return
+			KEY_Q: lig_ekran.sekme_kay(-1); return     # sekmeler (CBM gibi)
+			KEY_E: lig_ekran.sekme_kay(1); return
 			KEY_LEFT, KEY_A: lig_kay(lig_ekran.satir, -1); return
 			KEY_RIGHT, KEY_D: lig_kay(lig_ekran.satir, 1); return
 			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: lig_bas(lig_ekran.satir); return

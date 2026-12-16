@@ -307,7 +307,7 @@ func _lazer_guncelle() -> void:
 
 # ---------- 3B menü ----------
 const SATIRLAR := ["Lig", "Senin takımın", "Rakip", "Diziliş", "Süre", "Zorluk", "Koltuk", "Nasıl oynanır", "MAÇA BAŞLA", "LİG VE KUPALAR", "Dil / Language", "Maç saati"]
-const SURUM := "0.30.0"
+const SURUM := "0.31.0"
 var _bas: Label3D
 var _ipucu: Label3D
 var _mesaj: Label3D
@@ -518,10 +518,11 @@ func _lig_ciz() -> void:
 		for x in L.sezonun_11i():
 			var v := ["", Lig.mevki_adi(x[1]) + "  ·  " + x[2] + "  ·  " + x[3], "", "", "", "", "", str(x[4])]
 			for j in v.size(): sutun[j] += "\n" + v[j]
-	elif L.var_mi() and L.gorunum == "sozlesme":   # 0.30.0: masa + seçili teklif + kadronun sözleşmeleri
-		if L.mesaj == "": _mesaj.text = Lig._hb("SÖZLEŞMELER  ·  ", "CONTRACTS  ·  ") + L.lig_veri().ad + "  ·  " + L.sezon_adi()
-		sutun = ["", Lig._hb("SÖZLEŞMELER", "CONTRACTS"), "", "", "", "", "", ""]
-		for x in L.sozlesme_raporu().filter(func(x): return x[0] != "n").slice(0, 18):
+	elif L.var_mi() and L.gorunum in ["sozlesme", "gelisim"]:   # 0.30.0: masa + seçili teklif + kadronun sözleşmeleri; 0.31.0: gelişim
+		var gl: bool = L.gorunum == "gelisim"
+		if L.mesaj == "": _mesaj.text = (Lig._hb("OYUNCU GELİŞİMİ  ·  ", "PLAYER DEVELOPMENT  ·  ") if gl else Lig._hb("SÖZLEŞMELER  ·  ", "CONTRACTS  ·  ")) + L.lig_veri().ad + "  ·  " + L.sezon_adi()
+		sutun = ["", Lig._hb("OYUNCU GELİŞİMİ", "PLAYER DEVELOPMENT") if gl else Lig._hb("SÖZLEŞMELER", "CONTRACTS"), "", "", "", "", "", ""]
+		for x in (L.gelisim_raporu() if gl else L.sozlesme_raporu()).filter(func(x): return x[0] != "n").slice(0, 18):
 			var v := ["", (("\u2014 " + x[1] + " \u2014") if x[0] == "b" else x[1] + ":  " + x[2]), "", "", "", "", "", ""]
 			if Dil.cevir(v[1]).length() > 58: v[1] = Dil.cevir(v[1]).left(57).strip_edges() + "…"
 			for j in v.size(): sutun[j] += "\n" + v[j]

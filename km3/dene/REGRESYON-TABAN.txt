@@ -52,3 +52,5 @@ var_iptal_dene.gd
 xg_dene.gd
 kayma_dene.gd
 sozlesme_dene.gd
+gelisim_dene.gd
+lig_menu_dene.gd

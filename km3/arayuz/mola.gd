@@ -194,6 +194,7 @@ müdahale  ·  sağ çubuk ya da X: koltuk  ·  menü düğmesi: mola
 Dokunmatik:  ekranın solunda parmakla koş  ·  sağ altta PAS / ŞUT  ·  üstte II mola
 Ekran:  WASD / oklar koş  ·  X pas  ·  Z / boşluk şut  ·  C kamera  ·  M mola
 Oyun kolu:  sol çubuk koş  ·  A pas  ·  B şut  ·  Y kamera  ·  Start mola
+Lig ekranı:  Q / E sekme  ·  W S / oklar düğme  ·  A D ‹ › değer  ·  Enter seç  ·  Esc menü
 Şut tuşunu ne kadar tutarsan şut o kadar sert; pas tuşunu basılı tutup
 bırakırsan ara pas (top arkadaşının önündeki boşluğa gider).
 
