@@ -153,7 +153,7 @@ func _ready() -> void:
 	kam_mod = int(_arg.get("kamera", "0"))
 	sec_kam.select(kam_mod)
 	# açılışta arkada gösterim maçı döner (Kaptan Mecit'teki gibi)
-	_mac_kur(Taktik.kadro_kur(_takim(0, 0), veri.ligler[0].id), Taktik.kadro_kur(_takim(0, 1), veri.ligler[0].id), 4, 1, true)
+	_mac_kur(Taktik.kadro_kur(_takim(0, 0), veri.ligler[0].id, "", [], [], false), Taktik.kadro_kur(_takim(0, 1), veri.ligler[0].id, "", [], [], false), 4, 1, true)   # açılış gösterimi: kariyer gelişimi girmez
 	if _arg.has("koltuk"): vr_koltuk = int(_arg.koltuk)
 	vr = VR.baslat(self, _arg.has("vrsahte"))
 	if vr:
@@ -241,7 +241,7 @@ func _ready() -> void:
 		lig.kip = "kupa"; lig.kupa_basla("mil", lig.kupa_katilim("mil")[int(mp[0])])
 		for i in int(mp[1]) if mp.size() > 1 else 0:
 			if _arg.has("kupakarne") and lig.kupa_benim_mac() != null:   # deneme: kupa karnesini doldur (ilk 11 oynadı sayılır)
-				lig._kupa_karne_yaz(Taktik.kadro_kur(lig.kupa_takim(lig.kupa.ben), str(lig.kupa.ben[0])).get("oy", []).map(func(x): return {"n": str(x.n), "not_": 5.6 + float(posmod(hash(str(x) + str(i)), 28)) / 10.0, "a": posmod(hash(str(i) + str(x)), 7) / 6}))
+				lig._kupa_karne_yaz(Taktik.kadro_kur(lig.kupa_takim(lig.kupa.ben), str(lig.kupa.ben[0]), "", [], [], false).get("oy", []).map(func(x): return {"n": str(x.n), "not_": 5.6 + float(posmod(hash(str(x) + str(i)), 28)) / 10.0, "a": posmod(hash(str(i) + str(x)), 7) / 6}))
 			lig.kupa_sim_mac()
 	if _arg.has("ara") and lig.var_mi(): lig.ara(str(_arg.ara).replace("_", " "))   # deneme (G65): --ara=ist_sar
 	if _arg.has("millisayfa") and lig.var_mi(): lig.gorunum = "milli"; lig.milli_sec = int(_arg.millisayfa)
@@ -255,7 +255,7 @@ func _ready() -> void:
 	if _arg.has("lig"): lig_goster(true)
 	if _arg.has("ligmac"): lig_mac_basla()
 	if _arg.has("mac"):
-		menu_goster(false); _mac_kur(Taktik.kadro_kur(_takim(0, 0), veri.ligler[0].id, _arg.get("dz", "")), Taktik.kadro_kur(_takim(0, 1), veri.ligler[0].id), 4, 1, _arg.has("gosterim"))
+		menu_goster(false); _mac_kur(Taktik.kadro_kur(_takim(0, 0), veri.ligler[0].id, _arg.get("dz", ""), [], [], false), Taktik.kadro_kur(_takim(0, 1), veri.ligler[0].id, "", [], [], false), 4, 1, _arg.has("gosterim"))
 		if _arg.has("seremoni"):   # deneme: maç önü seremonisinin t. saniyesi
 			ses.baslat(); _seremoni_baslat(); _seremoni_t = float(_arg.seremoni)
 	if _arg.has("devre"):   # deneme: devre arası sinemasının t. saniyesi (ilk yarı başsız oynanır)
@@ -364,7 +364,7 @@ func _ready() -> void:
 		if _arg.has("macrapor"):   # deneme (0.22.0): gerçek bir yapay zekâ maçının raporu (maçın akışı dahil)
 			var v = JSON.parse_string(FileAccess.get_file_as_string("res://veri/takimlar.json"))
 			seed(int(_arg.get("tohum", "3")))
-			var R := Mac.new(Taktik.kadro_kur(v.ligler[0].takimlar[0], "tr"), Taktik.kadro_kur(v.ligler[0].takimlar[3], "tr"), 4, 1, false)
+			var R := Mac.new(Taktik.kadro_kur(v.ligler[0].takimlar[0], "tr", "", [], [], false), Taktik.kadro_kur(v.ligler[0].takimlar[3], "tr", "", [], [], false), 4, 1, false)
 			R.T[0].human = false
 			for _i in 60 * 60 * 8:
 				R.step(1.0 / 60.0)
@@ -686,7 +686,7 @@ func _adim() -> void:
 		var lg: Dictionary = veri.ligler[randi() % veri.ligler.size()]
 		var L: Array = lg.takimlar
 		var a := randi() % L.size(); var b := (a + 1 + randi() % (L.size() - 1)) % L.size()
-		_mac_kur(Taktik.kadro_kur(L[a], lg.id), Taktik.kadro_kur(L[b], lg.id), 4, 1, true)
+		_mac_kur(Taktik.kadro_kur(L[a], lg.id, "", [], [], false), Taktik.kadro_kur(L[b], lg.id, "", [], [], false), 4, 1, true)
 
 func _olay(o: Array) -> void:
 	if M != null and not M.demo: _spiker_olay(o)
@@ -1816,7 +1816,7 @@ func maci_birak() -> void:
 		kupa_maci = false
 		lig_goster(true); return
 	var lg: Dictionary = veri.ligler[sec_lig.selected]
-	_mac_kur(Taktik.kadro_kur(lg.takimlar[sec_ev.selected], lg.id), Taktik.kadro_kur(lg.takimlar[sec_dep.selected], lg.id), 4, 1, true)
+	_mac_kur(Taktik.kadro_kur(lg.takimlar[sec_ev.selected], lg.id, "", [], [], false), Taktik.kadro_kur(lg.takimlar[sec_dep.selected], lg.id, "", [], [], false), 4, 1, true)
 	menu_goster(true)
 
 func _secici(kap: Container, ad: String) -> Secici:
@@ -1842,9 +1842,9 @@ func basla() -> void:
 	menu_goster(false)
 	var lig: String = veri.ligler[sec_lig.selected].id
 	var dz: String = "" if sec_dz.selected <= 0 else sec_dz.metin()
-	var ev := Taktik.kadro_kur(L[a], lig, dz)
+	var ev := Taktik.kadro_kur(L[a], lig, dz, [], [], false)   # hızlı maç: kariyer gelişimi girmez
 	ev["zih"] = _zih()
-	var dep := Taktik.kadro_kur(L[b], lig, "")
+	var dep := Taktik.kadro_kur(L[b], lig, "", [], [], false)
 	_mac_kur(ev, dep, SURELER[sec_sure.selected], sec_zor.selected, false)
 	afis_goster(ev.dzAd + "  ·  " + ev.kisa, "rakip " + dep.kisa + " · " + dep.dzAd, 2.4)
 	kam_mod = sec_kam.selected
@@ -2002,9 +2002,9 @@ func kupa_mac_basla() -> void:
 	if m == null: return
 	var ben: Array = lig.kupa.ben; var rk: Array = m.b if Lig._ayni(m.a, ben) else m.a
 	var dz: String = "" if sec_dz.selected <= 0 else sec_dz.metin()
-	var ev := Taktik.kadro_kur(lig.kupa_takim(ben), str(ben[0]), dz)
+	var ev := Taktik.kadro_kur(lig.kupa_takim(ben), str(ben[0]), dz, [], [], false)   # kupa ayrı mod: kariyer gelişimi girmez
 	ev["zih"] = _zih()
-	var dep := Taktik.kadro_kur(lig.kupa_takim(rk), str(rk[0]), "")
+	var dep := Taktik.kadro_kur(lig.kupa_takim(rk), str(rk[0]), "", [], [], false)
 	lig_acik = false; lig_maci = true; kupa_maci = true; _lig_bitis = 0.0
 	menu_goster(false)
 	_mac_kur(ev, dep, SURELER[sec_sure.selected], sec_zor.selected, false, false)
@@ -2083,7 +2083,7 @@ func _gosterim_kur() -> void:
 	var lg: Dictionary = lig.lig_veri() if lig.var_mi() else veri.ligler[sec_lig.selected]
 	var L: Array = lg.takimlar
 	var a := randi() % L.size(); var b := (a + 1 + randi() % (L.size() - 1)) % L.size()
-	_mac_kur(Taktik.kadro_kur(L[a], lg.id), Taktik.kadro_kur(L[b], lg.id), 4, 1, true)
+	_mac_kur(Taktik.kadro_kur(L[a], lg.id, "", [], [], false), Taktik.kadro_kur(L[b], lg.id, "", [], [], false), 4, 1, true)   # gösterim: kariyer gelişimi girmez
 
 # ---------- web: ekran kartı yoklaması ----------
 # Godot uyumluluk çizicisi MSAA + parıltıda çok örnekli RGBA16F tampon ister. Bazı tarayıcı/ekran

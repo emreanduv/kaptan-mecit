@@ -91,13 +91,13 @@ static func _renk(ad: String, k: int) -> String:
 
 # takım: takimlar.json'daki kulüp sözlüğü; lig: lig kimliği; dz: "" (otomatik) ya da diziliş adı
 # haric: kadroya alınmayacak oyuncuların adları (lig modunda cezalılar); kadro 14 kişinin altına inecekse yok sayılır
-static func kadro_kur(takim: Dictionary, lig: String, dz := "", haric: Array = [], ek: Array = []) -> Dictionary:
+static func kadro_kur(takim: Dictionary, lig: String, dz := "", haric: Array = [], ek: Array = [], gel := true) -> Dictionary:   # gel: lig kariyerinin oyuncu gelişimi uygulanır mı (hızlı maç, kupa, gösterim: hayır)
 	yukle()
 	var H: Array = V.havuz.get(str(takim.get("hl", lig)) + ":" + str(takim.id), [])
 	if H.is_empty(): return takim
 	if not ek.is_empty(): H = H + ek   # 0.17.0: A takıma alınan altyapı oyuncuları ([no, ad, mevki, "", ca])
 	var havuz: Array = []
-	var G: Dictionary = GEL.get(str(takim.get("hl", lig)) + ":" + str(takim.id), {})
+	var G: Dictionary = GEL.get(str(takim.get("hl", lig)) + ":" + str(takim.id), {}) if gel else {}
 	for h in H:
 		if not haric.has(str(h[1])) or H.size() - haric.size() < 14:
 			havuz.append({"no": int(h[0]), "n": h[1], "m": h[2], "y": (h[3] as String).split(",", false), "ca": float(h[4]) + float(G.get(str(h[1]), 0.0))})
