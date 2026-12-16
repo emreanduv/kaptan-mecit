@@ -28,6 +28,7 @@ Yayın sırası: incelemedeki/testteki mağazada gönderilen sürüme onay gelen
 - Derlemeden önce depoyu güncelle (`git fetch`), başka bir oturumun son değişikliklerini ezme; birleştirmeden önce farkı kontrol et.
 - Mağaza incelemesine göndermeden önce derleme TestFlight / kapalı testte cihazda açılıp yeni özellikler gözle doğrulanır.
 - Yayınlanan her sürümden sonra `store/SON-SURUM` güncellenir.
+- **Maç görünümü aynı commit'ten (16 Aralık 2026):** iOS/Android derlemesi KM3'ü (Modern görünüm) derlenen commit'ten dışa aktarır (`araclar/km3-web-disa.sh` → `KAYNAK_DIR`); canlı siteden paketleme CI'da hata verir. Gönderimden önce TestFlight'ta o sürümün yeni özelliği gözle görülür; görülmezse mağazaya gönderilmez. (1.7.24 (71) ve 1.7.25 (72) canlı sitedeki eski KM3'le gitti, Emre fark etti.)
 
 ## Kaptan Mecit + Champion Battle Manager = tek oyun (Emre'nin kuralı, 14 Kasım 2026)
 - İkisi FIFA'nın kendisi ve yanındaki menajerlik oyunu gibi **tek oyun** olarak düşünülür: Kaptan Mecit oynanabilir yüz, Champion Battle Manager izlenip yönetilen yüz. Her biri kendi gereksinimine göre gelişir, ama ortak küme (veri ve kadrolar, ligler/kupalar, maç motoru kuralları, 3B çizim ve hareketler, stadyum, ses, düzenleme/paket, arayüz dersleri) **ikisine aynı anda** işlenir; Emre'nin ayrıca söylemesi beklenmez.
