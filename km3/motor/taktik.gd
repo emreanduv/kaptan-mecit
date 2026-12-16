@@ -5,6 +5,7 @@ extends RefCounted
 class_name Taktik
 
 static var V: Dictionary = {}
+static var GEL: Dictionary = {}   # 0.31.0: havuz anahtarı → {ad: yetenek farkı} (lig kariyerimizin oyuncu gelişimi; Lig._gel_bagla)
 const DZ_HARF := {"KL": "G", "SĞB": "D", "STP": "D", "SLB": "D", "DOS": "O", "MOS": "O", "SĞO": "O", "SLO": "O", "OOS": "O", "SĞK": "F", "SLK": "F", "SF": "F"}
 const DZ_KOD := {"KL": "GK", "SLB": "LB", "SĞB": "RB", "DOS": "DM", "MOS": "CM", "OOS": "AM", "SĞO": "RW", "SĞK": "RW", "SLO": "SS", "SLK": "SS", "SF": "ST"}
 const TENLER := ["#f1c9a5", "#e0ac7e", "#c68a5a", "#8d5a3b", "#f5d6b8"]
@@ -96,9 +97,10 @@ static func kadro_kur(takim: Dictionary, lig: String, dz := "", haric: Array = [
 	if H.is_empty(): return takim
 	if not ek.is_empty(): H = H + ek   # 0.17.0: A takıma alınan altyapı oyuncuları ([no, ad, mevki, "", ca])
 	var havuz: Array = []
+	var G: Dictionary = GEL.get(str(takim.get("hl", lig)) + ":" + str(takim.id), {})
 	for h in H:
 		if not haric.has(str(h[1])) or H.size() - haric.size() < 14:
-			havuz.append({"no": int(h[0]), "n": h[1], "m": h[2], "y": (h[3] as String).split(",", false), "ca": float(h[4])})
+			havuz.append({"no": int(h[0]), "n": h[1], "m": h[2], "y": (h[3] as String).split(",", false), "ca": float(h[4]) + float(G.get(str(h[1]), 0.0))})
 	var en = null; var ed := dz if V.dizilis.has(dz) else ""
 	if ed != "": en = asistan_kur(havuz, ed)
 	else:
