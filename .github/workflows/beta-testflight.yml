@@ -32,11 +32,17 @@ jobs:
     permissions: { contents: write }
     steps:
       - name: Commit denetimi (anahtara dokunmadan önce)
+        env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           # TestFlight gönderimini Claude yürütür (Emre, 13 Aralık 2026 21:56). Ortam yalnız beta / champion-beta dallarına açıktır.
           # Dalın ucu bu çalışmanın commit'i değilse durur: eski bir commit asla imzalanmaz (kural 14).
           UC=$(git ls-remote "https://github.com/${{ github.repository }}" "refs/heads/${{ github.ref_name }}" | cut -f1)
-          [ "$UC" = "${{ github.sha }}" ] || { echo "::error::${{ github.ref_name }} ucu değişti ($UC ≠ ${{ github.sha }}): yeni commit kendi çalışmasıyla gider."; exit 1; }
+          if [ "$UC" != "${{ github.sha }}" ]; then
+            # paths-ignore "**.md": yalnız .md commit'i yeni çalışma başlatmaz. Aradaki fark yalnız .md ise içerik aynıdır, bu derleme sürer (ChatGPT incelemesi, PR #17/#18).
+            FARK=$(gh api "repos/${{ github.repository }}/compare/${{ github.sha }}...$UC" --jq 'select(.status=="ahead") | [.files[].filename] | map(select(endswith(".md")|not)) | length' 2>/dev/null || echo hata)
+            if [ "$FARK" = 0 ]; then echo "::notice::${{ github.ref_name }} ucu $UC: aradaki değişiklik yalnız .md, derleme sürüyor."
+            else echo "::error::${{ github.ref_name }} ucu değişti ($UC ≠ ${{ github.sha }}): yeni commit kendi çalışmasıyla gider."; exit 1; fi
+          fi
           echo "::notice::Commit ${{ github.sha }} · ${{ needs.regresyon.outputs.urun }} ${{ needs.regresyon.outputs.surum }}"
       - uses: actions/checkout@v4
         with: { ref: "${{ github.sha }}" }
@@ -44,7 +50,11 @@ jobs:
         with: { name: km3-web, path: "${{ runner.temp }}/km3-web" }
       - name: "KM3 kaynağı (regresyonun denediği commit)"
         id: ks
-        run: echo "sha=$(tr -d '[:space:]' < $RUNNER_TEMP/km3-web/KAYNAK-SHA)" >> "$GITHUB_OUTPUT"
+        run: |
+          # Okunamaz ya da 40 haneli SHA değilse durur; boş SHA ile checkout tetikleyen commit'e düşer, sabitleme boşa gider (ChatGPT incelemesi, PR #17/#18).
+          KS=$(tr -d '[:space:]' < "$RUNNER_TEMP/km3-web/KAYNAK-SHA") || { echo "::error::KAYNAK-SHA okunamadı"; exit 1; }
+          [[ "$KS" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::KAYNAK-SHA geçersiz: '$KS'"; exit 1; }
+          echo "sha=$KS" >> "$GITHUB_OUTPUT"
       - name: "Araçlar (CBM: beta dalından, regresyonla aynı commit)"
         if: needs.regresyon.outputs.urun == 'cbm'
         uses: actions/checkout@v4
@@ -111,10 +121,16 @@ jobs:
             codesign -f -s - --entitlements $RUNNER_TEMP/yetki.xcent "$APP"
           fi
       - name: Dal ucu yeniden denetlenir (imzadan hemen önce)
+        env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           # Derleme sürerken dala yeni commit geldiyse bu (artık eski) derleme imzalanmaz; yenisi kendi çalışmasıyla gider (ChatGPT incelemesi, PR #13).
           UC=$(git ls-remote "https://github.com/${{ github.repository }}" "refs/heads/${{ github.ref_name }}" | cut -f1)
-          [ "$UC" = "${{ github.sha }}" ] || { echo "::error::${{ github.ref_name }} ucu derleme sırasında değişti ($UC ≠ ${{ github.sha }}): imzalanmadı."; exit 1; }
+          if [ "$UC" != "${{ github.sha }}" ]; then
+            # paths-ignore "**.md": yalnız .md commit'i yeni çalışma başlatmaz. Aradaki fark yalnız .md ise içerik aynıdır, bu derleme sürer (ChatGPT incelemesi, PR #17/#18).
+            FARK=$(gh api "repos/${{ github.repository }}/compare/${{ github.sha }}...$UC" --jq 'select(.status=="ahead") | [.files[].filename] | map(select(endswith(".md")|not)) | length' 2>/dev/null || echo hata)
+            if [ "$FARK" = 0 ]; then echo "::notice::${{ github.ref_name }} ucu $UC: aradaki değişiklik yalnız .md, derleme sürüyor."
+            else echo "::error::${{ github.ref_name }} ucu derleme sırasında değişti ($UC ≠ ${{ github.sha }}): imzalanmadı."; exit 1; fi
+          fi
       - name: İmzala ve TestFlight'a yükle
         run: |
           cat > $RUNNER_TEMP/export.plist <<PL
