@@ -24,7 +24,7 @@ jobs:
           xcodebuild -version
       - run: npm ci
       - name: Kaptan Mecit Modern (KM3 web)
-        run: bash araclar/modern-al.sh
+        run: SITEDEN=evet bash araclar/modern-al.sh   # yalnız simülatör denemesi; mağazaya gitmez
       - name: Hata yakalayıcı ekle (yalnız deneme derlemesi)
         run: |
           python3 - <<'PY'

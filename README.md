@@ -1,4 +1,12 @@
-# Kaptan Mecit · Bir Mr. Anduv! yapımıdır.
+# Kaptan Mecit
+
+<!-- mr-anduv:bas -->
+> **Maçı sen oynarsın, 3B stadyumda 11'e 11 futbol. Champion Battle Manager menajerlik oyunu da bu depoda. iOS ve Android.**
+>
+> [App Store](https://apps.apple.com/tr/app/id6824240380) · [Gizlilik](https://emreanduv.github.io/kaptan-mecit-3/gizlilik.html) · [Bütün oyunlarımız](https://emreanduv.github.io/)
+>
+> Fiyat: 1,99 $ (ücretsiz indirme + oyun içinde Tam Sürüm), reklamsız. *Bir Mr. Anduv! yapımıdır.*
+<!-- mr-anduv:son -->
 
 Nostaljik, üstten görünümlü, internetsiz futbol oyunu. iOS, Android (Capacitor) ve Pardus (.deb).
 

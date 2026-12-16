@@ -17,6 +17,11 @@ var skor_etiketleri: Array = []
 var _pano_t := 0.0
 var _heyecan := 0.0
 var hafif := false   # Quest / telefon: daha az seyirci
+var _ev_renk: Array = []
+var _dep_renk: Array = []
+var _bayraklar: Array = []          # korner bayrağı kumaşları (rüzgârda dalgalanır)
+var _mesale: Array = [[], []]       # [ev sahibi kale arkası, misafir tribünü]: {k: kor, d: duman, l: ışık}
+var _mesale_guc := [0.0, 0.0]
 
 func kur(ev_kit: Dictionary, dep_kit: Dictionary, icerik: Array) -> void:
 	pano_icerik = icerik
@@ -26,6 +31,12 @@ func kur(ev_kit: Dictionary, dep_kit: Dictionary, icerik: Array) -> void:
 	_tribun_ve_seyirci(ev_kit, dep_kit)
 	_panolar()
 	_skor_ekranlari()
+	_korner_bayraklari()
+	mesale_kur()
+	_ev_renk = [Color(ev_kit.c1), Color(ev_kit.c2)]; _dep_renk = [Color(dep_kit.c1), Color(dep_kit.c2)]
+	if seyirci_mat:
+		seyirci_mat.set_shader_parameter("kore_c1", Color(ev_kit.c1))
+		seyirci_mat.set_shader_parameter("kore_c2", Color(ev_kit.c2))
 
 # ---------- çim ----------
 const CIM_SHADER := """
@@ -180,13 +191,27 @@ uniform float heyecan_dep = 0.0;
 uniform float uzgun_ev = 0.0;
 uniform float uzgun_dep = 0.0;
 uniform float zaman_olcek = 1.0;
+// koreografi (Emre, 16 Ara 2026): maç başında ev sahibi tribünleri takım renklerinde kartlar kaldırır
+uniform float kore = 0.0;
+uniform vec3 kore_c1 = vec3(1.0, 0.0, 0.0);
+uniform vec3 kore_c2 = vec3(1.0, 1.0, 1.0);
 varying vec3 ten;
 varying vec3 forma;
 varying float faz;
+varying float kart;
+varying vec3 kart_renk;
 void vertex(){
 	forma = COLOR.rgb;
 	ten = INSTANCE_CUSTOM.rgb;
 	faz = INSTANCE_CUSTOM.a;
+	vec3 wp0 = MODEL_MATRIX[3].xyz;
+	// kartlar sırayla kalkar (tribün boyunca dalga), kalkan kart başın üstünde tutulur
+	float sira = fract(atan(wp0.z, wp0.x) / 6.2831853 + 0.5);
+	kart = step(0.5, COLOR.a) * smoothstep(sira * 0.35, sira * 0.35 + 0.08, kore * 1.45 - 0.05 + fract(faz * 17.0) * 0.04);
+	// desen: tribün yüksekliğine göre iki renkli kuşaklar, ortada açık renkli şerit
+	float kusak = floor(wp0.y / 2.8);
+	kart_renk = mod(kusak, 2.0) < 0.5 ? kore_c1 : kore_c2;
+	kart_renk *= 0.92 + 0.1 * sin(TIME * 2.0 + faz * 50.0);
 	float sic = max(0.0, sin(TIME * (3.8 + faz * 3.6) + faz * 40.0));
 	float sakin = sin(TIME * 0.7 + faz * 30.0) * 0.015;
 	// COLOR.a: 1 ev sahibi taraftarı, 0 misafir taraftar (tribün bölümüne göre, formasının renginden bağımsız)
@@ -196,6 +221,8 @@ void vertex(){
 	VERTEX.y += sakin + sic * h * (0.14 + 0.24 * fract(faz * 7.0));
 	VERTEX.x += sin(TIME * (1.2 + faz) + faz * 30.0) * (0.008 + h * 0.035) * (1.0 - UV.y);
 	VERTEX.y -= u * 0.09 * (1.0 - UV.y);     // üzgün: omuzlar çöker, baş öne düşer
+	VERTEX.y += kart * 0.32;
+	VERTEX.x *= 1.0 + kart * 0.35;            // kart omuz genişliğinden biraz geniş: tribün tek parça resim olur
 }
 void fragment(){
 	vec2 p = UV * vec2(1.0, 1.8);          // 0..1 x 0..1.8 (üst = 0)
@@ -203,12 +230,17 @@ void fragment(){
 	float omuz = max(abs(p.x - 0.5) - 0.42, p.y - 1.8);
 	omuz = max(omuz, 0.62 - p.y + 0.18 * pow(abs(p.x - 0.5) * 2.0, 2.0));
 	bool dis = bas > 0.0 && omuz > 0.0;
+	if (kart > 0.5) {
+		ALBEDO = kart_renk; ROUGHNESS = 0.8;
+		if (p.y > 1.15) { ALBEDO = forma * 0.6; }   // kartın altında taraftarın gövdesi
+	} else {
 	if (dis) discard;
 	vec3 c = bas <= 0.0 ? ten : forma;
 	if (bas <= 0.0 && p.y < 0.24 + fract(faz * 13.0) * 0.08) c = ten * 0.25;    // saç
 	if (dis) c = vec3(0.035, 0.045, 0.055);
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
+	}
 }
 """
 
@@ -401,7 +433,10 @@ func _panolar() -> void:
 		var x = s * (HX + 4.5)
 		var z := -HZ + L / 2
 		while z < HZ:
-			duzen.append([Vector3(x, y, z), -s * PI / 2, L]); z += L + .15
+			# yedek kulübeleri (X−, Z ±15 içi) ve çıkış tüneli (X+, Z ±4,6 içi) önünde pano yok (sahne/kulube.gd)
+			var bos := absf(z) < 15.0 if s < 0 else absf(z) < 4.6
+			if not bos: duzen.append([Vector3(x, y, z), -s * PI / 2, L])
+			z += L + .15
 	for s in [-1.0, 1.0]:
 		var z = s * (HZ + 5.0)
 		for cx in [-28.0, -19.5, -11.0, 11.0, 19.5, 28.0]:
@@ -466,3 +501,153 @@ func _process(dt: float) -> void:
 static func _std(c: Color, rough: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new(); m.albedo_color = c; m.roughness = rough
 	return m
+
+# ---------- saha kenarı ve tribün ayrıntıları (Emre, 16 Ara 2026: köşe bayrakları, meşale, pankart, koreografi) ----------
+const BAYRAK_SHADER := """
+shader_type spatial;
+render_mode cull_disabled, diffuse_lambert;
+uniform vec3 renk1 : source_color = vec3(1.0, 0.85, 0.1);
+uniform vec3 renk2 : source_color = vec3(0.85, 0.1, 0.1);
+uniform float faz = 0.0;
+void vertex(){
+	float u = UV.x;                                // 0: direğe bağlı kenar
+	VERTEX.z += sin(TIME * 5.5 + faz - u * 5.0) * 0.07 * u;
+	VERTEX.y += sin(TIME * 3.7 + faz - u * 3.0) * 0.02 * u;
+}
+void fragment(){
+	bool k = (UV.x < 0.5) != (UV.y < 0.5);
+	ALBEDO = k ? renk1 : renk2;
+	ROUGHNESS = 0.85;
+}
+"""
+
+func _korner_bayraklari() -> void:
+	# kurala göre en az 1,5 m'lik direk, sivri olmayan uç; kumaş dama desenli sarı-kırmızı
+	var dir := StandardMaterial3D.new(); dir.albedo_color = Color("#f4f4f0"); dir.roughness = .4
+	var i := 0
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			var g := Node3D.new(); g.position = Vector3(sx * HX, 0, sz * HZ); add_child(g)
+			var d := MeshInstance3D.new(); var cm := CylinderMesh.new()
+			cm.top_radius = .018; cm.bottom_radius = .022; cm.height = 1.6; cm.radial_segments = 8
+			d.mesh = cm; d.material_override = dir; d.position.y = .8; g.add_child(d)
+			var b := MeshInstance3D.new(); var pm := PlaneMesh.new()
+			pm.size = Vector2(.46, .36); pm.subdivide_width = 8; pm.orientation = PlaneMesh.FACE_Z
+			b.mesh = pm
+			var sm := ShaderMaterial.new(); var sh := Shader.new(); sh.code = BAYRAK_SHADER; sm.shader = sh
+			sm.set_shader_parameter("faz", i * 1.7)
+			b.material_override = sm
+			b.position = Vector3(.24, 1.4, 0)
+			b.rotation.y = randf_range(-.6, .6)
+			g.add_child(b); _bayraklar.append(b)
+			i += 1
+
+# meşaleler: kale arkasındaki taraftar bölümlerinde, maç başında ve gol sevincinde yanar (kor + duman + bölgeye kırmızı ışık)
+const KOR_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+uniform float guc = 0.0;
+uniform float faz = 0.0;
+void vertex(){ MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]); }
+void fragment(){
+	float d = length(UV - vec2(0.5)) * 2.0;
+	float t = 0.75 + 0.25 * sin(TIME * 23.0 + faz * 7.0) * sin(TIME * 13.0 + faz);
+	float a = pow(max(0.0, 1.0 - d), 2.2) * guc * t;
+	ALBEDO = mix(vec3(1.0, 0.25, 0.08), vec3(1.0, 0.85, 0.6), pow(max(0.0, 1.0 - d), 6.0)) * a * 3.6;
+}
+"""
+const DUMAN_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+uniform float guc = 0.0;
+uniform float faz = 0.0;
+void vertex(){ MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]); }
+float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+void fragment(){
+	vec2 uv = UV; uv.y += TIME * 0.18 + faz;
+	float m = n(uv * 3.0) * 0.6 + n(uv * 7.0) * 0.4;
+	float kenar = 1.0 - smoothstep(0.25, 0.5, length(UV - vec2(0.5)));
+	ALBEDO = mix(vec3(0.95, 0.38, 0.3), vec3(0.62, 0.6, 0.6), 1.0 - UV.y);
+	ALPHA = clamp(m * kenar * guc * 0.85 * (1.0 - UV.y * 0.3), 0.0, 1.0);
+}
+"""
+
+func mesale_kur() -> void:
+	var rng := RandomNumberGenerator.new(); rng.seed = 1923
+	var hz0 := HZ + 8.0
+	for taraf in 2:
+		var zs := 1.0 if taraf == 0 else -1.0          # ev sahibi kale arkası güney (Z+), misafir kuzey (Z−)
+		var n := (5 if hafif else 9) if taraf == 0 else (3 if hafif else 6)
+		for j in n:
+			var r := rng.randi_range(2, 12)
+			var d := r * .82 + .45
+			var h := 1.2 + r * .4 + 1.25
+			var x := rng.randf_range(-17.0, 17.0)
+			var pos := Vector3(x, h, zs * (hz0 + d))
+			var k := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(1.7, 1.7); k.mesh = q
+			var km := ShaderMaterial.new(); var ks := Shader.new(); ks.code = KOR_SHADER; km.shader = ks
+			km.set_shader_parameter("faz", rng.randf() * 10.0); k.material_override = km
+			k.position = pos; k.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; k.visible = false
+			add_child(k)
+			var du := MeshInstance3D.new(); var dq := QuadMesh.new(); dq.size = Vector2(4.5, 7.0); du.mesh = dq
+			var dm := ShaderMaterial.new(); var ds := Shader.new(); ds.code = DUMAN_SHADER; dm.shader = ds
+			dm.set_shader_parameter("faz", rng.randf() * 10.0); du.material_override = dm
+			du.position = pos + Vector3(0, 3.6, zs * .6); du.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; du.visible = false
+			add_child(du)
+			_mesale[taraf].append({"k": k, "d": du})
+		if not hafif:
+			var l := OmniLight3D.new(); l.light_color = Color(1.0, .35, .15); l.omni_range = 26.0; l.light_energy = 0.0
+			l.position = Vector3(0, 7.0, zs * (hz0 + 5.0)); l.shadow_enabled = false; add_child(l)
+			_mesale[taraf].append({"l": l})
+
+# taraftar pankartları: alt katın önünde, korkuluğa asılı; takım renklerinde, takımın adı ve 1923
+func pankart_kur(ev_ad: String, dep_ad: String) -> void:
+	if _ev_renk.is_empty(): return
+	var hx0 := HX + 7.0; var hz0 := HZ + 8.0
+	var dizi: Array = []   # [orta, yön(normal: sahaya), uzunluk, yazı, zemin, yazı rengi, şerit]
+	var e1: Color = _ev_renk[0]; var e2: Color = _ev_renk[1]; var d1: Color = _dep_renk[0]; var d2: Color = _dep_renk[1]
+	# ev sahibi kale arkası (güney): üç pankart; karşı uzun kenar (yayın kamerasının karşısı, kulübe dışında): dört pankart
+	dizi.append([Vector3(-9.5, 0, hz0), Vector3(0, 0, -1), 8.0, ev_ad, e1, e2, e2])
+	dizi.append([Vector3(0, 0, hz0), Vector3(0, 0, -1), 7.0, "1923", e2, e1, e1])
+	dizi.append([Vector3(9.5, 0, hz0), Vector3(0, 0, -1), 8.0, ev_ad, e1, e2, e2])
+	for z in [-36.0, -24.0, 24.0, 36.0]:
+		dizi.append([Vector3(-hx0, 0, z), Vector3(1, 0, 0), 9.0, ev_ad, e1 if int(z) % 24 == 0 else e2, e2 if int(z) % 24 == 0 else e1, e2])
+	# misafir tribünü (kuzey)
+	if dep_ad != "":
+		dizi.append([Vector3(-6.0, 0, -hz0), Vector3(0, 0, 1), 9.0, dep_ad, d1, d2, d2])
+		dizi.append([Vector3(6.0, 0, -hz0), Vector3(0, 0, 1), 6.0, "1923", d2, d1, d1])
+	for p in dizi:
+		var orta: Vector3 = p[0]; var nrm: Vector3 = p[1]; var L: float = p[2]
+		var g := Node3D.new(); add_child(g)
+		g.position = orta + nrm * .06 + Vector3(0, 1.75, 0)
+		g.rotation.y = atan2(nrm.x, nrm.z)
+		var kumas := MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(L, 1.05); kumas.mesh = qm
+		var m := StandardMaterial3D.new(); m.albedo_color = p[4]; m.roughness = .95; m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		kumas.material_override = m; g.add_child(kumas)
+		for yy in [-.42, .42]:
+			var s := MeshInstance3D.new(); var sq := QuadMesh.new(); sq.size = Vector2(L, .1); s.mesh = sq
+			var sm := StandardMaterial3D.new(); sm.albedo_color = p[6]; sm.roughness = .95; sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+			s.material_override = sm; s.position = Vector3(0, yy, .005); g.add_child(s)
+		var e := Label3D.new(); e.text = str(p[3]).to_upper(); e.font_size = 128; e.pixel_size = .0072; e.outline_size = 0
+		e.modulate = p[5]; e.position = Vector3(0, 0, .012); e.double_sided = false
+		e.width = L / e.pixel_size * .95; e.autowrap_mode = TextServer.AUTOWRAP_OFF
+		g.add_child(e)
+
+# her kare: koreografi (0..1), meşaleler (ev, misafir 0..1)
+func tezahurat(kore: float, mesale_ev: float, mesale_dep: float, dt: float) -> void:
+	if seyirci_mat: seyirci_mat.set_shader_parameter("kore", kore)
+	var hedef := [mesale_ev, mesale_dep]
+	for t in 2:
+		_mesale_guc[t] = move_toward(_mesale_guc[t], hedef[t], dt * .6)
+		var g: float = _mesale_guc[t]
+		for m: Dictionary in _mesale[t]:
+			if m.has("k"):
+				m.k.visible = g > .01; m.d.visible = g > .01
+				if g > .01:
+					(m.k.material_override as ShaderMaterial).set_shader_parameter("guc", g)
+					(m.d.material_override as ShaderMaterial).set_shader_parameter("guc", g)
+			elif m.has("l"):
+				m.l.light_energy = g * (2.2 + .6 * sin(Time.get_ticks_msec() * .02))
+

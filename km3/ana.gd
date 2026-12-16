@@ -13,6 +13,7 @@ var M = null     # Mac; CBM Modern izleme modunda DisMac (motor/dis_mac.gd)
 var stad: Stadyum = null
 var oyuncular: Array = []
 var hakemler: Hakemler = null      # hakem ve yan hakemler (görünüş)
+var kulube: Kulube = null          # yedek kulübeleri, teknik ekip, ısınanlar, dördüncü hakem, çıkış tüneli (görünüş)
 var top: MeshInstance3D
 var _top_ekran_say := 0
 var isaret: MeshInstance3D
@@ -213,6 +214,7 @@ func _ready() -> void:
 		for _i in int(_arg.ligaltal): lig.altyapi_yukselt(0)
 		lig.mesaj = ""
 	if _arg.has("ligkurul"): lig.gorunum = "kurul"   # 0.20.0
+	if _arg.has("ligsz"): lig.gorunum = "sozlesme"; lig.sz_sec = int(_arg.get("ligszsec", 0)); lig.sz_tek = int(_arg.get("ligsztek", 0))   # 0.30.0
 	if _arg.has("ligxg") and lig.var_mi():   # deneme (0.22.0): n tane 3B lig maçının xG kaydı
 		lig.d.xgm = []
 		for _i in int(_arg.ligxg): lig.d.xgm.append([_i + 1, 1.1 + 0.3 * (_i % 4), 0.9 + 0.2 * (_i % 3), 1 + _i % 3, _i % 2])
@@ -415,6 +417,7 @@ func _dis_kur(d: Dictionary) -> void:
 	if stad: stad.queue_free()
 	stad = Stadyum.new(); stad.hafif = hafif; dunya.add_child(stad)
 	stad.kur(M.T[0].kit, M.T[1].kit, veri.panolar)
+	stad.pankart_kur(_takim_kisa(0), _takim_kisa(1))
 	Futbolcu.hafif = hafif
 	for f in oyuncular: f.queue_free()
 	oyuncular.clear()
@@ -477,6 +480,10 @@ func _hakem_kur() -> void:
 	hakemler = Hakemler.new()
 	dunya.add_child(hakemler)
 	hakemler.kur()
+	if kulube: kulube.queue_free()
+	kulube = Kulube.new(); kulube.hafif = hafif
+	dunya.add_child(kulube)
+	kulube.kur(M, _y(0))
 
 func _futbolcu_kur(p) -> Futbolcu:
 	var kit: Dictionary = M.T[p.team].kit
@@ -611,6 +618,8 @@ func _mac_kur(ev: Dictionary, dep: Dictionary, sure: int, zor: int, gosterim: bo
 	stad = Stadyum.new(); stad.hafif = hafif; dunya.add_child(stad)
 	# tribünler ve taraftar sesi gerçek ev sahibine göre: kullanıcı deplasmandaysa stat rakibin rengindedir
 	stad.kur(M.T[_y(0)].kit, M.T[_y(1)].kit, veri.panolar)
+	stad.pankart_kur(_takim_kisa(_y(0)), _takim_kisa(_y(1)))
+	_kore_t = 0.0; _mes_t = [0.0, 0.0]
 	Futbolcu.hafif = hafif
 	for f in oyuncular: f.queue_free()
 	oyuncular.clear()
@@ -733,6 +742,15 @@ func _sinema_guncelle(dt: float, tekrarda: bool) -> void:
 # müzik kısılır. Bir dokunuş / tuş seremoniyi geçer.
 const SEREMONI := 12.0
 var _seremoni_t := -1.0
+var _kore_t := 0.0          # koreografi: seremonide ve ilk başlama vuruşundan sonra birkaç saniye
+var _mes_t := [0.0, 0.0]    # meşale süresi: [ev sahibi, misafir] (gol sevinci)
+
+func _takim_kisa(i: int) -> String:
+	if M == null or i < 0 or i >= M.T.size(): return ""
+	var t = M.T[i].t
+	if t == null: return ""
+	if t is Dictionary: return str(t.get("kisa", ""))
+	return str(t.kisa) if "kisa" in t else ""
 var _seremoni_oldu := false
 var _seremoni_olay: Array = []
 var _seremoni_yer: Array = []
@@ -1210,6 +1228,7 @@ func _ciz(dt: float) -> void:
 		f.position = W(g.x, g.y)
 		f.poz(p, M, now, gol)
 	if hakemler: hakemler.guncelle(dt, M, M.ball.x, M.ball.y, _seremoni_t >= 0.0, now)
+	if kulube: kulube.guncelle(dt, M, gol, now)
 	var b = M.ball
 	var tg := _gorunen_top()
 	top.position = W(tg.x, tg.y, tg.z + .12)
@@ -1250,6 +1269,14 @@ func _ciz(dt: float) -> void:
 	var yakin := 1.0 - clampf(absf(b.y - M.goal_y_of(hucum)) / 30.0, 0, 1)
 	# tribün tarafları gerçek ev/deplasman: _y(takım) → taraf (0 ev sahibi tribünleri, 1 misafir)
 	var gy := _y(gol) if gol >= 0 else -1; var hy := _y(hucum)
+	# koreografi ve meşale (Emre, 16 Ara 2026): seremonide kartlar kalkar, iki kale arkasında meşaleler yanar;
+	# golde atan takımın taraftarı meşale yakar
+	var seremonide := _seremoni_t >= 0.0 or _arg.has("tezdene")   # tezdene: deneme kamerasıyla koreografi/meşale görüntüsü
+	if seremonide: _kore_t = 6.0
+	else: _kore_t = maxf(0.0, _kore_t - dt)
+	if gy >= 0: _mes_t[gy] = 20.0
+	for k in 2: _mes_t[k] = maxf(0.0, _mes_t[k] - dt)
+	stad.tezahurat(1.0 if seremonide else clampf(_kore_t / 2.0, 0.0, 1.0), 1.0 if seremonide or _mes_t[0] > 0.0 else 0.0, 1.0 if seremonide or _mes_t[1] > 0.0 else 0.0, dt)
 	if gy >= 0: stad.heyecan(1.0 if gy == 0 else 0.0, 1.0 if gy == 1 else 0.0, 1.0 if gy == 1 else 0.0, 1.0 if gy == 0 else 0.0)
 	else: stad.heyecan(yakin * .3 if hy == 0 else 0.0, yakin * .3 if hy == 1 else 0.0)
 	ses.heyecan(1.0 if gol >= 0 else yakin)
@@ -1263,6 +1290,10 @@ var _yavas := 0.0
 var _sarsinti := 0.0
 func _kamera_guncelle(dt: float) -> void:
 	if vr: return
+	if _arg.has("kamdene"):   # deneme: sabit kamera "x,y,z,bx,by,bz,fov" (kulübe, tünel gibi saha kenarı ayrıntılarını görmek için)
+		var c: PackedStringArray = str(_arg.kamdene).split(",")
+		kam.position = Vector3(float(c[0]), float(c[1]), float(c[2])); kam.fov = float(c[6]) if c.size() > 6 else 40.0
+		kam.look_at(Vector3(float(c[3]), float(c[4]), float(c[5]))); return
 	if _pozdene_oy != null:   # deneme kamerası: oyuncunun yanından, omuz yüksekliğinde
 		var w := W(_pozdene_oy.x, _pozdene_oy.y)
 		kam.position = w + Vector3(4.2, 1.6, -3.0); kam.fov = 40.0; kam.look_at(w + Vector3(0, .5, 0)); return

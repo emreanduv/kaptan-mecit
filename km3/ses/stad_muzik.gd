@@ -17,6 +17,10 @@ var _bekleyen: AudioStream = null
 var _anons: AudioStreamPlayer
 var _kuyruk: Array = []
 var _anons_bekle := 0.0
+var _gol_acik := false     # gol müziği çalıyor: anons bitene kadar sürer, sonra kısılır
+var _gol_t := 0.0
+var _tw: Tween = null       # kısma; yeni parça başlarken iptal edilir (yoksa eski kısma yeni müziği durdurur)
+const GOL_EN_COK := 60.0   # anons hiç gelmezse (kendi kalesine, numarasız) bir dakikada kısılır
 
 func _ready() -> void:
 	_oy = AudioStreamPlayer.new(); add_child(_oy)
@@ -37,18 +41,25 @@ func cal(ad: String, gecikme := 0.0) -> void:
 	if a.size() > 1 and i == _son.get(ad, -1): i = (i + 1) % a.size()
 	_son[ad] = i
 	if OS.get_cmdline_user_args().has("spikerdene"): print("STAD ", ad, "_", i + 1, " +", gecikme)
+	if _tw and _tw.is_valid(): _tw.kill()
 	_oy.stop(); _oy.volume_db = SES[ad]
 	_bekleyen = a[i]; _gecikme = gecikme
+	# Emre, 15 Ara 2026: gol müziği "golü atan oyuncu … numara" anonsuna kadar kesilmeden çalar (sevinç, tekrar, santraya
+	# dönüş boyunca); 40 sn'lik kesit, uzarsa döner. Anons bitince birkaç saniyede kısılır.
+	_gol_acik = ad == "gol"; _gol_t = 0.0
+	if _bekleyen is AudioStreamOggVorbis: (_bekleyen as AudioStreamOggVorbis).loop = _gol_acik
 	if gecikme <= 0.0: _basla()
 
 # başlama düdüğü: müzik birkaç saniyede kısılıp durur (stat hoparlörü gibi)
 func sondur(sure := 1.5) -> void:
 	if not _oy.playing: return
-	var tw := create_tween()
-	tw.tween_property(_oy, "volume_db", -60.0, sure)
-	tw.tween_callback(_oy.stop)
+	if _tw and _tw.is_valid(): _tw.kill()
+	_tw = create_tween()
+	_tw.tween_property(_oy, "volume_db", -60.0, sure)
+	_tw.tween_callback(_oy.stop)
 
 func sustur() -> void:
+	_gol_acik = false
 	_oy.stop(); _bekleyen = null; _anons.stop(); _kuyruk.clear(); _anons_bekle = 0.0
 
 # stat anonsu (Emre'nin sesi, hoparlör yankısıyla): "Ve golü kaydeden oyuncu… dokuz numara!"
@@ -63,7 +74,9 @@ func anons(no: int, en: bool, gecikme := 1.0) -> void:
 	if _oy.playing: _oy.volume_db -= 8.0     # müzik anonsun altına çekilir
 
 func _sonraki_anons() -> void:
-	if _kuyruk.is_empty(): return
+	if _kuyruk.is_empty():
+		if _gol_acik: _gol_acik = false; sondur(3.0)   # numara okundu: müzik birkaç saniyede kısılır, düdüğe sessizlik kalır
+		return
 	_anons.stream = _kuyruk.pop_front(); _anons.play()
 
 func _basla() -> void:
@@ -71,6 +84,9 @@ func _basla() -> void:
 	_oy.stream = _bekleyen; _bekleyen = null; _oy.play()
 
 func _process(dt: float) -> void:
+	if _gol_acik and _oy.playing:
+		_gol_t += dt
+		if _gol_t > GOL_EN_COK: _gol_acik = false; sondur(3.0)
 	if _anons_bekle > 0.0:
 		_anons_bekle -= dt
 		if _anons_bekle <= 0.0: _sonraki_anons()

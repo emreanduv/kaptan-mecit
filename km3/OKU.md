@@ -17,6 +17,21 @@ penaltı (ceza sahasında faul), ofsayt (pas anında sondan ikinci rakip çizgis
 Taktik: Champion Battle Manager'ın 34 dizilişi ve teknik direktör asistanı (`motor/taktik.gd`, veri: `veri/taktik.json`,
 üretici: `araclar/km2-veri/taktik-uret.js`). Menüde Diziliş: Otomatik ya da 34'ten biri; asistan havuzdan en uygun 11'i ve 9 yedeği kurar.
 
+
+
+## Tribün atmosferi ve köşe bayrakları (16 Ara 2026)
+- **Köşe bayrakları:** dört köşede 1,6 m direk, sarı-kırmızı dama kumaş rüzgârda dalgalanır (`Stadyum._korner_bayraklari`).
+- **Koreografi:** seremonide ev sahibi tribünleri takım renklerinde kartlar kaldırır (tribün boyunca dalga hâlinde, iki renkli kuşaklar); seremoni bitince 6 sn sonra kartlar iner. Misafir tribünü kendi renginde kalır. Seyirci gölgelendiricisinde `kore`.
+- **Meşaleler:** seremonide iki kale arkasında, golde atan takımın tribününde 20 sn yanar (kor, duman, bölgeye kırmızı ışık; `hafif` modda ışık yok, daha az meşale). `Stadyum.tezahurat(kore, meşale_ev, meşale_dep, dt)`.
+- **Pankartlar:** alt katın önünde korkuluğa asılı, takım renklerinde, takımın kısa adı ve 1923 (`pankart_kur`). Reklam değil, taraftar pankartı; marka yok.
+- Deneme: `kamdene=… tezdene` koreografi ve meşaleyi zorla açar.
+
+## Saha kenarı ve gol müziği (15 Ara 2026)
+- **Gol müziği anonsa kadar:** golden sonra stat hoparlörü sevinç, tekrar ve santraya dönüş boyunca kesilmeden çalar; "golü kaydeden oyuncu … numara" anonsunda kısılır, anons bitince birkaç saniyede söner (anons gelmezse bir dakikada). Gol kesitleri 9,5 sn'den 40 sn'ye uzadı (Emre'nin şarkılarının en coşkulu 40 saniyesi; `ses/stad/KAYNAK.md`). Yeni parça başlarken eski kısma iptal edilir.
+- **Yedek kulübeleri (`sahne/kulube.gd`):** yayın kamerasının karşı kenarında iki pleksi çatılı kulübe, takım renginde koltuklar, kesik çizgili teknik alan; kulübede yardımcı antrenör, kondisyoner, yedek kaleci ve yedekler oturur (`Futbolcu.otur()`), kendi golünde ayağa fırlayıp sevinir. Teknik direktör teknik alanda ayakta topu izler, ara sıra kolunu uzatıp yön verir; yenilen golde başını eğer. Dördüncü hakem ve masası iki kulübenin arasında. Kenarda fosforlu yelekle ısınan yedekler koşar adım gider gelir.
+- **Çıkış tüneli:** ana tribünün altından sahaya uzanan körüklü tünel (devre arası ve maç sonu sinematiklerinde oyuncular buraya yürür). Kulübe ve tünel önünde reklam panosu yok.
+- CBM izleme modunda (`dis_mac`) da görünür. Telefon/Quest (`hafif`) daha az kişi. Deneme kamerası: `kamdene=x,y,z,bx,by,bz,fov`.
+
 ## 0.4.0
 - Tribün sesleri: her tribün kendi takımı için (ev: güney kale arkası + ana tribün, misafir: kuzey kale arkası), sesler tribünün yerinden gelir (AudioStreamPlayer3D). Klipler `araclar/ses/tezahurat.py` ile sentezlenir (28 sesli kalabalık şarkısı + davul + alkış, ıslık, yuh): `python3 araclar/ses/tezahurat.py`.
   - Gol: atan takımın tribünü tezahürata başlar, diğeri susar. Faul: faul yiyenin taraftarı ıslıklar; kart: kart görenin taraftarı ıslıklar / yuhalar; ofsayt: ofsayta düşenin taraftarı ıslıklar; korner ve penaltı: alkış; VAR iptali: yuh. Arada hücum eden / önde olan tribün kendiliğinden tezahürat yapar.
@@ -284,6 +299,15 @@ Taktik: Champion Battle Manager'ın 34 dizilişi ve teknik direktör asistanı (
 - Kayıt `d.mdc` ({c ceza, y yasak, a üst üste}), `d.mdw` (uyarı haftası), `d.mal.mc` — `user://km3-lig.json`; Verilerimi sil / Ligi bırak siler. Eski kayıtta (0.23.0 öncesi sezonlar) `mr` yok: o sezonlar 0 sayılır, çökmez.
 - Kod: `Lig.MD_*`, `mali_sonuc()`, `md_tahmin()`, `md_toplam()`, `md_sinir()`, `md_durum()`, `md_ozet()`, `md_ard()`, `_md_ceza()` (`sonraki_sezon`), `md_yasak()` (`transfer_hak`), `md_guven()` (`guven`), `md_haberleri()`.
 - Deneme: `godot --headless --path km3 -s dene/mali_denetim_dene.gd` (4 lig olağan sezon uygun; aşan harcama → uyarı bir kez, not, sezon sonu kararı, arşiv; ilk ihlal cezası, kasa, gider, güven, transfer serbest, haber, ceza bir kez; ikinci ihlal 1,5 kat + yaz yasağı, Transfer yap yok, satış var, ara dönemde kalkar; EN; eski kayıt; silme). Ekran: `--ligsezon=35 --ligmd=2 --lig --ligkulup --kaydir=700 --ekran=x.png` (`--ligmd=n`: n. ihlalin cezası + aşan tahmin; `--kaydir=px`: lig ekranını aşağı kaydırır; `--ligtr`, `--dil=en`, `--vrsahte`, `--resolution 390x844`).
+
+## 0.30.0 — Sözleşmeler
+- Lig menüsünde **Sözleşmeler** (VR'da da), FM'deki sözleşme ekranı ve Champion Battle Manager'daki sözleşme yönetiminin karşılığı. Kadromuzdaki her oyuncunun sözleşme bitişi (sezon sonu) ve yıllık maaşı var. Bitiş, oyuncunun bugünkü kulübüne katıldığı yıldan (`veri/kariyer.json`, gerçek kariyer verisi) + 3–5 yıllık olağan süre (tahmin; gerçek bitiş tarihleri açık kaynakta yok). Kariyerinde "kiralık" görünen oyuncu sezon sonunda kulübüne döner. Transferle gelen 4, A takıma alınan genç 3 sezonluk sözleşme imzalar. Maaş: maaş bütçesinin yeteneğe göre payı (model).
+- **Sözleşme masası:** sözleşmesi bu ya da gelecek sezon bitenler. Oyuncu ‹ ›, Teklif: Standart (+%15 maaş) / Cömert (+%35, kabul şansı +18), Sözleşme öner. İmza parası yeni yıllık maaşın yarısı (kasadan); kiralıkta "Kalıcı al" (bonservisin %70'i + imza parası). Temsilcinin havası (olumlu / kararsız / olumsuz + yüzde): yetenek ilk 11 ortalamamızın üstündeyse büyük kulüp ister, yedekse forma ister, moral etkiler. Reddeden o sezon masaya dönmez.
+- **Ön sözleşme (Bosman):** ara transfer döneminin ilk haftasında (dönem yoksa devre arasında) sözleşmesi bu sezon biten oyunculara bizden güçlü kulüpler (yoksa yurt dışı) ön sözleşme önerebilir; imzalayan sezon sonunda bedelsiz gider ve yeni kulübünün kadrosunda oynar.
+- **Sezon sonu:** kiralıklar döner, reddeden ve ön sözleşmeli ayrılır; ilk 11'deki ya da kadroyu 16'nın altına düşürecek oyuncuya yardımcı standart teklifle uzatmayı dener; ötekiler serbest kalır. Ayrılanlar kadroda, 3B maçta ve gücümüzde yok. Özet yeni sezonun ilk haftasının haberlerinde ve Sözleşmeler'de ("Geçen sezon sonu").
+- Zamlar maaş giderine (haftalık maliye, mali denetim tahmini), imza paraları gidere (`mal.si`) girer; kulüp raporunda TEKNİK EKİP → Sözleşmeler, MALİYE → maaş bütçesi + zamlar, imza paraları. Haberler TR/EN; Tam Sürüm kilidinde Sözleşme öner kapalı.
+- Kayıt `user://km3-lig.json` → `sz`, `szm`, `szr`, `szo`, `szu`, `szg`, `szy`; Verilerimi sil / Ligi bırak siler; eski kayıt açılır (bitişler veriden).
+- Kod: `Lig.sozlesmeler()`, `sz_masada()`, `sz_sans()`, `sz_kosul()`, `sozlesme_oner()`, `_sz_on_sozlesme()`, `_sz_sezon_sonu()`, `sozlesme_raporu()`, `sozlesme_haberleri()`; `LigEkran._ist_panel(…, "sozlesme")`; `vr._lig_ciz()`. Deneme: `godot --headless --path km3 -s dene/sozlesme_dene.gd`; ekran `--ligsezon=8 --lig --ligsz [--ligszsec=n --ligsztek=1]` (`--vrsahte`, `--dil=en`).
 
 ## 0.30.0 — Düzenleme modu düzeltmesi: aynı kimlikli kulüpler birbirine karışmıyor; KM ↔ CBM ortak paket
 - **Hata düzeltmesi (önemli):** kulüp kimlikleri ligler arasında tekrar ediyor ("y03" 23 ülkede ayrı kulüp, "mnk" hem İngiltere'de hem Almanya'da, "bbm" İngiltere ve İspanya…). Düzenleme modu özgün değerleri yalnız kimliğe göre tuttuğu için oyun her açılışta aynı kimlikli 377 kulübün adını ve oyuncu adlarını ilk kulübünkiyle değiştiriyordu (ör. İspanya'daki Barselona Bordo-Mavi → "Birmingham Bordo-Mavi"). Artık her şey "lig:kulüp" anahtarıyla tutulur; açılışta hiçbir kulüp değişmez. Eski kayıt ve paketlerdeki yalın kimlik doğru kulübe taşınır (tek ligdeyse o lig, değilse oyuncu adlarını kadrosunda taşıyan kulüp). 2. lig kulüpleri de düzenlenebilir.
