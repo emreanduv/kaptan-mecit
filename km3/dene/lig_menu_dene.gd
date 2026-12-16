@@ -26,6 +26,7 @@ func _ulasilan() -> Array:
 		if L.satirlar().has("Kupalar"): u.append("Kupalar")   # Dünya sekmesindeki hap
 		# sabit yerleri olan satırlar: haftalık kararlar Genel Bakış'ta, "Ligi bırak" Kulüp sekmesinde (aşağıda ayrıca denenir)
 		u.append_array(LigEkran.HAFTALIK + LigEkran.KARAR + ["Ligi bırak", "Maç raporu"])
+		if E.sekme != "ana": u.append("Ana menü")   # bölümden ◀ ile menüye, menüden ◀ ile ana menüye (PES düzeni)
 	return u
 
 func _hepsi(ad: String) -> void:
@@ -62,10 +63,20 @@ func _init() -> void:
 				_hepsi("sezon ortası %s/%s" % [s[0], a[0]])
 		# genel bakışta haftalık kararlar ve ana eylemler
 		E.sekme_ac("genel"); _hepsi("genel")
-		for r in ["MAÇA ÇIK", "Maçı simüle et", "Antrenman", "Basın", "Prim", "Ana menü"]:
+		for r in ["MAÇA ÇIK", "Maçı simüle et", "Antrenman", "Basın", "Prim", "@geri"]:
 			_h(E._odak.has(r), "genel bakışta '%s' düğmesi yok" % r)
 		for r in LigEkran.KARAR:
 			if L.satirlar().has(r): _h(E._odak.has(r), "karar '%s' genel bakışta yok" % r)
+		# menü (PES gibi tek sütun): her bölüm bir satır; ◀ ana menü; Esc bölümden menüye döner
+		E.menu_ac(); _hepsi("menü")
+		_h(E.sekme == "ana" and L.gorunum == "tablo", "menü açılmadı: %s / %s" % [E.sekme, L.gorunum])
+		for r in ["MAÇA ÇIK", "Maçı simüle et", "Ana menü"]: _h(E._odak.has(r), "menüde '%s' yok" % r)
+		for sk in LigEkran.SEKMELER: _h(E._odak.has("@" + sk[0]), "menüde '%s' satırı yok" % sk[0])
+		_h(not E.geri(), "menüde geri() ana menüye bırakmalı")
+		E._odak_sec(E._odak.find("@kadro")); _h(E.ozel_bas() and E.sekme == "kadro", "menüden Enter kadroyu açmadı: %s" % E.sekme)
+		_h(E.geri() and E.sekme == "ana", "Esc bölümden menüye dönmedi: %s" % E.sekme)
+		for k in 20: E.adim(1)
+		_h(E._ozel == "" or E._odak.has(E._ozel), "menüde odak kayboldu")
 		E.sekme_ac("kulup")
 		_h(E._odak.has("Ligi bırak"), "Kulüp sekmesinde 'Ligi bırak' yok")
 		E.sekme_ac("genel")

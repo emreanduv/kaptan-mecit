@@ -1098,10 +1098,16 @@ func _spiker_olay(o: Array) -> void:
 var _kaydiricilar: Array = []
 var _surukle := {}
 func _kaydirici_bul(pos: Vector2) -> ScrollContainer:
-	for sc: ScrollContainer in _kaydiricilar:
-		if is_instance_valid(sc) and sc.is_visible_in_tree() and sc.get_global_rect().has_point(pos) and sc.get_v_scroll_bar().max_value > sc.size.y + 2:
-			return sc
-	return null
+	# lig ekranı her yenilemede kaydırma kutusunu yeniden kurar; kayıtlı listeye girmez, burada aranır (16 Ara 2026:
+	# yeni lig menüsünde parmakla yukarı/aşağı kaymıyordu)
+	var adaylar: Array = _kaydiricilar.duplicate()
+	if lig_ekran and lig_ekran.is_visible_in_tree():
+		adaylar.append_array(lig_ekran.find_children("*", "ScrollContainer", true, false))
+	var en: ScrollContainer = null
+	for sc: ScrollContainer in adaylar:
+		if is_instance_valid(sc) and not sc.is_queued_for_deletion() and sc.is_visible_in_tree() and sc.get_global_rect().has_point(pos) and sc.get_v_scroll_bar().max_value > sc.size.y + 2:
+			if en == null or sc.get_global_rect().get_area() < en.get_global_rect().get_area(): en = sc   # en içteki
+	return en
 
 func _kaydirma_girdi(e: InputEvent) -> bool:
 	if e is InputEventScreenTouch:
@@ -1177,8 +1183,12 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_E: lig_ekran.sekme_kay(1); return
 			KEY_LEFT, KEY_A: lig_kay(lig_ekran.satir, -1); return
 			KEY_RIGHT, KEY_D: lig_kay(lig_ekran.satir, 1); return
-			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: lig_bas(lig_ekran.satir); return
-			KEY_ESCAPE, KEY_M: lig_goster(false); return
+			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+				if not lig_ekran.ozel_bas(): lig_bas(lig_ekran.satir)
+				return
+			KEY_ESCAPE, KEY_M:
+				if not lig_ekran.geri(): lig_goster(false)   # bölümdeyse önce menüye
+				return
 	if e is InputEventKey and e.pressed and mola_panel.visible:
 		match e.physical_keycode:
 			KEY_UP, KEY_W: mola_satir = Mola.SIRA[posmod(Mola.SIRA.find(mola_satir) - 1, Mola.SIRA.size())]; return
@@ -1916,7 +1926,10 @@ func lig_goster(v: bool) -> void:
 					for j in KK.size():
 						if str(KK[j][1]) == mt_id: lig.kur_kupa_takim = j
 	if v: lig.diz = "" if sec_dz.selected <= 0 else sec_dz.metin()
-	if v: lig_ekran.satir = 0; lig_ekran.yenile()
+	if v:
+		lig_ekran.satir = 0
+		if lig.gorunum == "tablo": lig_ekran.sekme = "ana"   # lig ekranı menüyle açılır (PES gibi)
+		lig_ekran.yenile()
 	else: lig.mesaj = ""
 	lig_acik = v
 	menu_goster(true)
