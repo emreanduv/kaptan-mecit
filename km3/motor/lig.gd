@@ -3312,7 +3312,7 @@ func _kupa_golculer(x: Array) -> Array:
 	var k := str(x[0]) + "|" + str(x[1])
 	if not _kupa_golcu.has(k):
 		var t := kupa_takim(x)
-		_kupa_golcu[k] = [] if t.is_empty() else _golcu_listesi(Taktik.kadro_kur(t, str(x[0])))
+		_kupa_golcu[k] = [] if t.is_empty() else _golcu_listesi(Taktik.kadro_kur(t, str(x[0]), "", [], [], false))
 	return _kupa_golcu[k]
 
 func _kupa_gol_yaz(x: Array, ad: String, n := 1) -> void:

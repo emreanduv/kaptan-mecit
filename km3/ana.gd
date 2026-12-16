@@ -686,7 +686,7 @@ func _adim() -> void:
 		var lg: Dictionary = veri.ligler[randi() % veri.ligler.size()]
 		var L: Array = lg.takimlar
 		var a := randi() % L.size(); var b := (a + 1 + randi() % (L.size() - 1)) % L.size()
-		_mac_kur(Taktik.kadro_kur(L[a], lg.id), Taktik.kadro_kur(L[b], lg.id), 4, 1, true)
+		_mac_kur(Taktik.kadro_kur(L[a], lg.id, "", [], [], false), Taktik.kadro_kur(L[b], lg.id, "", [], [], false), 4, 1, true)
 
 func _olay(o: Array) -> void:
 	if M != null and not M.demo: _spiker_olay(o)
@@ -1806,7 +1806,7 @@ func maci_birak() -> void:
 		kupa_maci = false
 		lig_goster(true); return
 	var lg: Dictionary = veri.ligler[sec_lig.selected]
-	_mac_kur(Taktik.kadro_kur(lg.takimlar[sec_ev.selected], lg.id), Taktik.kadro_kur(lg.takimlar[sec_dep.selected], lg.id), 4, 1, true)
+	_mac_kur(Taktik.kadro_kur(lg.takimlar[sec_ev.selected], lg.id, "", [], [], false), Taktik.kadro_kur(lg.takimlar[sec_dep.selected], lg.id, "", [], [], false), 4, 1, true)
 	menu_goster(true)
 
 func _secici(kap: Container, ad: String) -> Secici:
@@ -1832,9 +1832,9 @@ func basla() -> void:
 	menu_goster(false)
 	var lig: String = veri.ligler[sec_lig.selected].id
 	var dz: String = "" if sec_dz.selected <= 0 else sec_dz.metin()
-	var ev := Taktik.kadro_kur(L[a], lig, dz)
+	var ev := Taktik.kadro_kur(L[a], lig, dz, [], [], false)   # hızlı maç: kariyer gelişimi girmez
 	ev["zih"] = _zih()
-	var dep := Taktik.kadro_kur(L[b], lig, "")
+	var dep := Taktik.kadro_kur(L[b], lig, "", [], [], false)
 	_mac_kur(ev, dep, SURELER[sec_sure.selected], sec_zor.selected, false)
 	afis_goster(ev.dzAd + "  ·  " + ev.kisa, "rakip " + dep.kisa + " · " + dep.dzAd, 2.4)
 	kam_mod = sec_kam.selected
@@ -1989,9 +1989,9 @@ func kupa_mac_basla() -> void:
 	if m == null: return
 	var ben: Array = lig.kupa.ben; var rk: Array = m.b if Lig._ayni(m.a, ben) else m.a
 	var dz: String = "" if sec_dz.selected <= 0 else sec_dz.metin()
-	var ev := Taktik.kadro_kur(lig.kupa_takim(ben), str(ben[0]), dz)
+	var ev := Taktik.kadro_kur(lig.kupa_takim(ben), str(ben[0]), dz, [], [], false)   # kupa ayrı mod: kariyer gelişimi girmez
 	ev["zih"] = _zih()
-	var dep := Taktik.kadro_kur(lig.kupa_takim(rk), str(rk[0]), "")
+	var dep := Taktik.kadro_kur(lig.kupa_takim(rk), str(rk[0]), "", [], [], false)
 	lig_acik = false; lig_maci = true; kupa_maci = true; _lig_bitis = 0.0
 	menu_goster(false)
 	_mac_kur(ev, dep, SURELER[sec_sure.selected], sec_zor.selected, false, false)

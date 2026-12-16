@@ -1,4 +1,5 @@
-/* Mr. Anduv! FM — ortak oyun içi radyo ve açılış müziği (v2.1, 16 Aralık 2026; v1.1'deki "art arda 3 hata → dur" eklendi)
+/* Mr. Anduv! FM — ortak oyun içi radyo ve açılış müziği (v2.2, 16 Aralık 2026; v1.1'deki "art arda 3 hata → dur" eklendi)
+ * v2.2: susturulan/durdurulan çalma (dış müzik, kapat, oyun bitti) bekleyen jingle, dokunuş ve hata yeniden denemesiyle geri gelmez (nesil sayacı).
  * v2 (Gelişim Defteri G140, kendi müziğinle oyna): oyuncu Spotify/YouTube dinliyorsa (ses-kurtarici.js v4
  * SesKurtarici.disMuzik()) açılış teması ve kendiliğinden açılan radyo çalmaz, çalıyorsa durur; oyuncunun
  * kendisi FM düğmesine basarsa radyo yine çalar (onun seçimi). Kayıtlı "radyo açık" tercihi silinmez.
@@ -34,6 +35,8 @@
   var elle = false; // radyo bu oturumda oyuncunun düğmesiyle mi açıldı
   var a = new Audio(); a.preload = 'auto'; a.setAttribute('playsinline', '');
   var duck = 1, muted = false, dokunuldu = false, bekleyen = null, ac = null;
+  var nesil = 0; // v2.2: her durdurmada artar; eski gecikmeli çalma (jingle sonrası, dokunuş, hata) geçersiz olur
+  function durdur() { nesil++; bekleyen = null; a.pause(); }
 
   function hedefSes() { return muted ? 0 : st.vol * duck * (mod === 'acilis' ? 0.8 : 1); }
   function sesUygula(hizli) {
@@ -76,9 +79,11 @@
   }
 
   function cal(p, yeniJingle) {
+    var n = nesil;
     var basla = function () {
+      if (n !== nesil) return;
       a.src = url(p); a.loop = mod === 'acilis'; a.volume = 0; sesUygula(true);
-      var pr = a.play(); if (pr && pr.catch) pr.catch(function () { bekleyen = function () { a.play(); }; });
+      var pr = a.play(); if (pr && pr.catch) pr.catch(function () { if (n === nesil) bekleyen = function () { if (n === nesil) a.play(); }; });
       sesUygula(); bildir();
     };
     if (yeniJingle) jingle(basla); else basla();
@@ -95,8 +100,8 @@
   a.addEventListener('playing', function () { hataSay = 0; });
   a.addEventListener('error', function () { // çevrimdışı uzak parça ya da bozuk dosya: atla
     if (mod !== 'radyo') return; var p = sira[idx]; if (p && p.uzak) sira = sira.filter(function (x) { return !x.uzak; }), idx = -1;
-    if (++hataSay >= 3) { hataSay = 0; mod = 'yok'; a.pause(); bildir(); return; } // v1.1: art arda 3 parça açılmadıysa (bağlantı yok) dur, boşuna dönme
-    setTimeout(function () { radyoCal(1, false); }, 400);
+    if (++hataSay >= 3) { hataSay = 0; mod = 'yok'; durdur(); bildir(); return; } // v1.1: art arda 3 parça açılmadıysa (bağlantı yok) dur, boşuna dönme
+    var n = nesil; setTimeout(function () { if (n === nesil && mod === 'radyo') radyoCal(1, false); }, 400);
   });
   function ilkDokunus() { dokunuldu = true; if (bekleyen) { var f = bekleyen; bekleyen = null; f(); } }
   ['pointerdown', 'touchend', 'keydown'].forEach(function (e) { addEventListener(e, ilkDokunus, { passive: true }); });
@@ -115,14 +120,14 @@
       var f = function () { if (mod === 'acilis') cal({ d: liste.acilis, ad: 'Mr. Anduv!' }, false); };
       if (dokunuldu) f(); else bekleyen = f;
     },
-    acilisBitir: function () { if (mod !== 'acilis') return; mod = 'yok'; a.pause(); bekleyen = null; if (st.acik && !dis()) { elle = false; radyoCal(1, true); } },
+    acilisBitir: function () { if (mod !== 'acilis') return; mod = 'yok'; durdur(); if (st.acik && !dis()) { elle = false; radyoCal(1, true); } },
     ac: function () { elle = true; st.acik = true; kaydet(); if (mod !== 'radyo') radyoCal(1, true); else { a.play(); bildir(); } },
-    kapat: function () { st.acik = false; kaydet(); if (mod === 'radyo') { a.pause(); mod = 'yok'; } bildir(); },
+    kapat: function () { st.acik = false; kaydet(); if (mod === 'radyo') { durdur(); mod = 'yok'; } bildir(); },
     degistir: function () { st.acik && mod === 'radyo' ? API.kapat() : API.ac(); return st.acik; },
     sonraki: function () { elle = true; st.acik = true; kaydet(); radyoCal(1, false); },
     onceki: function () { elle = true; st.acik = true; kaydet(); radyoCal(-1, false); },
     oyunBasladi: function () { if (mod === 'acilis') API.acilisBitir(); else if (st.acik && mod !== 'radyo' && !dis()) { elle = false; radyoCal(1, true); } },
-    oyunBitti: function () { if (mod === 'radyo') { a.pause(); mod = 'yok'; bildir(); } },
+    oyunBitti: function () { if (mod === 'radyo') { durdur(); mod = 'yok'; bildir(); } },
     ses: function (v) { if (v == null) return st.vol; st.vol = Math.max(0, Math.min(1, v)); kaydet(); sesUygula(); },
     kis: function (on) { duck = on ? 0.3 : 1; sesUygula(); },
     sustur: function (on) { muted = !!on; sesUygula(true); },
@@ -131,8 +136,8 @@
   // Dış müzik başlayınca: açılış teması ve kendiliğinden açılmış radyo susar (oyuncunun açtığı radyo sürer)
   window.addEventListener('mranduv-dismuzik', function () {
     if (!dis()) return;
-    if (mod === 'acilis') { mod = 'yok'; a.pause(); bekleyen = null; bildir(); }
-    else if (mod === 'radyo' && !elle) { a.pause(); mod = 'yok'; bildir(); }
+    if (mod === 'acilis') { mod = 'yok'; durdur(); bildir(); }
+    else if (mod === 'radyo' && !elle) { durdur(); mod = 'yok'; bildir(); }
   });
   window.MrAnduvFM = API;
 })();
