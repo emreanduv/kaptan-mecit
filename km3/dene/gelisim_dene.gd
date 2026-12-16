@@ -90,6 +90,14 @@ func _init() -> void:
 			if yeni.has(str(o.n)) and str(yeni[str(o.n)].kay) != "a": _h(absf(float(o.ca) - float(yeni[str(o.n)].ca)) < .01, "kadroda eski yetenek: " + str(o.n))
 		var bk := Taktik.kadro_kur(L.takim(L.biz()), str(L.lig_veri().id), "", L.giden_adlar(), L.transfer_ek())
 		_h(absf(float(L.d.guc[L.biz()]) - float(bk.guc)) < .02, "güç gelişimi görmüyor")
+		# hızlı maç / kupa / gösterim (gel=false): kariyer yüklüyken gelişim sızmaz
+		var hz := Taktik.kadro_kur(L.takim(L.biz()), str(L.lig_veri().id), "", [], [], false)
+		var hz_n := 0
+		for o in hz.get("oy", []) + hz.get("yedek", []):
+			var ad := str(o.n)
+			if yeni.has(ad) and str(yeni[ad].kay) != "a" and absf(L.gel_fark(ad)) > .3:
+				hz_n += 1; _h(absf(float(o.ca) - float(yeni[ad].ca)) > .2, "hızlı maça gelişim sızdı: " + ad)
+		_h(hz_n > 0, "hızlı maç sızıntı denemesi boş kaldı")
 		# maaş yeni yeteneğe göre: değişenin payı yön değiştirir
 		var Z := L.sozlesmeler()
 		var top := 0.0
