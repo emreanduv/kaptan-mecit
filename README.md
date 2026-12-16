@@ -1,4 +1,4 @@
-# Kaptan Mecit · Bir Mr. Anduv! yapımıdır.
+# Kaptan Mecit
 
 <!-- mr-anduv:bas -->
 > **Maçı sen oynarsın, 3B stadyumda 11'e 11 futbol. Champion Battle Manager menajerlik oyunu da bu depoda. iOS ve Android.**
