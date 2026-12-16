@@ -417,6 +417,7 @@ func _dis_kur(d: Dictionary) -> void:
 	if stad: stad.queue_free()
 	stad = Stadyum.new(); stad.hafif = hafif; dunya.add_child(stad)
 	stad.kur(M.T[0].kit, M.T[1].kit, veri.panolar)
+	stad.pankart_kur(_takim_kisa(0), _takim_kisa(1))
 	Futbolcu.hafif = hafif
 	for f in oyuncular: f.queue_free()
 	oyuncular.clear()
@@ -617,6 +618,8 @@ func _mac_kur(ev: Dictionary, dep: Dictionary, sure: int, zor: int, gosterim: bo
 	stad = Stadyum.new(); stad.hafif = hafif; dunya.add_child(stad)
 	# tribünler ve taraftar sesi gerçek ev sahibine göre: kullanıcı deplasmandaysa stat rakibin rengindedir
 	stad.kur(M.T[_y(0)].kit, M.T[_y(1)].kit, veri.panolar)
+	stad.pankart_kur(_takim_kisa(_y(0)), _takim_kisa(_y(1)))
+	_kore_t = 0.0; _mes_t = [0.0, 0.0]
 	Futbolcu.hafif = hafif
 	for f in oyuncular: f.queue_free()
 	oyuncular.clear()
@@ -739,6 +742,15 @@ func _sinema_guncelle(dt: float, tekrarda: bool) -> void:
 # müzik kısılır. Bir dokunuş / tuş seremoniyi geçer.
 const SEREMONI := 12.0
 var _seremoni_t := -1.0
+var _kore_t := 0.0          # koreografi: seremonide ve ilk başlama vuruşundan sonra birkaç saniye
+var _mes_t := [0.0, 0.0]    # meşale süresi: [ev sahibi, misafir] (gol sevinci)
+
+func _takim_kisa(i: int) -> String:
+	if M == null or i < 0 or i >= M.T.size(): return ""
+	var t = M.T[i].t
+	if t == null: return ""
+	if t is Dictionary: return str(t.get("kisa", ""))
+	return str(t.kisa) if "kisa" in t else ""
 var _seremoni_oldu := false
 var _seremoni_olay: Array = []
 var _seremoni_yer: Array = []
@@ -1257,6 +1269,14 @@ func _ciz(dt: float) -> void:
 	var yakin := 1.0 - clampf(absf(b.y - M.goal_y_of(hucum)) / 30.0, 0, 1)
 	# tribün tarafları gerçek ev/deplasman: _y(takım) → taraf (0 ev sahibi tribünleri, 1 misafir)
 	var gy := _y(gol) if gol >= 0 else -1; var hy := _y(hucum)
+	# koreografi ve meşale (Emre, 16 Ara 2026): seremonide kartlar kalkar, iki kale arkasında meşaleler yanar;
+	# golde atan takımın taraftarı meşale yakar
+	var seremonide := _seremoni_t >= 0.0 or _arg.has("tezdene")   # tezdene: deneme kamerasıyla koreografi/meşale görüntüsü
+	if seremonide: _kore_t = 6.0
+	else: _kore_t = maxf(0.0, _kore_t - dt)
+	if gy >= 0: _mes_t[gy] = 20.0
+	for k in 2: _mes_t[k] = maxf(0.0, _mes_t[k] - dt)
+	stad.tezahurat(1.0 if seremonide else clampf(_kore_t / 2.0, 0.0, 1.0), 1.0 if seremonide or _mes_t[0] > 0.0 else 0.0, 1.0 if seremonide or _mes_t[1] > 0.0 else 0.0, dt)
 	if gy >= 0: stad.heyecan(1.0 if gy == 0 else 0.0, 1.0 if gy == 1 else 0.0, 1.0 if gy == 1 else 0.0, 1.0 if gy == 0 else 0.0)
 	else: stad.heyecan(yakin * .3 if hy == 0 else 0.0, yakin * .3 if hy == 1 else 0.0)
 	ses.heyecan(1.0 if gol >= 0 else yakin)
