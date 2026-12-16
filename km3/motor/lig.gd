@@ -109,6 +109,7 @@ func yukle() -> void:
 	if not d.has("hedef"): d.hedef = _hedef_kur()   # yönetim beklentisinden önceki kayıt
 	if not d.has("alt"): d.alt = []; d.altg = []; _altyapi_gelir()   # altyapıdan önceki kayıt: bu sezonun gençleri şimdi gelir
 	if int(d.hafta) > 0: son_hafta = d.fikstur[int(d.hafta) - 1]
+	_gel_bagla()   # 0.31.0
 
 func kaydet() -> void:
 	if d.is_empty(): return
@@ -122,6 +123,7 @@ func sil() -> void:
 	if mk_var(): _mk_geri()
 	mk = {}; mk_kaydet()
 	d = {}; son_hafta = []; mesaj = ""; gorunum = "tablo"
+	Taktik.GEL = {}; _yas_on.clear()   # 0.31.0
 	_orj_geri()
 	if FileAccess.file_exists(KAYIT): DirAccess.remove_absolute(ProjectSettings.globalize_path(KAYIT))
 
@@ -135,6 +137,7 @@ func bitti() -> bool: return int(d.hafta) >= hafta_sayisi()
 func yeni_sezon(lig: int, tk: int, sezon := 1, tarih: Array = []) -> void:
 	var L: Array = veri.ligler[lig].takimlar
 	var n := L.size()
+	Taktik.GEL = {}   # 0.31.0: yeni kariyer (sonraki_sezon gelişimi geri bağlar)
 	# güç: asistanın kurduğu ilk 11'in mevkiye uyumlu ortalama yeteneği (Taktik), yoksa kulübün güç puanından
 	var guc: Array = []
 	var golcu: Array = []
@@ -437,7 +440,7 @@ func kilit_metni() -> String:
 	return ilk + " " + "Tek seferlik" + " " + TamSurum.fiyat + ("." if kip == "kupa" else "; " + "kariyerin kayıtlı, kaldığın yerden sürer.")
 
 func _satirlar_lig() -> Array:
-	var r: Array = ["YENİ SEZON", "Kulüp raporu", "Haberler", "Kadro", "Altyapı", "Transfer", "Sözleşmeler", "Kurul", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Arşiv", "Ana menü", "Ligi bırak"] if bitti() else ["MAÇA ÇIK", "Maçı simüle et", "Antrenman", "Basın", "Prim", "Rakip raporu", "Kulüp raporu", "Haberler", "Kadro", "Altyapı", "Transfer", "Sözleşmeler", "Kurul", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Arşiv", "Ana menü", "Ligi bırak"]
+	var r: Array = ["YENİ SEZON", "Kulüp raporu", "Haberler", "Kadro", "Altyapı", "Transfer", "Sözleşmeler", "Gelişim", "Kurul", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Arşiv", "Ana menü", "Ligi bırak"] if bitti() else ["MAÇA ÇIK", "Maçı simüle et", "Antrenman", "Basın", "Prim", "Rakip raporu", "Kulüp raporu", "Haberler", "Kadro", "Altyapı", "Transfer", "Sözleşmeler", "Gelişim", "Kurul", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Arşiv", "Ana menü", "Ligi bırak"]
 	if son_rapor != "": r.insert(r.find("Ana menü"), "Maç raporu")
 	r.insert(r.find("Ana menü"), "Kupalar")
 	r.insert(r.find("Arşiv") + 1, "Milli takımlar"); r.insert(r.find("Arşiv") + 1, "Ara")   # G65
@@ -459,6 +462,7 @@ func _satirlar_lig() -> Array:
 	if gorunum == "sozlesme" and not sz_masada().is_empty():   # 0.30.0
 		var si := r.find("Sözleşmeler")
 		r.insert(si + 1, "Sözleşme"); r.insert(si + 2, "Teklif"); r.insert(si + 3, "Sözleşme öner")
+	if gorunum == "gelisim": r.insert(r.find("Gelişim") + 1, "Özel çalışma")   # 0.31.0
 	if gorunum == "kurul" and kurul_acik():   # 0.20.0: yönetim kurulu toplantısı
 		var ki := r.find("Kurul")
 		r.insert(ki + 1, "İstek"); r.insert(ki + 2, "Kurula sun")
@@ -505,6 +509,8 @@ func satir_metni(i: int, sec := false) -> String:
 		"Teklifi reddet": return ok + _hb("Teklifi reddet", "Turn it down")
 		"Kurul": return ok + ("Puan durumu" if gorunum == "kurul" else _hb("Yönetim kurulu", "Board"))
 		"Sözleşmeler": return ok + ("Puan durumu" if gorunum == "sozlesme" else _hb("Sözleşmeler", "Contracts"))
+		"Gelişim": return ok + ("Puan durumu" if gorunum == "gelisim" else _hb("Gelişim", "Development"))   # 0.31.0
+		"Özel çalışma": return ("‹  " if sec else "") + _hb("Özel çalışma:  ", "Extra work:  ") + (gel_ozel() if gel_ozel() != "" else _hb("kimse", "nobody")) + ("  ›" if sec else "")
 		"Sözleşme":
 			var x := sz_secili()
 			return ("‹  " if sec else "") + _hb("Oyuncu:  ", "Player:  ") + "%s (%s, %s)" % [str(x.get("n", "")), mevki_adi(str(x.get("m", ""))), sezon_adi_no(int(x.get("bit", 1)))] + ("  ›" if sec else "")
@@ -546,6 +552,7 @@ func kay(i: int, yon: int) -> void:
 	elif s == "Transfer yap": tr_sec = posmod(tr_sec + yon, maxi(1, transfer_adaylar().size()))
 	elif s == "İstek": kur_sec = posmod(kur_sec + yon, kurul_istekleri().size())
 	elif s == "Sözleşme": sz_sec = posmod(clampi(sz_sec, 0, maxi(0, sz_masada().size() - 1)) + yon, maxi(1, sz_masada().size()))   # 0.30.0
+	elif s == "Özel çalışma": gel_ozel_degistir(yon)   # 0.31.0
 	elif s == "Teklif": sz_tek = posmod(sz_tek + yon, SZ_TEKLIF.size())
 	elif s == "Ülke": milli_sec = posmod(milli_sec + yon, maxi(1, milli_takimlar().size()))
 	elif s == "Arşiv sezonu": ar_sec = posmod(ar_sec + yon, maxi(1, arsiv_sezonlari().size()))
@@ -593,6 +600,8 @@ func bas(i: int) -> String:
 		"Kurula sun": kurul_sun()
 		"Sözleşmeler": gorunum = "tablo" if gorunum == "sozlesme" else "sozlesme"; sz_sec = 0; sz_tek = 0   # 0.30.0
 		"Sözleşme öner": sozlesme_oner()
+		"Gelişim": gorunum = "tablo" if gorunum == "gelisim" else "gelisim"   # 0.31.0
+		"Özel çalışma": gel_ozel_degistir(1)
 		"Arşiv": gorunum = "tablo" if gorunum == "arsiv" else "arsiv"; ar_sec = 0
 		"Ara": return "ara"
 		"VAR'ı şikâyet et": var_sikayet()
@@ -1427,8 +1436,10 @@ func _tbz(x: Dictionary) -> int: return int(x.get("bz", biz()))   # 0.21.0: arş
 
 func sonraki_sezon() -> void:
 	if not var_mi(): return
-	if bitti(): _tarihe_yaz(); _sz_sezon_sonu()   # 0.30.0: biten sözleşmeler
+	if bitti(): _tarihe_yaz(); _sz_sezon_sonu(); _gel_sezon_sonu(); _kadro_tamamla()   # 0.30.0: biten sözleşmeler; 0.31.0: gelişim, yaşlanma, jübile, kadro tamamlama
 	var sz := {"sz": d.get("sz", {}), "szm": d.get("szm", {}), "szg": d.get("szg", []), "szy": d.get("szy", [])}   # sözleşmeler yeni sezona taşınır
+	for k in ["gel", "geo", "gely", "gelss"]:   # 0.31.0: gelişim yeni sezona taşınır
+		if d.has(k): sz[k] = d[k]
 	var kap: Array = d.get("kap", [])
 	var sak: Dictionary = d.get("sak", {})
 	var ant := antrenman()
@@ -1450,8 +1461,9 @@ func sonraki_sezon() -> void:
 	var imz := 0.0
 	for y in d.szy: imz += float(y[3]) if str(y[1]) == "oto" and y.size() > 3 else 0.0
 	if imz > 0.0: d.kasa = snappedf(kasa() - imz, .001); _mal_ekle("si", imz)   # 0.30.0: yazın yardımcının uzattıklarının imza paraları
+	_gel_bagla()   # 0.31.0
 	_transfer_devret(tr, tg)    # 0.18.0: transfer edilenler kadroda kalır, satan kulüpler onlarsız; 0.19.0: satılanlar alıcıda
-	if not serbestler().is_empty(): _transfer_guc(); kaydet()   # 0.30.0: bedelsiz ayrılanlar kadroda yok, ön sözleşmeyle gidenler yeni kulübünde
+	if not serbestler().is_empty() or d.has("gel"): _transfer_guc(); kaydet()   # 0.30.0; 0.31.0: gelişim gücümüze: bedelsiz ayrılanlar kadroda yok, ön sözleşmeyle gidenler yeni kulübünde
 	_altyapi_devret(alt)    # 0.17.0: gençler bir yaş büyür, yazın gelişir; yaşı geçen altyapıdan ayrılır; yeni gençler gelir
 	_sakatlik_devret(sak)
 	if ant != 0: d.ant = ant; kaydet()   # program yeni sezonda da sürer; zindelik hazırlık kampıyla ZIN_BASLA
@@ -2165,6 +2177,7 @@ func kulup_raporu() -> Array:
 	r.append(["s", "Transferler", transfer_ozet(), true])
 	if not gidenler().is_empty(): r.append(["s", "Satışlar", satis_ozet(), true])   # 0.19.0
 	r.append(["s", _hb("Sözleşmeler", "Contracts"), sozlesme_ozet(), true])   # 0.30.0
+	r.append(["s", _hb("Gelişim", "Development"), gelisim_ozet(), true])   # 0.31.0
 	var gk := gol_krallari(999); var golcu := "—"
 	for x in gk:
 		if x[2] == takim(biz()).kisa and x[3] == takim(biz()).ad: golcu = "%s  ·  %d" % [x[1], x[4]]; break
@@ -2350,6 +2363,7 @@ func haber_haftalari() -> Array:   # [[hafta, [[metin, biz], ...]], ...] eskiden
 		for th in teklif_haberleri(w): H.append([th, true])   # 0.19.0
 		for th in kurul_haberleri(w): H.append([th, true])    # 0.20.0
 		for th in sozlesme_haberleri(w): H.append([th, true])   # 0.30.0
+		for th in gelisim_haberleri(w): H.append([th, true])   # 0.31.0
 		for th in md_haberleri(w): H.append([th, true])       # 0.23.0
 		# kaptanlık bandı (0.10.18): sezon başında kaptan, sonra her değişiklik
 		for kg in d.get("kapg", []):
@@ -3708,7 +3722,7 @@ func transfer_hak() -> int:   # bu dönemde kalan transfer hakkı
 	if dn == 1 and md_yasak(): return 0   # 0.23.0: mali denetim cezası
 	var n := 0
 	for x in transferler():
-		if int(x.s) == int(d.sezon) and (1 if int(x.h) < yaz_son_hafta() else 2) == dn: n += 1
+		if int(x.s) == int(d.sezon) and not bool(x.get("bs", false)) and (1 if int(x.h) < yaz_son_hafta() else 2) == dn: n += 1   # 0.31.0: bedelsiz tamamlama hakkı yemez
 	return maxi(0, TR_HAK - n)
 var _ort_ca := {}
 func _lig_ort_ca() -> float:   # ligdeki kulüplerin en iyi 11 oyuncusunun ortalama yeteneği (ham)
@@ -3871,6 +3885,7 @@ func transfer_haberleri(w: int) -> Array:   # w: oynanan haftanın sırası (0'd
 	var r: Array = []
 	for x in transferler():
 		if int(x.s) != int(d.sezon) or maxi(0, int(x.h) - 1) != w: continue
+		if bool(x.get("bs", false)): r.append(_hb("Yaz: kadro eksikti; sportif direktör %s'i (%s, yetenek %d) %s kulübünden bedelsiz getirdi.", "Summer: the squad was short, so the director of football brought in %s (%s, ability %d) on a free from %s.") % [str(x.n), mevki_adi(str(x.m)), yetenek(float(x.ca)), _kul(x, "ad")]); continue   # 0.31.0
 		r.append(_hb("Transfer: %s (%s, yetenek %d) %s kulübünden %s bedelle geldi.", "Transfer: %s (%s, ability %d) joins from %s for %s.") % [str(x.n), mevki_adi(str(x.m)), yetenek(float(x.ca)), _kul(x, "ad"), para(float(x.b))])
 	return r
 
@@ -4541,9 +4556,9 @@ func _sz_kadro() -> Array:   # bütün kadromuz: [no, ad, mevki, yakın, ca, kay
 	var git := giden_adlar()
 	var r: Array = []
 	for h in Taktik.V.havuz.get(_hk(takim(biz()), str(lig_veri().id)), []):
-		if not git.has(str(h[1])): r.append([int(h[0]), str(h[1]), str(h[2]), str(h[3]), float(h[4]), "k"])
+		if not git.has(str(h[1])): r.append([int(h[0]), str(h[1]), str(h[2]), str(h[3]), float(h[4]) + gel_fark(str(h[1])), "k"])   # 0.31.0: gelişim
 	for h in transfer_ek():
-		if not git.has(str(h[1])): r.append(h + ["t"])
+		if not git.has(str(h[1])): r.append([h[0], h[1], h[2], h[3], float(h[4]) + gel_fark(str(h[1])), "t"])
 	for h in altyapi_ek():
 		if not git.has(str(h[1])): r.append(h + ["a"])
 	return r
@@ -4707,6 +4722,7 @@ func _sz_neden(ne: String, kid := "") -> String:
 		"on": return _hb("ön sözleşmeyle %s kulübüne gitti", "left for %s on a pre-contract") % _sz_kulup_adi(kid)
 		"ret": return _hb("yeni sözleşmeyi reddetti, bedelsiz ayrıldı", "turned down a new deal, left on a free")
 		"ser": return _hb("sözleşmesi bitti, serbest kaldı", "contract ran out, released")
+		"emk": return _hb("futbolu bıraktı (jübile)", "retired from football")   # 0.31.0
 	return ""
 
 func sozlesme_raporu() -> Array:   # sol panel: ["b"/"s"/"n", sol, sağ, vurgulu]
@@ -4763,3 +4779,207 @@ func sozlesme_haberleri(w: int) -> Array:   # w: oynanan haftanın sırası (0'd
 			if str(y[1]) == "oto": r.append(_hb("Yaz: %s sözleşmesini uzattı.", "Summer: %s signs a new contract.") % str(y[0]))
 			else: r.append(_hb("Yaz: %s %s.", "Summer: %s %s.") % [str(y[0]), _sz_neden(str(y[1]), str(y[2]) if y.size() > 2 else "")])
 	return r
+
+# ---------- oyuncu gelişimi ve yaşlanma (0.31.0): FM'deki oyuncu gelişiminin ve Champion Battle Manager'daki sezon sonu
+# gelişim/yaşlanma işleminin lig karşılığı ----------
+# Kadromuzdaki her oyuncunun bir yaşı var: gerçek kariyer verisindeki (veri/kariyer.json) ilk kulübüne katıldığı yıl ≈ 18 yaş
+# (tahmin; doğum tarihleri açık veride yok, yoksa adından türetilen 23–31). Her sezonun sonunda yetenek yaşa göre değişir:
+# 21'ine kadar hızlı gelişir, 26–28 zirve, 30'dan sonra düşer, 33'ten sonra hızla. Gelişimi ilk 11'de oynamak, antrenman programı
+# (Yoğun hızlandırır, Dinlenme yavaşlatır), antrenman tesisi ve menajerin seçtiği bir oyuncuya verilen "özel çalışma" artırır;
+# yeteneği zaten yüksek olanın gelişmeye yeri azdır. Düşüşü tesis ve özel çalışma yavaşlatır. 35 yaşından sonra oyuncu
+# jübile yapabilir (yedekte kalan daha olası); ayrılır, Sözleşmeler'de ve haberlerde "futbolu bıraktı" yazar.
+# Rakip kadrolar her hafta gerçek dünyadan güncellendiği için (km-kadro.yml) yalnız kendi kariyerimizin oyuncuları değişir.
+# Altyapı gençleri kendi gelişimlerini sürdürür (0.17.0). Yeni yetenek gücümüze, kadroya, 3B maça ve maaşlara (Sözleşmeler) girer.
+# Kayıt: d.gel (ad → yetenek farkı, ham), d.geo (özel çalışma alan oyuncu), d.gely (son sezon sonunun özeti), d.gelss —
+# user://km3-lig.json; "Verilerimi sil" ve "Ligi bırak" siler.
+const GEL_YAS := [[19, 9.0], [21, 7.0], [23, 4.0], [25, 2.0], [28, .5], [30, -1.0], [32, -3.0], [34, -5.0], [99, -7.0]]   # [yaşa kadar, ham yetenek/sezon]
+const GEL_JUBILE := 35
+var gel_sec := 0
+var _yas_on := {}
+
+func _gel_bagla() -> void:   # Taktik havuzuna kendi oyuncularımızın gelişimi
+	Taktik.GEL = {}
+	if var_mi() and not (d.get("gel", {}) as Dictionary).is_empty(): Taktik.GEL[_hk(takim(biz()), str(lig_veri().id))] = d.gel
+func gel_fark(ad: String) -> float: return float(d.get("gel", {}).get(ad, 0.0)) if var_mi() else 0.0
+static func takvim_yili(sezon: int) -> int: return 2026 + sezon - 1   # 1. sezon 2026/27
+
+func _dogum(ad: String, no: int, kay: String) -> int:   # tahmini doğum yılı
+	var anahtar := "%d|%d|%s|%s" % [int(d.lig), biz(), ad, kay]
+	if _yas_on.has(anahtar): return _yas_on[anahtar]
+	var lid := str(lig_veri().id); var t := takim(biz()); var n := no
+	if kay == "a":
+		for g in altyapi_a_takim():
+			if str(g.n) == ad: _yas_on[anahtar] = takvim_yili(int(d.sezon)) - int(g.yas); return _yas_on[anahtar]
+	if kay == "t":
+		for x in transferler():
+			if str(x.n) != ad: continue
+			var k := _kidx(x)
+			if k >= 0:
+				t = takim(k); n = -1
+				for h in Taktik.V.havuz.get(_hk(t, lid), []):
+					if str(h[1]) == ad: n = int(h[0]); break
+	Mac.kariyer(str(t.get("hl", lid)), str(t.id), maxi(0, n))   # veriyi yükler
+	var v = Mac.KAR.get("K", {}).get("%s:%s:%d" % [str(t.get("hl", lid)), str(t.id), n])
+	var y := 2026 - 23 - absi(hash(ad + "|yas")) % 9
+	if v != null and not (v[0] as Array).is_empty(): y = clampi(int(v[0][0][0]) - 18, 1984, 2010)
+	_yas_on[anahtar] = y
+	return y
+func oyuncu_yas(ad: String, no := 0, kay := "k") -> int: return clampi(takvim_yili(int(d.sezon)) - _dogum(ad, no, kay), 16, 42)
+
+func _gel_ant() -> float: return 1.15 if antrenman() == 3 else (.9 if antrenman() == 4 else 1.0)
+func gel_beklenen(ca: float, yas: int, ilk: bool, ozel: bool) -> float:   # bu sezonun sonunda beklenen ham değişim (rastgelesiz)
+	var b := 0.0
+	for x in GEL_YAS:
+		if yas <= int(x[0]): b = float(x[1]); break
+	if b > 0.0: return b * clampf((178.0 - ca) / 70.0, .15, 1.2) * (1.15 if ilk else .7) * _gel_ant() * (1.0 + .05 * tesis()) * (1.35 if ozel else 1.0)
+	return b * (1.0 - .04 * tesis()) * (.75 if ozel else 1.0) * (.9 if antrenman() == 4 else 1.0)
+static func gel_egilim(e: float, yas: int) -> String:
+	if yas >= GEL_JUBILE - 1: return _hb("Kariyerinin sonunda", "Nearing the end")
+	if e >= 1.5: return _hb("Yükselişte", "Improving")
+	if e > -1.5: return _hb("Zirvede", "At his peak")
+	return _hb("Düşüşte", "Declining")
+
+func gelisim() -> Array:   # [{n, m, no, kay, ca, yas, ilk, e (beklenen), son (geçen yaz yetenek farkı)}] — altyapı hariç; yaşa göre
+	if not var_mi(): return []
+	var ilk := _ilk11_adlar(); var oz := gel_ozel(); var r: Array = []
+	var son := {}
+	for y in d.get("gely", []): son[str(y[0])] = int(y[4]) - int(y[3])
+	for h in _sz_kadro():
+		if str(h[5]) == "a": continue
+		var ad := str(h[1]); var a := oyuncu_yas(ad, int(h[0]), str(h[5]))
+		r.append({"n": ad, "m": str(h[2]), "no": int(h[0]), "kay": str(h[5]), "ca": float(h[4]), "yas": a, "ilk": ilk.has(ad),
+			"e": gel_beklenen(float(h[4]), a, ilk.has(ad), oz == ad), "son": son.get(ad, null)})
+	r.sort_custom(func(p, q): return int(p.yas) < int(q.yas) if int(p.yas) != int(q.yas) else float(p.ca) > float(q.ca))
+	return r
+func gel_ozel() -> String: return str(d.get("geo", "")) if var_mi() else ""
+func gel_adaylar() -> Array: return [""] + gelisim().map(func(x): return str(x.n))   # "": kimse
+func gel_ozel_degistir(yon: int) -> void:
+	if not var_mi(): return
+	var A := gel_adaylar()
+	var i := posmod(maxi(0, A.find(gel_ozel())) + yon, A.size())
+	d.geo = A[i]
+	if str(d.geo) == "": d.erase("geo")
+	kaydet()
+func yas_ortalamasi() -> float:
+	var G := gelisim()
+	if G.is_empty(): return 0.0
+	var t := 0.0
+	for x in G: t += float(x.yas)
+	return t / G.size()
+static func ondalik(f: float) -> String: return ("%.1f" % f) if Dil.en else ("%.1f" % f).replace(".", ",")
+
+func _gel_zar(ad: String, tur: String) -> int: return absi(hash("%d|%d|%d|%s|gel|%s" % [int(d.lig), biz(), int(d.sezon), ad, tur])) % 100
+func _gel_sezon_sonu() -> void:   # sonraki_sezon'un başında (biten sezon için; sözleşmelerden sonra): gelişim, yaşlanma, jübile
+	if not var_mi() or int(d.get("gelss", 0)) == int(d.sezon): return
+	d.gelss = int(d.sezon)
+	_sz_on.clear()
+	var G := gelisim(); var oz := gel_ozel()
+	if not d.has("gel"): d.gel = {}
+	var Y: Array = []
+	var kalan := _sz_kadro().size()
+	G.sort_custom(func(p, q): return int(p.yas) > int(q.yas))   # jübile önce en yaşlıya
+	for x in G:
+		var ad := str(x.n); var ca := float(x.ca)
+		var yeni := clampf(ca + float(x.e) + float(_gel_zar(ad, "z") - 50) * .03, 30.0, 180.0)   # ±1,5 rastgele
+		d.gel[ad] = snappedf(float(d.gel.get(ad, 0.0)) + yeni - ca, .1)
+		Y.append([ad, str(x.m), int(x.yas), yetenek(ca), yetenek(yeni)])
+		if int(x.yas) >= GEL_JUBILE and kalan - 1 >= SZ_KADRO:   # jübile (kadro 16'nın altına düşmez; o zaman bir sezon daha oynar)
+			var p := clampi((int(x.yas) - GEL_JUBILE + 1) * 22 + (0 if bool(x.ilk) else 15), 0, 95)
+			if _gel_zar(ad, "j") < p:
+				if not d.has("szg"): d.szg = []
+				d.szg.append({"n": ad, "m": str(x.m), "y": "", "ca": yeni, "no": int(x.no), "s": int(d.sezon), "kid": "", "ne": "emk"})
+				Y[-1].append("emk"); kalan -= 1
+				if oz == ad: d.erase("geo")
+	d.gely = Y
+	_sz_on.clear(); _kadro_on.clear(); _kadro_tam.clear()
+
+func gelisim_ozet() -> String:   # kulüp raporu
+	if not var_mi(): return "—"
+	var oz := gel_ozel()
+	return _hb("yaş ortalaması %s", "average age %s") % ondalik(yas_ortalamasi()) + ("  ·  " + _hb("özel çalışma: %s", "extra work: %s") % oz if oz != "" else "")
+
+func gelisim_raporu() -> Array:   # sol panel: ["b"/"s"/"n", sol, sağ, vurgulu]
+	var r: Array = []
+	if not var_mi(): return r
+	var G := gelisim(); var oz := gel_ozel()
+	r.append(["b", _hb("GELİŞİM  ·  yaş ortalaması %s", "DEVELOPMENT  ·  average age %s") % ondalik(yas_ortalamasi()), "", false])
+	r.append(["s", _hb("Özel çalışma", "Extra individual work"), oz if oz != "" else _hb("kimse", "nobody"), oz != ""])
+	if oz != "":
+		for x in G:
+			if str(x.n) == oz: r.append(["s", _hb("Beklenen (sezon sonu)", "Expected (season's end)"), "%d → %d  ·  %s" % [yetenek(float(x.ca)), yetenek(float(x.ca) + float(x.e)), gel_egilim(float(x.e), int(x.yas))], true])
+	var gen := G.filter(func(x): return float(x.e) >= 1.5); var dus := G.filter(func(x): return float(x.e) <= -1.5)
+	r.append(["s", _hb("Gelişen · düşüşte", "Improving · declining"), "%d  ·  %d" % [gen.size(), dus.size()], false])
+	r.append(["b", _hb("KADRO  ·  yaş · yetenek · eğilim", "SQUAD  ·  age · ability · trend"), "", false])
+	for x in G:
+		var s = x.son
+		var fark := "" if s == null else ("  (%s%d)" % ["+" if int(s) >= 0 else "", int(s)])
+		r.append(["s", "%s · %s · %d" % [mevki_adi(str(x.m)), str(x.n), int(x.yas)], "%d%s  ·  %s" % [yetenek(float(x.ca)), fark, gel_egilim(float(x.e), int(x.yas))], str(x.n) == oz or float(x.e) >= 1.5])
+	var Y: Array = d.get("gely", [])
+	if not Y.is_empty():
+		r.append(["b", _hb("GEÇEN YAZ", "LAST SUMMER"), "", false])
+		var S := Y.duplicate(); S.sort_custom(func(p, q): return absi(int(p[4]) - int(p[3])) > absi(int(q[4]) - int(q[3])))
+		for y in S.slice(0, 8):
+			var df := int(y[4]) - int(y[3])
+			r.append(["s", "%s · %s · %d" % [mevki_adi(str(y[1])), str(y[0]), int(y[2])], "%d → %d%s" % [int(y[3]), int(y[4]), _hb("  ·  futbolu bıraktı", "  ·  retired") if y.size() > 5 else ""], df > 0])
+	r.append(["b", _hb("GELİŞİM SORUMLUSUNUN NOTU", "HEAD OF DEVELOPMENT'S NOTE"), "", false])
+	r.append(["n", _hb("Yetenek her sezonun sonunda yaşa göre değişir: 21'ine kadar hızlı gelişir, 26–28 zirve, 30'dan sonra düşer. İlk 11'de oynamak, Yoğun antrenman, tesis ve özel çalışma gelişimi hızlandırır; özel çalışma ve tesis düşüşü yavaşlatır. %d yaşından sonra oyuncu jübile yapabilir. Yaşlar gerçek kariyer verisinden tahmindir (ilk kulübüne katıldığı yıl ≈ 18 yaş)." % GEL_JUBILE,
+		"Ability changes at the end of every season with age: fast growth up to 21, a peak at 26–28, decline after 30. Starting, Intensive training, the training ground and extra individual work speed growth; extra work and facilities slow the decline. Players may retire after %d. Ages are estimated from real career data (first club ≈ age 18)." % GEL_JUBILE), "", false])
+	return r
+
+func gelisim_haberleri(w: int) -> Array:   # w: oynanan haftanın sırası (0'dan); yazın gelişim raporu ilk haftada
+	var r: Array = []
+	if w != 0: return r
+	for y in d.get("gely", []):
+		if y.size() > 5: r.append(_hb("Yaz: %s %d yaşında futbolu bıraktı.", "Summer: %s retires at %d.") % [str(y[0]), int(y[2])])
+	var Y: Array = (d.get("gely", []) as Array).filter(func(y): return y.size() < 6)
+	if Y.is_empty(): return r
+	var S := Y.duplicate(); S.sort_custom(func(p, q): return int(p[4]) - int(p[3]) > int(q[4]) - int(q[3]))
+	if int(S[0][4]) > int(S[0][3]): r.append(_hb("Yaz: en çok gelişen %s (%d → %d).", "Summer: most improved, %s (%d → %d).") % [str(S[0][0]), int(S[0][3]), int(S[0][4])])
+	if int(S[-1][4]) < int(S[-1][3]): r.append(_hb("Yaz: %s yaşın etkisini hissediyor (%d → %d).", "Summer: age is catching up with %s (%d → %d).") % [str(S[-1][0]), int(S[-1][3]), int(S[-1][4])])
+	return r
+
+# ---------- kadro tamamlama (0.31.0) ----------
+# Sözleşmesi biten, kiralıktan dönen, ön sözleşmeyle giden ve jübile yapan oyuncular kadroyu eritiyordu (menajer hiç transfer
+# yapmazsa birkaç sezonda 10'un altına iniyordu). Sezon sonunda kadro KT_ALT'ın altındaysa sportif direktör, FM'deki gibi,
+# ligin öteki kulüplerinde forma bulamayan (kulübünün en iyi üçü dışındaki) oyunculardan bedelsiz serbest oyuncu getirir:
+# önce eksik mevki grubu (kaleci 2, defans 6, orta saha 6, forvet 3), yeteneği kadromuzun ortancasını geçmeyen en iyisi;
+# KT_UST'e kadar. Transfer hakkı yemez, bonservis ödenmez; sözleşmesi 4 sezon, maaşı bütçeden pay. Haber yeni sezonun ilk haftasında.
+const KT_ALT := 18
+const KT_UST := 20
+const KT_GRUP := {"G": 2, "D": 6, "O": 6, "F": 3}
+func _kadro_tamamla() -> void:
+	if not var_mi(): return
+	_sz_on.clear(); _tr_on.clear()
+	var K := _sz_kadro()
+	if K.size() >= KT_ALT: return
+	Taktik.yukle()
+	var lid := str(lig_veri().id)
+	var say := {"G": 0, "D": 0, "O": 0, "F": 0}; var cs: Array = []
+	for h in K: say[str(Taktik.DZ_HARF.get(str(h[2]), "O"))] += 1; cs.append(float(h[4]))
+	cs.sort()
+	var tavan: float = cs[cs.size() / 2] if not cs.is_empty() else 100.0
+	var var_ad := {}
+	for h in K: var_ad[str(h[1])] = true
+	var A: Array = []
+	for i in (d.takimlar as Array).size():
+		if i == biz(): continue
+		var sat := satilanlar(i) + alinanlar_ek(i).map(func(x): return str(x[1]))
+		var H: Array = (Taktik.V.havuz.get(_hk(takim(i), lid), []) as Array).filter(func(h): return not sat.has(str(h[1])))
+		H.sort_custom(func(p, q): return float(p[4]) > float(q[4]))
+		for j in range(TR_KORUNAN, H.size()):
+			var h: Array = H[j]
+			if float(h[4]) <= tavan and not var_ad.has(str(h[1])): A.append({"h": h, "k": i})
+	A.sort_custom(func(p, q): return float(p.h[4]) > float(q.h[4]))
+	var n := K.size()
+	while n < KT_UST and not A.is_empty():
+		var en := -1; var eksik := -999
+		for j in A.size():
+			var gr := str(Taktik.DZ_HARF.get(str(A[j].h[2]), "O"))
+			var e: int = int(KT_GRUP[gr]) - int(say[gr])
+			if e > eksik: eksik = e; en = j
+		var x: Dictionary = A[en]; A.remove_at(en)
+		var h: Array = x.h
+		if not d.has("tr"): d.tr = []
+		d.tr.append({"n": str(h[1]), "m": str(h[2]), "y": str(h[3]), "ca": float(h[4]), "no": _forma_no(int(h[0])), "k": int(x.k), "kid": str(takim(int(x.k)).id), "b": 0.0, "h": 0, "s": int(d.sezon) + 1, "bs": true})
+		say[str(Taktik.DZ_HARF.get(str(h[2]), "O"))] += 1; n += 1
+	_sz_on.clear(); _tr_on.clear(); _kadro_on.clear(); _kadro_tam.clear()

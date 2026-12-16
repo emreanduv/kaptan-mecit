@@ -214,6 +214,11 @@ func _ready() -> void:
 		for _i in int(_arg.ligaltal): lig.altyapi_yukselt(0)
 		lig.mesaj = ""
 	if _arg.has("ligkurul"): lig.gorunum = "kurul"   # 0.20.0
+	if _arg.has("liggel"):   # 0.31.0: gelişim görünümü; --liggeloz=n: n. oyuncuya özel çalışma; --liggelyaz: bir sezon sonu gelişimi
+		lig.gorunum = "gelisim"
+		if _arg.has("liggeloz") and lig.var_mi(): lig.gel_ozel_degistir(int(_arg.liggeloz))
+		if _arg.has("liggelyaz") and lig.var_mi(): lig.d.erase("gelss"); lig._gel_sezon_sonu(); lig._gel_bagla(); lig._transfer_guc()
+		lig.mesaj = ""
 	if _arg.has("ligsz"): lig.gorunum = "sozlesme"; lig.sz_sec = int(_arg.get("ligszsec", 0)); lig.sz_tek = int(_arg.get("ligsztek", 0))   # 0.30.0
 	if _arg.has("ligxg") and lig.var_mi():   # deneme (0.22.0): n tane 3B lig maçının xG kaydı
 		lig.d.xgm = []
