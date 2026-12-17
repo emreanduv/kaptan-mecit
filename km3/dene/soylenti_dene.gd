@@ -30,6 +30,11 @@ func _init() -> void:
 					L.d.tg.append({"n": str(x.n), "m": str(x.m), "y": "", "ca": 100.0, "no": 9, "k": (L.biz() + 1) % (L.d.takimlar as Array).size(), "kid": "", "b": 5.0, "h": int(L.d.hafta), "s": int(L.d.sezon)})
 					_h(not L.soylenti_yalanlanabilir() and not L.satirlar().has("Söylentiyi yalanla"), "satılmış oyuncunun söylentisi yalanlanabiliyor")
 					(L.d.tg as Array).pop_back()
+					# bedelsiz ayrılan (sözleşmesi biten) oyuncunun söylentisi de yalanlanmaz (ChatGPT incelemesi, KM #37)
+					if not L.d.has("szg"): L.d.szg = []
+					L.d.szg.append({"n": str(x.n), "m": str(x.m), "y": "", "ca": 100.0, "no": 9, "kid": "", "s": int(L.d.sezon)})
+					_h(not L.soylenti_yalanlanabilir() and not L.satirlar().has("Söylentiyi yalanla"), "bedelsiz ayrılanın söylentisi yalanlanabiliyor")
+					(L.d.szg as Array).pop_back()
 					if L.satirlar().has("Söylentiyi yalanla") and yal < 4:
 						var t0 := L.taraftar()
 						L.bas(L.satirlar().find("Söylentiyi yalanla"))

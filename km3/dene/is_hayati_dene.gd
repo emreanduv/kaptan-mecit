@@ -42,6 +42,10 @@ func _init() -> void:
 			if k.is_empty(): continue
 			_h(int(veri.ligler[k[0]].takimlar[k[1]].str) <= s0, "kovulana daha güçlü kulüp teklif etti")
 			_h(str(veri.ligler[k[0]].id) != "mt", "milli takım teklifi")
+		# en zayıf kulüpten kovulan işsiz kalmaz: daha zayıf kulüp yoksa teklif listesi boş değil (ChatGPT incelemesi, KM #37)
+		var bt: Dictionary = L.takim(L.biz()); var bst = bt.str; bt.str = -99
+		_h(L._is_teklif_uret(-1, 3).size() == 3, "en zayıf kulüpten kovulana teklif gelmedi")
+		bt.str = bst
 		# işsizken satırlar
 		var S := L.satirlar()
 		_h(not S.has("MAÇA ÇIK") and not S.has("Maçı simüle et"), "işsizken maça çıkılıyor")

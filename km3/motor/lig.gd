@@ -1990,6 +1990,7 @@ func _is_teklif_uret(yon: int, adet: int) -> Array:
 		if r.size() >= adet: break
 		if ligler.has(a[1]) and aday.size() > adet * 4: continue   # mümkünse her teklif ayrı ligden
 		ligler[a[1]] = 1; r.append([a[1], a[2]])
+	if r.is_empty() and yon < 0: return _is_teklif_uret(0, adet)   # en zayıf kulüpten kovulan işsiz kalmaz (ChatGPT incelemesi, KM #37)
 	return r
 
 func _kar_yaz(neden: String) -> void:   # kariyer geçmişi: [kulüp, lig, ilk sezon, son sezon, neden, hafta]
@@ -2049,16 +2050,18 @@ func is_kabul() -> void:
 	var k := _is_kulup(t)   # kulüp bugünkü üyelikle bulunur (teklif küme değişmiş kulüpten gelmiş olabilir); üyelik sıfırlanmadan önce
 	if k.is_empty(): return
 	var sec: Dictionary = veri.ligler[k[0]].takimlar[k[1]]
+	var hli := -1; var hix := -1   # seçilen kulübün ilk üyeliğindeki yeri, kayıt değişmeden önce (bulunamazsa hiçbir şey yazılmaz; ChatGPT incelemesi, KM #37)
+	for li in veri.ligler.size():
+		var A: Array = _orj.get(str(veri.ligler[li].id), veri.ligler[li].takimlar)
+		var ix := A.find(sec)
+		if ix >= 0: hli = li; hix = ix; break
+	if hli < 0: return
 	if not issiz(): _kar_yaz("ayrildi")   # sezon sonunda büyük kulübün teklifi
 	var tarih: Array = d.get("tarih", []); var kar: Array = d.get("kar", [])
 	if bitti() and not issiz(): _tarihe_yaz()
 	var sz := int(d.sezon) + 1
 	_orj_geri()   # kulüp değişince ligler ilk üyeliğine döner (küme geçmişi eski kulübündü)
-	kur_lig = -1
-	for li in veri.ligler.size():   # seçilen kulüp ilk üyeliğindeki liginde ("SEZONA BAŞLA" ile aynı yol)
-		var ix: int = (veri.ligler[li].takimlar as Array).find(sec)
-		if ix >= 0: kur_lig = li; kur_takim = ix; break
-	if kur_lig < 0: return
+	kur_lig = hli; kur_takim = hix   # seçilen kulüp ilk üyeliğindeki liginde ("SEZONA BAŞLA" ile aynı yol)
 	yeni_sezon(kur_lig, kur_takim, sz, tarih)
 	d.kar = kar; d.kbas = sz
 	_altyapi_gelir(); _teklif_uret()
