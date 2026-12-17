@@ -23,7 +23,7 @@ func _init() -> void:
 	for lt in [[0, 3], [1, 0], [5, 2], [24, 5]]:
 		var L := Lig.new(veri); L.sil(); L.yeni_sezon(lt[0], lt[1])
 		var B := L.maas_butcesi()
-		_h(absf(L.md_sinir() + B * .1) < .001, "sınır bütçenin %10'u değil")
+		_h(absf(L.md_sinir() + maxf(B * .1, Lig.MD_MUTLAK)) < .001, "sınır bütçenin %10'u (en az 5 mn €) değil")
 		_h(L.md_durum() == 0, "sezon başında olağan kulüp uygun değil: %s" % L.md_ozet())
 		_h(_rapor(L, "Mali denetim (3 sezon)").ends_with("uygun"), "kulüp raporu satırı: " + _rapor(L, "Mali denetim (3 sezon)"))
 		var t0 := L.md_tahmin()
@@ -34,7 +34,12 @@ func _init() -> void:
 		var gg := L.mal("g") + L.mal("o") + L.mal("ts") + L.mal("kd") - (L.mal("m") + L.mal("p") + L.mal("t") + L.mal("ky") + L.mal("mc"))
 		_h(absf(gg - L.mali_sonuc()) < .001, "mali sonuç = gelir − gider değil")
 		print("  lig %d: bütçe %s · başta tahmin %s · sezon sonucu %s · sınır %s" % [lt[0], Lig.para(B), Lig.para(t0), Lig.para(L.mali_sonuc()), Lig.para(L.md_sinir())])
-		_h(absf(t0 - L.mali_sonuc()) < B * .45, "başlangıç tahmini sonuçtan çok uzak")
+		# Tahmin final sırasını kadro gücünden kestirir; sıra tutmazsa sapan iki kalem: bütçeyle orantılı ödül (B·%25 aralık) ve
+		# lige göre mutlak olan sıralı yayın payı. Küçük bütçeli ligde yayın aralığı bütçeye göre büyük kalır (lig 24: bütçe
+		# 6,3 mn €, sapma 2,9 mn €; CI, 18 Ara 2026), bu yüzden pay aralığının yarısı da tolerans
+		var n: int = (L.d.takimlar as Array).size()
+		var tol := B * .45 + absf(L.yayin_sira_odemesi(1) - L.yayin_sira_odemesi(n)) * .5
+		_h(absf(t0 - L.mali_sonuc()) < tol, "başlangıç tahmini sonuçtan çok uzak (%s, tolerans %s)" % [Lig.para(absf(t0 - L.mali_sonuc())), Lig.para(tol)])
 		L.sonraki_sezon()
 		_h(not L.d.has("mdc") and L.md_guven() == 0.0 and L.transfer_hak() == Lig.TR_HAK, "uygun sezondan sonra ceza var")
 		L.sil()
