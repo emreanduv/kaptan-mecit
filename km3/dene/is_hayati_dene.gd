@@ -47,6 +47,23 @@ func _init() -> void:
 		_h(not S.has("MAÇA ÇIK") and not S.has("Maçı simüle et"), "işsizken maça çıkılıyor")
 		for i in S.size(): _h(L.satir_metni(i, true).strip_edges() != "", "boş satır: %s" % S[i])
 		_h(not L.is_raporu().is_empty(), "iş raporu boş")
+		# işsizken Tam Sürüm kilidi: işi kabul etmek yerine satın alma ve geri yükleme satırları (ChatGPT incelemesi, KM #36)
+		TamSurum.magaza = "sahte"; TamSurum.alindi = false
+		var LK := Lig.new(veri); LK.d = L.d.duplicate(true); LK.d.hafta = maxi(int(LK.d.hafta), LK.ucretsiz_hafta())
+		var SK := LK.satirlar()
+		_h(SK.has("TAM SÜRÜM") and SK.has("Satın alımı geri yükle") and not SK.has("İşi kabul et"), "işsizken kilitte satın alma satırı yok: %s" % str(SK))
+		TamSurum.magaza = ""
+		# küme değiştirmiş kulübün teklifi: kulüp bugünkü liginden bulunur, kabulde ilk üyeliğine döner (ChatGPT incelemesi, KM #36)
+		var L3 := Lig.new(veri); L3.is_hayati_acik = true; L3.d = L.d.duplicate(true)
+		var k0 := L3._is_kulup(O[0]); var el := L3.es_lig(k0[0]) if not k0.is_empty() else -1
+		if el >= 0:
+			var c: Dictionary = veri.ligler[k0[0]].takimlar[k0[1]]
+			(veri.ligler[k0[0]].takimlar as Array).erase(c); (veri.ligler[el].takimlar as Array).append(c)
+			L3.d.issiz.t = [[str(veri.ligler[el].id), str(c.get("id", ""))]]; L3.is_sec = 0
+			L3.is_kabul()
+			_h(not L3.issiz() and str(L3.takim(L3.biz()).ad) == str(c.ad), "küme değiştirmiş kulübün teklifi kabul edilemedi")
+			_h((L3.d.get("kar", []) as Array).size() == 1, "küme değiştirmiş kulüpte kariyer geçmişi bozuldu")
+			L3._orj_geri()
 		# teklif seç ve kabul et
 		var sez := int(L.d.sezon); var tarih_n := (L.d.get("tarih", []) as Array).size()
 		L.kay(S.find("İş teklifi"), 1); _h(L.is_sec == 1, "teklif seçici ilerlemedi")
@@ -60,6 +77,10 @@ func _init() -> void:
 		_h((L.d.get("tarih", []) as Array).size() == tarih_n, "arşiv taşınmadı")
 		_h(not (L.d.get("alt", []) as Array).is_empty(), "yeni kulübün altyapısı boş")
 		_h(L.satirlar().has("İstifa et"), "İstifa et satırı yok")
+		# mali denetim yeni kulüpte eski kulübün sonuçlarını saymaz (ChatGPT incelemesi, KM #36)
+		var L4 := Lig.new(veri); L4.d = L.d.duplicate(true)
+		(L4.d.tarih as Array).append({"s": int(L4.d.sezon) - 1, "mdi": true, "mr": -500.0})
+		_h(L4.md_ard() == 0 and L4._md_onceki().is_empty(), "eski kulübün mali sonucu yeni kulübe taşındı")
 		# istifa: iki dokunuş
 		L.bas(L.satirlar().find("İstifa et")); _h(not L.issiz(), "tek dokunuşla istifa etti")
 		L.bas(L.satirlar().find("İstifa et")); _h(L.issiz() and str(L.d.issiz.n) == "istifa", "istifa olmadı")

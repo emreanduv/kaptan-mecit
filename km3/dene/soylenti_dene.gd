@@ -25,6 +25,11 @@ func _init() -> void:
 					gid += 1
 					_h(L.kadro_satirlari().any(func(k): return str(k[2]) == str(x.n)), "giden söylentideki oyuncu kadroda değil: %s" % x.n)
 					_h(L.satirlar().has("Söylentiyi yalanla"), "yalanlama satırı yok")
+					# aynı hafta satılmış oyuncu için yalanlama yok (ChatGPT incelemesi, KM #36)
+					if not L.d.has("tg"): L.d.tg = []
+					L.d.tg.append({"n": str(x.n), "m": str(x.m), "y": "", "ca": 100.0, "no": 9, "k": (L.biz() + 1) % (L.d.takimlar as Array).size(), "kid": "", "b": 5.0, "h": int(L.d.hafta), "s": int(L.d.sezon)})
+					_h(not L.soylenti_yalanlanabilir() and not L.satirlar().has("Söylentiyi yalanla"), "satılmış oyuncunun söylentisi yalanlanabiliyor")
+					(L.d.tg as Array).pop_back()
 					if L.satirlar().has("Söylentiyi yalanla") and yal < 4:
 						var t0 := L.taraftar()
 						L.bas(L.satirlar().find("Söylentiyi yalanla"))
@@ -36,7 +41,7 @@ func _init() -> void:
 						L.d.tg.append({"n": str(x.n), "m": str(x.m), "y": "", "ca": 100.0, "no": 9, "k": (L.biz() + 1) % (L.d.takimlar as Array).size(), "kid": "", "b": 5.0, "h": int(L.d.hafta), "s": int(L.d.sezon)})
 						_h(L.taraftar() <= t1 - 6 or L.taraftar() == 5, "yalanlanan satışa tepki yok (%d → %d)" % [t1, L.taraftar()])
 						var hb := L.soylenti_haberleri(maxi(0, int(L.d.hafta) - 1))
-						_h(hb.any(func(s): return "tepkili" in s or "angry" in s), "tepki haberi yok")
+						_h(hb.filter(func(s): return "tepkili" in s or "angry" in s).size() == 1, "tepki haberi bir kez olmalı")
 						(L.d.tg as Array).pop_back()
 						yal += 1
 				else:

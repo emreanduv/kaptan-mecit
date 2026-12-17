@@ -427,7 +427,11 @@ func sezon_adi() -> String:
 func satirlar() -> Array:
 	if kip == "kupa": return kupa_satirlari()
 	if not var_mi(): return ["Lig", "Takımın", "SEZONA BAŞLA", "Kupalar", "Ana menü"]
-	if issiz(): return is_satirlari()   # G144
+	if issiz():   # G144
+		var ri := is_satirlari()
+		if tam_kilit():   # işsizken de Tam Sürüm kilidi: işi kabul etmek yerine satın alma satırları
+			ri.erase("İşi kabul et"); ri.insert(0, "TAM SÜRÜM"); ri.insert(1, "Satın alımı geri yükle")
+		return ri
 	var r := _satirlar_lig()
 	if tam_kilit():   # Tam Sürüm: hafta sonunda kilit ekranı; maça çıkma / simülasyon / yeni sezon yerine satın alma satırları
 		for x in ["MAÇA ÇIK", "Maçı simüle et", "YENİ SEZON", "Rakip raporu", "Prim"]: r.erase(x)
@@ -1136,7 +1140,7 @@ const MD_CEZA := .04
 func mali_sonuc() -> float:   # bu sezonun gelir − gideri
 	return mal("g") + mal("o") + mal("ts") + mal("kd") + mal("kt") - mal("m") - mal("p") - mal("t") - mal("ky") - mal("mc") - mal("kp") - mal("si")   # 0.24.0 kamp; 0.30.0 imza paraları
 func _md_onceki() -> Array:   # bu sezondan önceki son MD_SEZON − 1 sezonun tarihçe kaydı (0.23.0 öncesi sezonlarda mr yok: denetime girmez)
-	var T: Array = (d.get("tarih", []) as Array).filter(func(x): return int(x.s) < int(d.sezon))
+	var T: Array = _tarih_kulup().filter(func(x): return int(x.s) < int(d.sezon))
 	return T.slice(maxi(0, T.size() - (MD_SEZON - 1)))
 func md_sinir() -> float: return -maas_butcesi() * MD_TOLERANS
 func md_tahmin() -> float:   # bu sezonun beklenen mali sonucu (bitince gerçek sonuç)
@@ -1165,15 +1169,18 @@ func md_durum() -> int:   # 0 uygun, 1 sınırda, 2 aşıyor (tahmine göre)
 static func md_durum_adi(k: int) -> String: return Lig._hb(["uygun", "sınırda", "aşıyor"][clampi(k, 0, 2)], ["compliant", "borderline", "in breach"][clampi(k, 0, 2)])
 func md_ozet() -> String:   # "−2,1 mn € / sınır −4,0 mn € · uygun"
 	return "%s / %s %s  ·  %s" % [para(md_toplam(true)), _hb("sınır", "limit"), para(md_sinir()), md_durum_adi(md_durum())]
-func md_ard() -> int:   # tarihçenin sonunda üst üste kaç sezon kural aşıldı
+func _tarih_kulup() -> Array:   # G144: tarihçenin bu kulüpteki sezonları (mali denetim eski kulübün sonuçlarını taşımaz)
+	var kb := int(d.get("kbas", 1))
+	return (d.get("tarih", []) as Array).filter(func(x): return int(x.s) >= kb)
+func md_ard() -> int:   # tarihçenin sonunda üst üste kaç sezon kural aşıldı (bu kulüpte)
 	var n := 0
-	var T: Array = d.get("tarih", [])
+	var T: Array = _tarih_kulup()
 	for i in range(T.size() - 1, -1, -1):
 		if not bool(T[i].get("mdi", false)): break
 		n += 1
 	return n
 func _md_ceza() -> void:   # yeni sezonun başında (sonraki_sezon)
-	var T: Array = d.get("tarih", [])
+	var T: Array = _tarih_kulup()
 	if T.is_empty() or not bool(T[-1].get("mdi", false)) or d.has("mdc"): return
 	var a := md_ard()
 	var c := maas_butcesi() * MD_CEZA * (1.5 if a >= 2 else 1.0)
@@ -1973,6 +1980,7 @@ func _is_teklif_uret(yon: int, adet: int) -> Array:
 			if li == int(d.lig) and str(t.get("id", "")) == str(takim(biz()).get("id", "")): continue
 			var st := int(t.str)
 			if yon > 0 and st <= s0: continue
+			if yon < 0 and st > s0: continue   # kovulana daha güçlü kulüp gelmez
 			var puan := absf(st - hedef) * 2.0 + (0.0 if str(lg.get("ulke", "")) == ulke else 1.2)
 			puan += float(posmod(hash(str(t.get("id", "")) + str(d.sezon) + str(d.hafta)), 100)) / 60.0   # her seferinde aynı üç kulüp gelmesin
 			aday.append([puan, str(lg.id), str(t.get("id", ""))])
@@ -2038,14 +2046,19 @@ func is_kabul() -> void:
 	var T := is_teklifler()
 	if T.is_empty(): return
 	var t: Array = T[clampi(is_sec, 0, T.size() - 1)]
+	var k := _is_kulup(t)   # kulüp bugünkü üyelikle bulunur (teklif küme değişmiş kulüpten gelmiş olabilir); üyelik sıfırlanmadan önce
+	if k.is_empty(): return
+	var sec: Dictionary = veri.ligler[k[0]].takimlar[k[1]]
 	if not issiz(): _kar_yaz("ayrildi")   # sezon sonunda büyük kulübün teklifi
 	var tarih: Array = d.get("tarih", []); var kar: Array = d.get("kar", [])
 	if bitti() and not issiz(): _tarihe_yaz()
 	var sz := int(d.sezon) + 1
 	_orj_geri()   # kulüp değişince ligler ilk üyeliğine döner (küme geçmişi eski kulübündü)
-	var k := _is_kulup(t)
-	if k.is_empty(): return
-	kur_lig = int(k[0]); kur_takim = int(k[1])
+	kur_lig = -1
+	for li in veri.ligler.size():   # seçilen kulüp ilk üyeliğindeki liginde ("SEZONA BAŞLA" ile aynı yol)
+		var ix: int = (veri.ligler[li].takimlar as Array).find(sec)
+		if ix >= 0: kur_lig = li; kur_takim = ix; break
+	if kur_lig < 0: return
 	yeni_sezon(kur_lig, kur_takim, sz, tarih)
 	d.kar = kar; d.kbas = sz
 	_altyapi_gelir(); _teklif_uret()
@@ -4288,7 +4301,8 @@ func soylenti_simdi() -> Dictionary:   # bu haftanın (maçından önceki) söyl
 	return d.get("sy", {}).get(str(int(d.hafta)), {})
 func soylenti_yalanlanabilir() -> bool:
 	var x := soylenti_simdi()
-	return not x.is_empty() and str(x.t) == "g" and not d.get("syc", {}).has(str(int(d.hafta))) and not bitti() and not issiz()
+	if x.is_empty() or str(x.t) != "g" or d.get("syc", {}).has(str(int(d.hafta))) or bitti() or issiz(): return false
+	return not giden_adlar().has(str(x.n))   # satılmış (ya da bedelsiz ayrılmış) oyuncu için "satılık değil" denmez
 func soylenti_yalanla() -> void:
 	if not soylenti_yalanlanabilir(): return
 	if not d.has("syc"): d.syc = {}
