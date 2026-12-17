@@ -179,6 +179,12 @@ func _ready() -> void:
 		lig.kaydet()
 	if _arg.has("ligbas") and lig.var_mi():   # deneme: sıradaki maç için basın toplantısı, ör. --ligbas=1 (0.15.0)
 		lig.d.bas = int(_arg.ligbas); lig.mesaj = lig.basin_soru() + " " + Lig.basin_cevap(lig.basin()); lig.kaydet()
+	if _arg.has("ligsoy") and lig.var_mi() and not lig.bitti():   # deneme: bu haftaya giden söylentisi (G31)
+		var K: Array = lig.kadro_satirlari().filter(func(x): return x[5])
+		if not lig.d.has("sy"): lig.d.sy = {}
+		lig.d.sy[str(int(lig.d.hafta))] = {"t": "g", "n": str(K[9][2]), "m": str(K[9][1]), "ye": int(K[9][3]), "k": "Madrid Beyaz", "b": 42.0}
+		lig.d.sy[str(int(lig.d.hafta) - 1)] = {"t": "a", "n": "Deneme Oyuncu", "m": "SF", "ye": 70, "k": str(lig.takim((lig.biz() + 3) % 18).ad), "b": 8.5}
+		lig.gorunum = str(_arg.ligsoy) if str(_arg.ligsoy) != "" and str(_arg.ligsoy) != "1" else "tablo"
 	if _arg.has("ligkov") and lig.var_mi():   # deneme: görevden alınma ekranı (G144), ör. --ligkov / --ligkov=istifa
 		lig.gorunum = "tablo"
 		if str(_arg.ligkov) == "istifa": lig._istifa_onay = Time.get_ticks_msec() / 1000.0; lig.istifa_et()

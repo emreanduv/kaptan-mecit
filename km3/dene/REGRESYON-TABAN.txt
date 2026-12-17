@@ -56,3 +56,4 @@ gelisim_dene.gd
 lig_menu_dene.gd
 lig_kaydir_dene.gd
 is_hayati_dene.gd
+soylenti_dene.gd

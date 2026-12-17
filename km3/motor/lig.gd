@@ -338,6 +338,7 @@ func hafta_bitir() -> void:
 	if gorunum == "kamp": gorunum = "tablo"   # 0.24.0: kamp yalnız ilk maçtan önce
 	_teklif_uret()   # 0.19.0: transfer döneminde gelen teklifler
 	_sz_on_sozlesme()   # 0.30.0: ara dönemde ön sözleşme teklifleri
+	_soylenti_uret()   # G31
 	if not bitti() and not d.has("mdw") and md_durum() == 2: d.mdw = int(d.hafta) - 1   # 0.23.0: denetçilerin uyarısı (bir kez)
 	_camia_ses()
 	if bitti():
@@ -453,6 +454,7 @@ func _satirlar_lig() -> Array:
 	if genel_kurul_acik(): r.insert(ust, "Genel kurul: hayır"); r.insert(ust, "Genel kurul: evet")
 	if not itiraz_adaylari().is_empty(): r.insert(ust, "Cezaya itiraz et")
 	if var_sikayet_acik(): r.insert(ust, "VAR'ı şikâyet et")
+	if soylenti_yalanlanabilir(): r.insert(ust, "Söylentiyi yalanla")   # G31
 	if gorunum == "milli": r.insert(r.find("Milli takımlar") + 1, "Ülke")
 	if gorunum == "kadro" and not kaptan().is_empty(): r.insert(r.find("Kadro") + 1, "Kaptan")   # 0.10.18: bandı kime verelim
 	if gorunum == "altyapi" and not altyapi_adaylar().is_empty(): r.insert(r.find("Altyapı") + 1, "A takıma al")   # 0.17.0
@@ -540,6 +542,7 @@ func satir_metni(i: int, sec := false) -> String:
 			var T := is_teklifler()
 			return ok + (_hb("İşi kabul et  ·  %s", "Accept the job  ·  %s") % _is_takim_adi(T[clampi(is_sec, 0, T.size() - 1)]) if not T.is_empty() else "")
 		"İstifa et": return ok + _hb("İstifa et (iş teklifleri gelir)", "Resign (job offers follow)")
+		"Söylentiyi yalanla": return ok + _hb("Söylentiyi yalanla  ·  %s satılık değil", "Deny the rumour  ·  %s not for sale") % str(soylenti_simdi().get("n", ""))
 		"Kamp yeri": return ("‹  " if sec else "") + _hb("Kamp yeri:  ", "Camp:  ") + kamp_adi(kamp_secilen()) + ("  ›" if sec else "")
 		"Kampa git": return ok + _hb("Kampa git", "Go to camp") + "  ·  " + para(kamp_bedel(kamp_secilen()) - kamp_gelir(kamp_secilen()))
 		"Arşiv sezonu": return ("‹  " if sec else "") + _hb("Sezon:  ", "Season:  ") + sezon_adi_no(int(arsiv_kayit().get("s", 1))) + ("  ›" if sec else "")
@@ -591,6 +594,7 @@ func bas(i: int) -> String:
 		"İş teklifi": kay(i, 1)   # G144
 		"İşi kabul et": is_kabul()
 		"İstifa et": istifa_et()
+		"Söylentiyi yalanla": soylenti_yalanla()   # G31
 		"Kamp": gorunum = "tablo" if gorunum == "kamp" else "kamp"
 		"Kampa git": kamp_yap(kamp_secilen())
 		"MAÇA ÇIK": return "mac"
@@ -1798,6 +1802,7 @@ func taraftar() -> int:   # taraftar nabzı (5–99)
 		t += basin_etki(int(x[3]), int(x[0]), int(x[1]))[2]   # 0.15.0: basın toplantısı
 	if int(d.hafta) * 2 >= hafta_sayisi(): t += (hedef_sira() - sira_biz()) * 1.5
 	t += int(d.get("sik_etki", 0)) if int(d.get("sik_etki", 0)) > 0 else 0   # G59: haklı çıkan VAR şikâyeti
+	t += soylenti_taraftar()   # G31
 	return clampi(roundi(t), 5, 99)
 func _camia_ses() -> void:   # kullanıcının maçından sonra başkanın sözü
 	var S := _son_sonuclar(3); if S.is_empty(): return
@@ -2535,6 +2540,7 @@ func haber_haftalari() -> Array:   # [[hafta, [[metin, biz], ...]], ...] eskiden
 		for ah in altyapi_haberleri(w): H.append([ah, true])   # 0.17.0
 		for th in transfer_haberleri(w): H.append([th, true])  # 0.18.0
 		for th in teklif_haberleri(w): H.append([th, true])   # 0.19.0
+		for th in soylenti_haberleri(w): H.append([th, true])   # G31
 		for th in kurul_haberleri(w): H.append([th, true])    # 0.20.0
 		for th in sozlesme_haberleri(w): H.append([th, true])   # 0.30.0
 		for th in gelisim_haberleri(w): H.append([th, true])   # 0.31.0
@@ -4223,6 +4229,90 @@ func teklif_haberleri(w: int) -> Array:   # w: oynanan haftanın sırası (0'dan
 		var t := _hb("Satış: %s (%s) %s kulübüne %s bedelle gitti.", "Sale: %s (%s) leaves for %s for %s.") % [str(x.n), mevki_adi(str(x.m)), _kul(x, "ad"), para(float(x.b))]
 		if baskan()[1] == TARZ.mali: t += " " + _hb("Başkan %s memnun.", "Chairman %s is pleased.") % str(baskan()[0])
 		r.append(t)
+	return r
+
+# ---------- G31: transfer söylentileri ve basın açıklaması (CBM 4.9.2'nin KM karşılığı; 17 Ara 2026) ----------
+# Kayıt dönemi açıkken basın bazı haftalar bir söylenti yazar: ya kadromuzun iyilerinden biri daha güçlü bir kulübün
+# listesinde (giden) ya da başka bir kulübün oyuncusu bizimle anılıyor (gelen). Giden söylentisini basın açıklamasıyla
+# yalanlayabilirsin: taraftar memnun olur; ama yalanladığın oyuncuyu aynı sezon satarsan tepki büyük olur.
+# Söylenti haftanın başında üretilip kayda yazılır (d.sy), haberlerde bir önceki haftanın altında görünür.
+const SY_OLASILIK := 45   # kayıt dönemi açıkken bir haftada söylenti çıkma olasılığı (%)
+const SY_BUYUK := ["en", "es", "it", "de", "fr"]
+func _sy_hash(w: int, k: String) -> int: return absi(hash("%d|%d|%d|%d|sy|%s" % [int(d.lig), biz(), int(d.sezon), w, k]))
+func _soylenti_uret() -> void:   # hafta_bitir'den sonra: sıradaki haftanın söylentisi
+	if not var_mi() or bitti() or transfer_donemi() == 0 or issiz(): return
+	var w := int(d.hafta)
+	if not d.has("sy"): d.sy = {}
+	if d.sy.has(str(w)) or _sy_hash(w, "var") % 100 >= SY_OLASILIK: return
+	var lid := str(lig_veri().id)
+	Taktik.yukle()
+	if _sy_hash(w, "tur") % 5 < 3:   # giden (daha sık)
+		var K: Array = kadro_satirlari().filter(func(x): return x[5] and str(x[1]) != "KL")
+		K.sort_custom(func(a, b): return int(a[3]) > int(b[3]))
+		K = K.slice(0, mini(6, K.size()))
+		if K.is_empty(): return
+		var o: Array = K[_sy_hash(w, "oy") % K.size()]
+		var kul := ""
+		var G: Array = []
+		for i in (d.takimlar as Array).size():
+			if i != biz() and float(d.guc[i]) > float(d.guc[biz()]) + 1.0: G.append(i)
+		if not G.is_empty() and _sy_hash(w, "yurt") % 3 != 0: kul = str(takim(G[_sy_hash(w, "k") % G.size()]).ad)
+		else:
+			var B: Array = SY_BUYUK.filter(func(x): return x != lid)
+			var li := _lig_i(str(B[_sy_hash(w, "l") % B.size()]))
+			if li < 0: return
+			var T: Array = (veri.ligler[li].takimlar as Array).duplicate()
+			T.sort_custom(func(a, b): return int(a.str) > int(b.str))
+			kul = str(T[_sy_hash(w, "bk") % mini(4, T.size())].ad)
+		var ca := 0.0
+		for h in (Taktik.V.havuz.get(_hk(takim(biz()), lid), []) as Array):
+			if str(h[1]) == str(o[2]): ca = float(h[4])
+		d.sy[str(w)] = {"t": "g", "n": str(o[2]), "m": str(o[1]), "ye": int(o[3]), "k": kul, "b": snappedf(bonservis(ca) * 1.2, .01) if ca > 0.0 else 0.0}
+	else:   # gelen: başka bir kulübün iyi oyuncularından biri bizimle anılıyor
+		var I: Array = range((d.takimlar as Array).size()).filter(func(i): return i != biz())
+		if I.is_empty(): return
+		var i: int = I[_sy_hash(w, "gk") % I.size()]
+		var H: Array = (Taktik.V.havuz.get(_hk(takim(i), lid), []) as Array).duplicate()
+		var sat := satilanlar(i)
+		H = H.filter(func(h): return not sat.has(str(h[1])) and str(h[2]) != "KL")
+		if H.is_empty(): return
+		H.sort_custom(func(a, b): return float(a[4]) > float(b[4]))
+		var h: Array = H[_sy_hash(w, "go") % mini(5, H.size())]
+		d.sy[str(w)] = {"t": "a", "n": str(h[1]), "m": str(h[2]), "ye": yetenek(float(h[4])), "k": str(takim(i).ad), "b": snappedf(bonservis(float(h[4])), .01)}
+
+func soylenti_simdi() -> Dictionary:   # bu haftanın (maçından önceki) söylentisi
+	if not var_mi(): return {}
+	return d.get("sy", {}).get(str(int(d.hafta)), {})
+func soylenti_yalanlanabilir() -> bool:
+	var x := soylenti_simdi()
+	return not x.is_empty() and str(x.t) == "g" and not d.get("syc", {}).has(str(int(d.hafta))) and not bitti() and not issiz()
+func soylenti_yalanla() -> void:
+	if not soylenti_yalanlanabilir(): return
+	if not d.has("syc"): d.syc = {}
+	d.syc[str(int(d.hafta))] = str(soylenti_simdi().n)
+	mesaj = _hb("Basın açıklaması: \"%s satılık değil, planlarımızın merkezinde.\" Taraftar açıklamadan memnun.", "Press statement: \"%s is not for sale; he is central to our plans.\" The fans welcome it.") % str(soylenti_simdi().n)
+	kaydet()
+func _sy_satilan_yalan() -> Array:   # yalanladığımız halde bu sezon sattığımız oyuncular
+	var Y: Array = d.get("syc", {}).values()
+	return gidenler().filter(func(x): return int(x.s) == int(d.sezon) and Y.has(str(x.n))).map(func(x): return str(x.n))
+func soylenti_taraftar() -> int:   # taraftar nabzına etkisi
+	if not var_mi(): return 0
+	var t := 0
+	for k in d.get("syc", {}):
+		if int(d.hafta) - int(k) <= 6: t += 2
+	return t - 6 * _sy_satilan_yalan().size()
+func soylenti_haberleri(w: int) -> Array:   # w: oynanan haftanın sırası (0'dan); söylenti w+1. haftanın başında çıktı
+	var r: Array = []
+	if not var_mi(): return r
+	var x: Dictionary = d.get("sy", {}).get(str(w + 1), {})
+	if not x.is_empty():
+		var bd := (_hb(" Konuşulan bedel %s.", " Talk of a %s fee.") % para(float(x.b))) if float(x.b) > 0.0 else ""
+		if str(x.t) == "g": r.append(_hb("Söylenti: %s, %s (%s, yetenek %d) ile ilgileniyor.%s", "Rumour: %s are interested in %s (%s, ability %d).%s") % [str(x.k), str(x.n), mevki_adi(str(x.m)), int(x.ye), bd])
+		else: r.append(_hb("Söylenti: %s oyuncusu %s (%s, yetenek %d) bizimle anılıyor.%s", "Rumour: %s player %s (%s, ability %d) is linked with us.%s") % [str(x.k), str(x.n), mevki_adi(str(x.m)), int(x.ye), bd])
+	if d.get("syc", {}).has(str(w + 1)): r.append(_hb("Kulüp söylentiyi yalanladı: \"%s satılık değil.\"", "The club denied the rumour: \"%s is not for sale.\"") % str(d.syc[str(w + 1)]))
+	for x2 in gidenler():
+		if int(x2.s) == int(d.sezon) and maxi(0, int(x2.h) - 1) == w and _sy_satilan_yalan().has(str(x2.n)):
+			r.append(_hb("Taraftar tepkili: satılık değil denen %s gitti.", "The fans are angry: %s, declared not for sale, has gone.") % str(x2.n))
 	return r
 
 # ---------- yönetim kurulu toplantısı (0.20.0): Champion Battle Manager'daki "kurul toplantısı ve kulübün işleri" (G58) ----------
