@@ -1142,7 +1142,10 @@ func mali_sonuc() -> float:   # bu sezonun gelir − gideri
 func _md_onceki() -> Array:   # bu sezondan önceki son MD_SEZON − 1 sezonun tarihçe kaydı (0.23.0 öncesi sezonlarda mr yok: denetime girmez)
 	var T: Array = _tarih_kulup().filter(func(x): return int(x.s) < int(d.sezon))
 	return T.slice(maxi(0, T.size() - (MD_SEZON - 1)))
-func md_sinir() -> float: return -maas_butcesi() * MD_TOLERANS
+# UEFA'nın başabaş kuralındaki kabul edilebilir sapma (sahipten katkısız 5 mn €) küçük kulübün alt sınırıdır: maaş bütçesi
+# küçük ligde (ör. 6–7 mn €) %10 sınır 0,6 mn €'ya iner, hiç harcama yapmayan kulüp alt sıralarda bitirince bile aşıyordu (18 Ara 2026)
+const MD_MUTLAK := 5.0
+func md_sinir() -> float: return -maxf(maas_butcesi() * MD_TOLERANS, MD_MUTLAK)
 func md_tahmin() -> float:   # bu sezonun beklenen mali sonucu (bitince gerçek sonuç)
 	var r := mali_sonuc()
 	if not var_mi() or bitti(): return r
