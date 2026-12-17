@@ -57,3 +57,4 @@ lig_menu_dene.gd
 lig_kaydir_dene.gd
 is_hayati_dene.gd
 soylenti_dene.gd
+stad_var_dene.gd

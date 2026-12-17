@@ -735,6 +735,7 @@ func _olay(o: Array) -> void:
 			afis_goster({"S": "SARI KART", "K": "KIRMIZI KART", "K2": "İKİNCİ SARI · KIRMIZI"}[o[1]], o[2], 2.6)
 		"degisiklik", "kaleci_degisti": _yeniden_kur(o[1])
 		"gol_iptal":
+			if stad_muzik: stad_muzik.gol_iptal()   # Emre, 18 Ara 2026: iptal edilen golün müziği çalmaya devam etmesin
 			_tabela(); ses.taraftar(_y(int(o[1])), "yuh"); ses.taraftar(_y(1 - int(o[1])), "alkis", 1.2)
 		"atildi":
 			for f in oyuncular:
@@ -1086,6 +1087,9 @@ func _spiker_olay(o: Array) -> void:
 				"DEVRE ARASI": spiker.soyle("devre")
 				"2. YARI": spiker.soyle("ikinci")
 				"MAÇ SONU": spiker.soyle("bitis"); _stad("bitis", .8)
+				"VAR":   # gol incelemesi: stat müziği kısılır; karar geçerliyse geri gelir (iptal "gol_iptal" olayında susar)
+					if stad_muzik and str(o[2]) == "GOL GEÇERLİ": stad_muzik.acik = ses.acik; stad_muzik.var_gecerli()
+					elif stad_muzik and str(o[2]).ends_with("…"): stad_muzik.var_inceleme()   # inceleme sürüyor
 			if str(o[2]).begins_with("BAŞLAMA VURUŞU"):
 				spiker.soyle("acilis")
 				if _seremoni_oldu: stad_muzik.sondur(1.6)   # takımlar sahada dizildi, müzik çaldı: düdükle kısılır
