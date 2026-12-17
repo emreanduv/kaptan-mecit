@@ -18,6 +18,14 @@ Taktik: Champion Battle Manager'ın 34 dizilişi ve teknik direktör asistanı (
 üretici: `araclar/km2-veri/taktik-uret.js`). Menüde Diziliş: Otomatik ya da 34'ten biri; asistan havuzdan en uygun 11'i ve 9 yedeği kurar.
 
 
+
+## Tribün atmosferi ve köşe bayrakları (16 Ara 2026)
+- **Köşe bayrakları:** dört köşede 1,6 m direk, sarı-kırmızı dama kumaş rüzgârda dalgalanır (`Stadyum._korner_bayraklari`).
+- **Koreografi:** seremonide ev sahibi tribünleri takım renklerinde kartlar kaldırır (tribün boyunca dalga hâlinde, iki renkli kuşaklar); seremoni bitince 6 sn sonra kartlar iner. Misafir tribünü kendi renginde kalır. Seyirci gölgelendiricisinde `kore`.
+- **Meşaleler:** seremonide iki kale arkasında, golde atan takımın tribününde 20 sn yanar (kor, duman, bölgeye kırmızı ışık; `hafif` modda ışık yok, daha az meşale). `Stadyum.tezahurat(kore, meşale_ev, meşale_dep, dt)`.
+- **Pankartlar:** alt katın önünde korkuluğa asılı, takım renklerinde, takımın kısa adı ve 1923 (`pankart_kur`). Reklam değil, taraftar pankartı; marka yok.
+- Deneme: `kamdene=… tezdene` koreografi ve meşaleyi zorla açar.
+
 ## Saha kenarı ve gol müziği (15 Ara 2026)
 - **Gol müziği anonsa kadar:** golden sonra stat hoparlörü sevinç, tekrar ve santraya dönüş boyunca kesilmeden çalar; "golü kaydeden oyuncu … numara" anonsunda kısılır, anons bitince birkaç saniyede söner (anons gelmezse bir dakikada). Gol kesitleri 9,5 sn'den 40 sn'ye uzadı (Emre'nin şarkılarının en coşkulu 40 saniyesi; `ses/stad/KAYNAK.md`). Yeni parça başlarken eski kısma iptal edilir.
 - **Yedek kulübeleri (`sahne/kulube.gd`):** yayın kamerasının karşı kenarında iki pleksi çatılı kulübe, takım renginde koltuklar, kesik çizgili teknik alan; kulübede yardımcı antrenör, kondisyoner, yedek kaleci ve yedekler oturur (`Futbolcu.otur()`), kendi golünde ayağa fırlayıp sevinir. Teknik direktör teknik alanda ayakta topu izler, ara sıra kolunu uzatıp yön verir; yenilen golde başını eğer. Dördüncü hakem ve masası iki kulübenin arasında. Kenarda fosforlu yelekle ısınan yedekler koşar adım gider gelir.

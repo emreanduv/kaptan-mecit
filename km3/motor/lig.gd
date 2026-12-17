@@ -194,7 +194,8 @@ func gol_krallari(n := 20) -> Array:
 	for k in d.get("goller", {}):
 		var p := (k as String).split("|", true, 1)
 		L.append([int(p[0]), p[1], int(d.goller[k])])
-	L.sort_custom(func(a, b): return a[2] > b[2] if a[2] != b[2] else a[1] < b[1])
+	# tam sıralama: gol, ad, takım (aynı kısa ad iki takımda olabilir; eşitlikte sıra sözlük düzenine kalınca kayıttan yüklenen lig farklı liste veriyordu)
+	L.sort_custom(func(a, b): return a[2] > b[2] if a[2] != b[2] else (a[1] < b[1] if a[1] != b[1] else a[0] < b[0]))
 	var r: Array = []
 	var sira := 0
 	for k in mini(n, L.size()):
@@ -3311,7 +3312,7 @@ func _kupa_golculer(x: Array) -> Array:
 	var k := str(x[0]) + "|" + str(x[1])
 	if not _kupa_golcu.has(k):
 		var t := kupa_takim(x)
-		_kupa_golcu[k] = [] if t.is_empty() else _golcu_listesi(Taktik.kadro_kur(t, str(x[0])))
+		_kupa_golcu[k] = [] if t.is_empty() else _golcu_listesi(Taktik.kadro_kur(t, str(x[0]), "", [], [], false))
 	return _kupa_golcu[k]
 
 func _kupa_gol_yaz(x: Array, ad: String, n := 1) -> void:
