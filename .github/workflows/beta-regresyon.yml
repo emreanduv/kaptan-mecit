@@ -1,0 +1,91 @@
+name: Beta regresyon (sırsız)
+# Kümülatif beta (AGENTS.md "Beta"): beta / champion-beta dalına açılan her PR'da ve her TestFlight köprüsü
+# çalışmasının ilk adımında koşar. Hiçbir sır kullanmaz, hiçbir yere yüklemez (pull_request; pull_request_target değil).
+# Çıktı: "beta-not" eseri (commit SHA, önceki betadan bu yana değişiklikler, test raporu) ve "km3-web" eseri
+# (Modern görünüm, aynı commit'ten dışa aktarılmış KM3; canlı site kullanılmaz).
+on:
+  pull_request:
+    branches: [beta, champion-beta]
+  workflow_call:
+    outputs:
+      urun: { value: "${{ jobs.regresyon.outputs.urun }}" }
+      surum: { value: "${{ jobs.regresyon.outputs.surum }}" }
+permissions:
+  contents: read
+jobs:
+  regresyon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      urun: ${{ steps.u.outputs.urun }}
+      surum: ${{ steps.u.outputs.surum }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Ürün, dal ve sürüm
+        id: u
+        run: |
+          DAL="${{ github.base_ref || github.ref_name }}"
+          case "$DAL" in
+            beta) URUN=km; SURUM=$(python3 -c "import json;print(json.load(open('package.json'))['version'])") ;;
+            champion-beta) URUN=cbm; SURUM=$(grep -oE '="[0-9]+\.[0-9]+\.[0-9]+"' www/index.html | head -1 | tr -d '="') ;;
+            *) echo "::error::Beta regresyonu yalnız beta / champion-beta içindir ($DAL)"; exit 1 ;;
+          esac
+          [ -n "$SURUM" ] || { echo "::error::Sürüm okunamadı"; exit 1; }
+          echo "urun=$URUN" >> "$GITHUB_OUTPUT"; echo "surum=$SURUM" >> "$GITHUB_OUTPUT"; echo "dal=$DAL" >> "$GITHUB_OUTPUT"
+          echo "::notice::$URUN $SURUM · $DAL · ${{ github.event.pull_request.head.sha || github.sha }}"
+      - name: Araçlar (CBM için beta dalından; CBM dalında yalnız www var)
+        if: steps.u.outputs.urun == 'cbm'
+        uses: actions/checkout@v4
+        with: { ref: beta, path: _km, fetch-depth: 1 }
+      - name: Yayın öncesi kontrol (beta kipi)
+        env: { KIP: beta }
+        run: |
+          if [ "${{ steps.u.outputs.urun }}" = km ]; then
+            bash araclar/yayin-kontrol.sh "${{ steps.u.outputs.dal }}" "${{ steps.u.outputs.surum }}" store/SON-SURUM
+          else
+            bash _km/araclar/yayin-kontrol-champion.sh "${{ steps.u.outputs.dal }}" "${{ steps.u.outputs.surum }}" www/index.html _km/store/champion/SON-SURUM
+          fi
+      - name: Godot 4.3 ve çizim için yazılım OpenGL
+        run: |
+          sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y xvfb libgl1-mesa-dri >/dev/null
+          GD=$HOME/godot-4.3; mkdir -p $GD
+          curl -sSL -o $GD/g.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q -o $GD/g.zip -d $GD
+          echo "GODOT=$GD/Godot_v4.3-stable_linux.x86_64" >> "$GITHUB_ENV"
+      - name: KM3 regresyon denemeleri (taban kırılırsa durur)
+        if: steps.u.outputs.urun == 'km'
+        run: bash araclar/km3-regresyon.sh $RUNNER_TEMP/km3-regresyon.md 4
+      - name: KM3 stadyum çizimi (shader derlemesi, gl_compatibility = web/telefon)
+        if: steps.u.outputs.urun == 'km'
+        run: |
+          xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT" --path km3 --rendering-method gl_compatibility --resolution 1280x720 \
+            -s dene/stadyum_kare_dene.gd -- --cikti=$RUNNER_TEMP/stadyum > $RUNNER_TEMP/stadyum.log 2>&1 || true
+          if grep -E "SHADER ERROR|SCRIPT ERROR" $RUNNER_TEMP/stadyum.log; then echo "::error::Stadyum çiziminde hata"; exit 1; fi
+          grep -q "STADYUM_KARE TAMAM" $RUNNER_TEMP/stadyum.log || { tail -20 $RUNNER_TEMP/stadyum.log; echo "::error::Stadyum çizimi bitmedi"; exit 1; }
+      - name: KM3 web dışa aktarımı (Modern görünüm, bu commit'ten)
+        run: |
+          K=.; [ "${{ steps.u.outputs.urun }}" = cbm ] && K=_km
+          GODOT_DIR=$HOME/godot-4.3 bash $K/araclar/km3-web-disa.sh $RUNNER_TEMP/km3-web
+          git -C $K rev-parse HEAD > $RUNNER_TEMP/km3-web/KAYNAK-SHA
+      - name: Beta notu (SHA, değişiklikler, testler)
+        run: |
+          SHA="${{ github.event.pull_request.head.sha || github.sha }}"; U=${{ steps.u.outputs.urun }}
+          ONCEKI=$(git tag -l "beta/$U/*" --sort=-creatordate | head -1)
+          N=$RUNNER_TEMP/beta-not.md
+          {
+            echo "$U ${{ steps.u.outputs.surum }} · commit ${SHA:0:7} · dal ${{ steps.u.outputs.dal }}"
+            echo "Modern (KM3) kaynağı: $(cut -c1-7 $RUNNER_TEMP/km3-web/KAYNAK-SHA)"
+            echo; echo "Önceki betadan (${ONCEKI:-ilk beta}) bu yana:"
+            if [ -n "$ONCEKI" ]; then git log --no-merges --format='- %h %s' "$ONCEKI..$SHA" | head -60; else git log --no-merges --format='- %h %s' -15 "$SHA"; fi
+            echo; echo "Testler:"; echo "- Yayın öncesi kontrol (beta kipi): geçti"
+            if [ "$U" = km ]; then echo "- KM3 stadyum çizimi: geçti"; echo; cat $RUNNER_TEMP/km3-regresyon.md; fi
+          } > $N
+          cat $N
+      - uses: actions/upload-artifact@v4
+        with: { name: beta-not, path: "${{ runner.temp }}/beta-not.md" }
+      - uses: actions/upload-artifact@v4
+        with: { name: km3-web, path: "${{ runner.temp }}/km3-web" }
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.u.outputs.urun == 'km'
+        with: { name: regresyon-gunluk, path: "km3-regresyon-gunluk\n${{ runner.temp }}/stadyum", if-no-files-found: ignore }
