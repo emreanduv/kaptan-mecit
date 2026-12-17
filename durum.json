@@ -1,0 +1,42 @@
+{
+ "app": "Karagöz ile Hacivat: Gök Yolu",
+ "surumler": [
+  [
+   "1.1.4",
+   "READY_FOR_SALE",
+   "IOS"
+  ],
+  [
+   "1.1.3",
+   "READY_FOR_SALE",
+   "IOS"
+  ],
+  [
+   "1.1.2",
+   "READY_FOR_SALE",
+   "IOS"
+  ],
+  [
+   "1.1.1",
+   "READY_FOR_SALE",
+   "IOS"
+  ],
+  [
+   "1.1.0",
+   "READY_FOR_SALE",
+   "IOS"
+  ]
+ ],
+ "hazirlanan": [
+  "1.1.5",
+  "PREPARE_FOR_SUBMISSION"
+ ],
+ "diller": [
+  "en-US",
+  "tr"
+ ],
+ "derleme": "14",
+ "hatalar": [
+  "PATCH v1/builds/2f524242-ef24-485c-bdbb-1bf02d7ca63e -> 409 {\n  \"errors\" : [ {\n    \"id\" : \"5c1454c9-3172-4603-acc8-3d264bd696b4\",\n    \"status\" : \"409\",\n    \"code\" : \"ENTITY_ERROR.ATTRIBUTE.INVALID\",\n    \"title\" : \"The provided entity includes an attribute with an invalid value\",\n    \"detail\" : \"You cannot update when the value is already set.\",\n    \"source\" : {\n      \"pointer\" : \"/data/attributes/usesNonExemptEncryption\"\n    }\n  } ]\n}"
+ ]
+}
