@@ -1935,6 +1935,8 @@ const IS_SEZON_KOV := 30  # sezon sonunda hedefin altında kalıp güven bunun d
 const IS_BUYUK := 82      # sezon sonunda hedef tuttu ve güven bunun üstündeyse daha büyük bir kulüp teklif yapar
 var is_sec := 0
 var _istifa_onay := 0.0
+# rastgele sonuçlarla sezon simüle eden eski denemeler (godot -s) görevden alınmayla akış değiştirmesin; is_hayati_dene açar
+var is_hayati_acik := not OS.get_cmdline_args().has("-s")
 
 func issiz() -> bool: return var_mi() and d.has("issiz")
 func is_teklifler() -> Array:
@@ -1987,7 +1989,7 @@ func _kar_yaz(neden: String) -> void:   # kariyer geçmişi: [kulüp, lig, ilk s
 	(d.kar as Array).append([str(takim(biz()).ad), str(lig_veri().ad), int(d.get("kbas", 1)), int(d.sezon), neden, int(d.hafta)])
 
 func _is_isle() -> void:   # hafta_bitir'in sonunda
-	if issiz(): return
+	if issiz() or not is_hayati_acik: return
 	var g := guven(); var w := int(d.hafta)
 	if not bitti():
 		if not d.has("isu") and w >= 6 and g < IS_UYARI:
@@ -2016,13 +2018,14 @@ func _is_kovul(neden: String) -> void:
 	_kar_yaz("kovuldu")
 	d.issiz = {"n": "kovuldu", "s": neden, "h": int(d.hafta), "t": _is_teklif_uret(-1, 3)}
 	d.erase("ist"); is_sec = 0; gorunum = "tablo"
-	mesaj = _hb("Yönetim görevine son verdi (%s, %d. sıra). İş teklifleri masanda; birini seç, yeni kulübün seni hazırlık kampında bekler.", "The board has dismissed you (%s, %d%s). Job offers are on your desk; pick one and your new club expects you at pre-season camp.") % ([sezon_adi(), sira_biz()] if not Dil.en else [sezon_adi(), sira_biz(), ""])
+	var km := _hb("Yönetim görevine son verdi (%s, %d. sıra). İş teklifleri masanda; birini seç, yeni kulübün seni hazırlık kampında bekler.", "The board has dismissed you (%s, %d%s). Job offers are on your desk; pick one and your new club expects you at pre-season camp.") % ([sezon_adi(), sira_biz()] if not Dil.en else [sezon_adi(), sira_biz(), ""])
+	mesaj = (mesaj + " · " + km) if neden == "sezon" and mesaj != "" else km   # sezon sonunda sezonun özeti kalır
 	kaydet()
 
 func istifa_et() -> void:   # iki dokunuşla
 	if not var_mi() or issiz(): return
 	var simdi := Time.get_ticks_msec() / 1000.0
-	if simdi - _istifa_onay > 4.0:
+	if _istifa_onay <= 0.0 or simdi - _istifa_onay > 4.0:   # ilk dokunuş (oyun açılalı 4 sn olmasa da)
 		_istifa_onay = simdi; mesaj = _hb("İstifa mı? Kulüpten ayrılırsın; bir kez daha bas.", "Resign? You leave the club; press once more."); return
 	_istifa_onay = 0.0
 	_kar_yaz("istifa")

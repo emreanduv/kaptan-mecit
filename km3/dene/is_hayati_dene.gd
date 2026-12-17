@@ -2,7 +2,7 @@
 # Hep kaybeden menajere önce son uyarı, en az 3 hafta sonra görevden alınma; itibarına göre 3 iş teklifi (daha güçlü
 # kulüp yok); teklifi kabul edince yeni kulüpte bir sonraki sezonun kampında; kariyer geçmişi ve arşiv taşınır.
 # İstifa iki dokunuşla; hep kazanan menajere sezon sonunda daha büyük kulüp teklifi; YENİ SEZON kariyeri taşır.
-# Menü satırları TR/EN boş değil; işsizken maça çıkılmaz.
+# Menü satırları TR/EN boş değil; işsizken maça çıkılmaz. Öbür denemelerde (godot -s) görevden alınma kapalıdır.
 extends SceneTree
 var hata := 0
 func _h(ok: bool, m: String) -> void:
@@ -18,7 +18,7 @@ func _init() -> void:
 	TamSurum.magaza = ""
 	for en in [false, true]:
 		Dil.en = en
-		var L := Lig.new(veri); L.sil()
+		var L := Lig.new(veri); L.sil(); L.is_hayati_acik = true
 		# en güçlü kulüple başla, hep kaybet
 		var li := 0; var T: Array = veri.ligler[0].takimlar; var ti := 0
 		for i in T.size():
@@ -78,12 +78,13 @@ func _init() -> void:
 				var k := L._is_kulup(L.d.ist[0])
 				_h(int(veri.ligler[k[0]].takimlar[k[1]].str) > s1, "büyük kulüp daha güçlü değil")
 				# YENİ SEZON: teklif düşer, kariyer taşınır
-				var L2 := Lig.new(veri); L2.d = L.d.duplicate(true)
+				var L2 := Lig.new(veri); L2.is_hayati_acik = true; L2.d = L.d.duplicate(true)
 				L2.sonraki_sezon()
 				_h(not L2.d.has("ist") and (L2.d.get("kar", []) as Array).size() == 2, "YENİ SEZON kariyeri taşımadı ya da teklif kaldı")
 				L.bas(L.satirlar().find("İşi kabul et"))
 				_h((L.d.kar as Array).size() == 3 and str(L.d.kar[2][4]) == "ayrildi", "büyük kulübe geçiş kariyere yazılmadı")
 				_h(int(L.takim(L.biz()).str) > s1, "büyük kulübe geçilmedi")
 		L.sil()
+	var K := Lig.new(veri); _h(not K.is_hayati_acik, "denemede iş hayatı varsayılan açık")
 	print("iş hayatı: hata=", hata)
 	quit(1 if hata > 0 else 0)
