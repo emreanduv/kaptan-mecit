@@ -44,11 +44,11 @@ const ALT := {
 # görünüm açıkken Lig'in eklediği satırlar: içeriğin üstünde eylem çubuğunda
 const BAGLAM := {"kadro": ["Kaptan"], "altyapi": ["A takıma al"], "transfer": ["Transfer yap", "Teklifi kabul et", "Pazarlık yap", "Teklifi reddet"], "sozlesme": ["Sözleşme", "Teklif", "Sözleşme öner"], "kurul": ["İstek", "Kurula sun"], "arsiv": ["Arşiv sezonu"], "milli": ["Ülke"], "kamp": ["Kamp yeri", "Kampa git"], "gelisim": ["Özel çalışma"]}
 const HAFTALIK := ["Antrenman", "Basın", "Prim"]
-const KARAR := ["VAR'ı şikâyet et", "Cezaya itiraz et", "Genel kurul: evet", "Genel kurul: hayır"]
+const KARAR := ["İşi kabul et", "Söylentiyi yalanla", "VAR'ı şikâyet et", "Cezaya itiraz et", "Genel kurul: evet", "Genel kurul: hayır"]
 const ANA := ["TAM SÜRÜM", "Satın alımı geri yükle", "YENİ SEZON", "Maçı simüle et", "MAÇA ÇIK", "KUPAYA BAŞLA", "MİLLİ GÖREVE BAŞLA", "SEZONA BAŞLA", "KADROYU AÇIKLA", "YENİ DÖNEM"]
 const ANA_VURGU := ["TAM SÜRÜM", "YENİ SEZON", "MAÇA ÇIK", "KUPAYA BAŞLA", "MİLLİ GÖREVE BAŞLA", "SEZONA BAŞLA", "KADROYU AÇIKLA", "YENİ DÖNEM"]
 # ‹ değer › seçiciler (ortaya basınca ileri ya da kendi işi)
-const KAYAN := ["Lig", "Takımın", "Kupa", "Aday", "Kaptan", "Antrenman", "Basın", "Prim", "A takıma al", "Transfer yap", "İstek", "Sözleşme", "Teklif", "Ülke", "Arşiv sezonu", "Kamp yeri", "Özel çalışma"]
+const KAYAN := ["Lig", "Takımın", "Kupa", "Aday", "Kaptan", "Antrenman", "Basın", "Prim", "A takıma al", "Transfer yap", "İstek", "Sözleşme", "Teklif", "Ülke", "Arşiv sezonu", "Kamp yeri", "Özel çalışma", "İş teklifi"]
 
 var lig: Lig
 var satir := 0
@@ -72,7 +72,7 @@ func _init(l: Lig) -> void:
 
 static func _t(tr: String, en: String) -> String: return en if Dil.en else tr
 
-func _kariyer() -> bool: return lig.kip == "lig" and lig.var_mi()
+func _kariyer() -> bool: return lig.kip == "lig" and lig.var_mi() and not lig.issiz()   # G144: işsizken kısa liste
 
 func yenile() -> void:
 	if _sc and is_instance_valid(_sc): _kaydirma = _sc.scroll_vertical
@@ -131,6 +131,7 @@ func _kaydirma_geri(sc: ScrollContainer, y: int) -> void:
 func _icerik() -> Control:
 	if lig.kip == "kupa": return _kupa_panel()
 	if not lig.var_mi(): return _tablo_panel()
+	if lig.issiz() and lig.gorunum == "tablo": return _ist_panel(false, false, false, false, false, false, false, false, false, "is")   # G144
 	match lig.gorunum:
 		"fikstur": return _fikstur_panel()
 		"goller": return _goller_panel()
@@ -370,6 +371,7 @@ func _bilgi_alt() -> String:
 		if lig.kupa_var(): return lig.kupa_tur_adi(int(lig.kupa.tur)) if not lig.kupa.bitti and not lig.kupa.elendi else lig.kupa_ozet().get_slice("\n", 0)
 		return _t("Kupanı ve takımını seç", "Pick your cup and team")
 	if not lig.var_mi(): return _t("Yeni sezon: ligini ve kulübünü seç", "New season: pick your league and club")
+	if lig.issiz(): return _t("İşsizsin  ·  iş teklifleri seni bekliyor", "Out of work  ·  job offers await")   # G144
 	var pu := 0
 	for r in lig.tablo_satirlari():
 		if r[11]: pu = int(r[10])
@@ -541,6 +543,9 @@ func _birak_satiri() -> Control:
 	var hb := HBoxContainer.new()
 	if not lig.satirlar().has("Ligi bırak"): return hb
 	var bos := Control.new(); bos.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hb.add_child(bos)
+	if lig.satirlar().has("İstifa et"):   # G144
+		var ib := _dugme(lig.satir_metni(lig.satirlar().find("İstifa et"), false).strip_edges(), PANEL, YAZI, 15); ib.custom_minimum_size = Vector2(0, 44)
+		ib.pressed.connect(func(): _bas_ad("İstifa et")); hb.add_child(ib); _odak_ekle(ib, "İstifa et")
 	var b := _dugme(_t("Ligi bırak (kariyer silinir)", "Quit league (career is deleted)"), PANEL, KIRMIZI, 15); b.custom_minimum_size = Vector2(0, 44)
 	b.pressed.connect(func(): _bas_ad("Ligi bırak")); hb.add_child(b); _odak_ekle(b, "Ligi bırak")
 	return hb
@@ -561,7 +566,8 @@ func _liste_panel() -> Control:
 	for ad in S:
 		if ad in ANA or ad == geri_ad: continue
 		if ad in KAYAN: v.add_child(_kayan(ad)); continue
-		var b := _dugme(lig.satir_metni(S.find(ad), false).strip_edges(), PANEL, YAZI, 17); b.custom_minimum_size = Vector2(0, 48)
+		var kr: bool = ad in KARAR   # G144: işi kabul et öne çıkar
+		var b := _dugme(lig.satir_metni(S.find(ad), false).strip_edges(), TURUNCU if kr else PANEL, Color.WHITE if kr else YAZI, 17); b.custom_minimum_size = Vector2(0, 54 if kr else 48)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.clip_text = true
 		var a: String = ad
 		b.pressed.connect(func(): _bas_ad(a)); v.add_child(b); _odak_ekle(b, ad)
@@ -883,9 +889,10 @@ func _ist_panel(rakip := false, seyir := false, kulup := false, haber := false, 
 	if g65 == "ara": v.add_child(_serit(Lig._hb("ARAMA  ·  “%s”", "SEARCH  ·  “%s”") % lig.ara_q))
 	elif g65 == "sozlesme": v.add_child(_serit(Lig._hb("SÖZLEŞMELER  ·  %s  ·  %s sezonu", "CONTRACTS  ·  %s  ·  %s season") % [lig.lig_veri().ad, lig.sezon_adi()]))
 	elif g65 == "gelisim": v.add_child(_serit(Lig._hb("OYUNCU GELİŞİMİ  ·  %s  ·  %s sezonu", "PLAYER DEVELOPMENT  ·  %s  ·  %s season") % [lig.lig_veri().ad, lig.sezon_adi()]))
+	elif g65 == "is": v.add_child(_serit(Lig._hb("İŞ HAYATI  ·  %s", "CAREER  ·  %s") % lig.sezon_adi()))
 	elif g65 == "milli": v.add_child(_serit(Lig._hb("MİLLİ TAKIM  ·  %s", "NATIONAL TEAM  ·  %s") % (Dil.cevir(lig.milli_adi()) if Dil.en else lig.milli_adi())))
 	else: v.add_child(_serit(bas % [lig.lig_veri().ad, lig.sezon_adi()]))
-	var R := lig.gelisim_raporu() if g65 == "gelisim" else lig.sozlesme_raporu() if g65 == "sozlesme" else lig.arama_raporu() if g65 == "ara" else lig.milli_raporu() if g65 == "milli" else lig.kamp_raporu() if kamp else lig.arsiv_raporu() if arsiv else lig.kurul_raporu() if kurul else lig.transfer_raporu() if transfer else lig.altyapi_raporu() if altyapi else lig.haberler() if haber else lig.kulup_raporu() if kulup else lig.sezon_seyri() if seyir else (lig.rakip_raporu() if rakip else lig.istatistik())
+	var R := lig.is_raporu() if g65 == "is" else lig.gelisim_raporu() if g65 == "gelisim" else lig.sozlesme_raporu() if g65 == "sozlesme" else lig.arama_raporu() if g65 == "ara" else lig.milli_raporu() if g65 == "milli" else lig.kamp_raporu() if kamp else lig.arsiv_raporu() if arsiv else lig.kurul_raporu() if kurul else lig.transfer_raporu() if transfer else lig.altyapi_raporu() if altyapi else lig.haberler() if haber else lig.kulup_raporu() if kulup else lig.sezon_seyri() if seyir else (lig.rakip_raporu() if rakip else lig.istatistik())
 	if R.is_empty():
 		v.add_child(_ic(_etiket("Haberler ilk hafta oynanınca gelir." if haber else "Sezon seyri ilk hafta oynanınca başlar." if seyir else ("Sezon bitti; rakip raporu yeni sezonda." if rakip else "İstatistikler ilk hafta oynanınca dolar."), 15, SOLUK)))
 		return p
