@@ -179,6 +179,10 @@ func _ready() -> void:
 		lig.kaydet()
 	if _arg.has("ligbas") and lig.var_mi():   # deneme: sıradaki maç için basın toplantısı, ör. --ligbas=1 (0.15.0)
 		lig.d.bas = int(_arg.ligbas); lig.mesaj = lig.basin_soru() + " " + Lig.basin_cevap(lig.basin()); lig.kaydet()
+	if _arg.has("ligkov") and lig.var_mi():   # deneme: görevden alınma ekranı (G144), ör. --ligkov / --ligkov=istifa
+		lig.gorunum = "tablo"
+		if str(_arg.ligkov) == "istifa": lig._istifa_onay = Time.get_ticks_msec() / 1000.0; lig.istifa_et()
+		else: lig._is_kovul("hafta")
 	if _arg.has("ligprim") and lig.var_mi():   # deneme: sıradaki maç için galibiyet primi, ör. --ligprim=2 (0.16.0)
 		lig.d.prim = int(_arg.ligprim); lig.prim_degistir(0)
 	# ilk açılış: dil sorusu (CBM izleme modunda, VR'de — orada menüde Dil / Language satırı var — ve denemelerde sorulmaz)
