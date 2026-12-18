@@ -87,10 +87,11 @@ func _init() -> void:
 		# simülasyonda satan kulüp oyuncumuzla gol atamaz
 		_h(not (L.d.golcu[satici] as Array).any(func(g): return str(g[0]) == str(x1.n)), "satan kulübün golcü listesinde")
 		# ara dönem + Tam Sürüm kilidi
-		while int(L.d.hafta) < maxi(L.ucretsiz_hafta(), L.ara_bas_hafta()): L.haftayi_simule()
+		while int(L.d.hafta) < L.ara_bas_hafta(): L.haftayi_simule()
 		_h(L.transfer_donemi() == 2, "ara dönem açılmadı")
 		_h(L.transfer_hak() == Lig.TR_HAK, "ara dönemde hak yenilenmedi")
 		TamSurum.magaza = "sahte"; TamSurum.alindi = false
+		L.d.sinir23 = L.toplam_hafta()   # 23 kuralı: kilidi bu haftaya getir (ücretsiz haftalar bitmiş gibi)
 		_h(L.tam_kilit(), "ara dönemde kilit yok")
 		if L.tam_kilit():
 			L.gorunum = "transfer"; var yi2 := L.satirlar().find("Transfer yap")

@@ -77,12 +77,13 @@ func _init() -> void:
 		# yaz dönemi bitsin, toplantı kapalı; devre arası açık
 		while L.transfer_donemi() == 1: L.hafta_bitir()
 		_h(not L.kurul_acik(), "dönem dışında açık")
-		while int(L.d.hafta) < maxi(L.ucretsiz_hafta(), L.ara_bas_hafta()): L.hafta_bitir()
+		while int(L.d.hafta) < L.ara_bas_hafta(): L.hafta_bitir()
 		_h(L.kurul_acik(), "devre arası toplantı kapalı")
 		# haberler hafta listesinde
 		_h(L.haber_haftalari().any(func(x): return (x[1] as Array).any(func(y): return "Yönetim kurulu" in str(y[0]))), "haber listesinde kurul yok")
 		# Tam Sürüm kilidi: devre arasında sunulamaz
 		TamSurum.magaza = "sahte"; TamSurum.alindi = false
+		L.d.sinir23 = L.toplam_hafta()   # 23 kuralı: ücretsiz haftalar bitmiş kayıt
 		if L.gorunum != "kurul": L.bas(L.satirlar().find("Kurul"))
 		_h(L.tam_kilit(), "kilit")
 		var si := L.satirlar().find("Kurula sun")
