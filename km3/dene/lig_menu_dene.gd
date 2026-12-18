@@ -25,7 +25,7 @@ func _ulasilan() -> Array:
 				if a[1] != "" and L.satirlar().has(a[1]): u.append(a[1])
 		if L.satirlar().has("Kupalar"): u.append("Kupalar")   # Dünya sekmesindeki hap
 		# sabit yerleri olan satırlar: haftalık kararlar Genel Bakış'ta, "Ligi bırak" Kulüp sekmesinde (aşağıda ayrıca denenir)
-		u.append_array(LigEkran.HAFTALIK + LigEkran.KARAR + ["Ligi bırak", "Maç raporu"])
+		u.append_array(LigEkran.HAFTALIK + LigEkran.KARAR + ["Ligi bırak", "İstifa et", "Maç raporu"])   # G144: İstifa et de Kulüp sekmesinde
 		if E.sekme != "ana": u.append("Ana menü")   # bölümden ◀ ile menüye, menüden ◀ ile ana menüye (PES düzeni)
 	return u
 
@@ -79,6 +79,7 @@ func _init() -> void:
 		_h(E._ozel == "" or E._odak.has(E._ozel), "menüde odak kayboldu")
 		E.sekme_ac("kulup")
 		_h(E._odak.has("Ligi bırak"), "Kulüp sekmesinde 'Ligi bırak' yok")
+		_h(E._odak.has("İstifa et"), "Kulüp sekmesinde 'İstifa et' yok")   # G144
 		E.sekme_ac("genel")
 		# ‹ › seçici: antrenman değeri değişir
 		var a0 := L.antrenman()

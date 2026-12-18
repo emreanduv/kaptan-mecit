@@ -74,7 +74,10 @@ func _init() -> void:
 			L2.haftayi_simule()
 		for z in L2.d.kart: sarilar += int(L2.d.kart[z][0])
 		var hf := L2.hafta_sayisi()
-		if sarilar < hf or sarilar > hf * 4: hata += 1; print("HATA sezon sarı sayısı ", sarilar, " / ", hf)
+		# Sezonda maç başına ortalama ≈1,5 sarı (Poisson 1,8 × hakem sertliği; ikinci sarılar kırmızıya döner). 12 sezonluk
+		# ölçümde 34 haftada 40–57 sarı; alt sınır hafta sayısıyken 38 haftalık ligde 36 çıktı (CI, 18 Ara 2026). Alt sınır
+		# maç başına 0,75: ortalamanın yarısı, ≈5 standart sapma aşağısı; kart üretilmezse yine yakalar.
+		if sarilar < hf * 3 / 4 or sarilar > hf * 4: hata += 1; print("HATA sezon sarı sayısı ", sarilar, " / ", hf)
 		print("lig ", li, ": sezonda sarı ", sarilar, " · ceza haberi ", (L2.d.kartg as Array).size())
 		# yeni sezon: kartlar sıfır
 		L2.sonraki_sezon()

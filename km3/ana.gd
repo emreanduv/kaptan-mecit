@@ -179,6 +179,16 @@ func _ready() -> void:
 		lig.kaydet()
 	if _arg.has("ligbas") and lig.var_mi():   # deneme: sıradaki maç için basın toplantısı, ör. --ligbas=1 (0.15.0)
 		lig.d.bas = int(_arg.ligbas); lig.mesaj = lig.basin_soru() + " " + Lig.basin_cevap(lig.basin()); lig.kaydet()
+	if _arg.has("ligsoy") and lig.var_mi() and not lig.bitti():   # deneme: bu haftaya giden söylentisi (G31)
+		var K: Array = lig.kadro_satirlari().filter(func(x): return x[5])
+		if not lig.d.has("sy"): lig.d.sy = {}
+		lig.d.sy[str(int(lig.d.hafta))] = {"t": "g", "n": str(K[9][2]), "m": str(K[9][1]), "ye": int(K[9][3]), "k": "Madrid Beyaz", "b": 42.0}
+		lig.d.sy[str(int(lig.d.hafta) - 1)] = {"t": "a", "n": "Deneme Oyuncu", "m": "SF", "ye": 70, "k": str(lig.takim((lig.biz() + 3) % 18).ad), "b": 8.5}
+		lig.gorunum = str(_arg.ligsoy) if str(_arg.ligsoy) != "" and str(_arg.ligsoy) != "1" else "tablo"
+	if _arg.has("ligkov") and lig.var_mi():   # deneme: görevden alınma ekranı (G144), ör. --ligkov / --ligkov=istifa
+		lig.gorunum = "tablo"
+		if str(_arg.ligkov) == "istifa": lig._istifa_onay = Time.get_ticks_msec() / 1000.0; lig.istifa_et()
+		else: lig._is_kovul("hafta")
 	if _arg.has("ligprim") and lig.var_mi():   # deneme: sıradaki maç için galibiyet primi, ör. --ligprim=2 (0.16.0)
 		lig.d.prim = int(_arg.ligprim); lig.prim_degistir(0)
 	# ilk açılış: dil sorusu (CBM izleme modunda, VR'de — orada menüde Dil / Language satırı var — ve denemelerde sorulmaz)
@@ -725,6 +735,7 @@ func _olay(o: Array) -> void:
 			afis_goster({"S": "SARI KART", "K": "KIRMIZI KART", "K2": "İKİNCİ SARI · KIRMIZI"}[o[1]], o[2], 2.6)
 		"degisiklik", "kaleci_degisti": _yeniden_kur(o[1])
 		"gol_iptal":
+			if stad_muzik: stad_muzik.gol_iptal()   # Emre, 18 Ara 2026: iptal edilen golün müziği çalmaya devam etmesin
 			_tabela(); ses.taraftar(_y(int(o[1])), "yuh"); ses.taraftar(_y(1 - int(o[1])), "alkis", 1.2)
 		"atildi":
 			for f in oyuncular:
@@ -846,12 +857,13 @@ var _devre_olay: Array = []
 var _devre_gizli: Array = []
 var _devre_hud := true
 var _devre_muzik := false
+var _devre_donuldu := false   # ikinci yarı dizilişi kuruldu mu (kulübe kapanınca atlanmasın; Emre, 18 Ara 2026)
 
 func _tunel() -> Vector2: return Vector2(PW + 2.5, PL / 2)      # ana tribünün altı, orta çizgi hizası (yayın kamerası tarafı)
 
 func _devre_baslat() -> void:
 	if M == null or M.demo or vr != null or dis != null or _arg.has("devresiz") or _devre_t >= 0.0: return
-	_devre_t = 0.0; _devre_menu = false; _devre_muzik = false
+	_devre_t = 0.0; _devre_menu = false; _devre_muzik = false; _devre_donuldu = false
 	_devre_hedef.clear(); _devre_bas.clear(); _devre_olay.clear(); _devre_gizli.clear()
 	_devre_hud = bilgi.visible; bilgi.visible = false
 	Futbolcu.seremoni = true      # kaleciler hazır duruşa geçmez
@@ -862,7 +874,12 @@ func _devre_kare(dt: float) -> void:
 	if menu_acik:
 		_devre_menu = true; return       # yedek kulübesi açıkken sinema durur
 	if _devre_menu and _devre_t < DEVRE_ARA:
-		_devre_menu = false; _devre_t = DEVRE_ARA     # kulübe kapandı: oyuncular sahaya dönsün
+		# kulübe kapandı: oyuncular sahaya dönsün. Eskiden _devre_t doğrudan DEVRE_ARA yapılıyordu; aşağıdaki "t0 < DEVRE_ARA"
+		# sınaması hiç tutmadığı için dönüş kurulmuyor, oyuncular tünelde görünmez kalıyor, sahada yalnız gölgeleri
+		# görünüyordu (Emre, 18 Ara 2026, takım konuşmasından sonra). Dönüş artık burada kurulur.
+		_devre_menu = false; _devre_t = DEVRE_ARA
+		_devre_donus_kur()
+		return
 	var t0 := _devre_t
 	_devre_t += dt
 	var t := _devre_t
@@ -873,7 +890,7 @@ func _devre_kare(dt: float) -> void:
 	if t < DEVRE_ARA:
 		_devre_yuru_tunele(dt)
 	else:
-		if t0 < DEVRE_ARA: _devre_donus_kur()
+		if not _devre_donuldu: _devre_donus_kur()
 		_devre_yuru_sahaya(dt, t - DEVRE_ARA)
 		if t0 < DEVRE_SON - 2.0 and t >= DEVRE_SON - 2.0 and stad_muzik: stad_muzik.sondur(1.8)
 	if t >= DEVRE_SON: _devre_bitir()
@@ -900,6 +917,8 @@ func _devre_yuru_tunele(dt: float) -> void:
 
 # kaleler değişir, ikinci yarı dizilişi kurulur; herkes tünel ağzından sırayla çıkar
 func _devre_donus_kur() -> void:
+	if _devre_donuldu: return
+	_devre_donuldu = true
 	M.devre_bitir()
 	_devre_olay = M.olaylar.duplicate(); M.olaylar.clear()       # "2. YARI" afişi ve düdük dönüşten sonra
 	var tn := _tunel()
@@ -937,7 +956,9 @@ func _devre_yuru_sahaya(dt: float, gecen: float) -> void:
 
 func _devre_bitir() -> void:
 	if _devre_t < 0.0: return
-	if _devre_t < DEVRE_ARA: _devre_donus_kur()
+	_devre_donus_kur()   # kurulmadıysa (kendini korur)
+	for f: Futbolcu in oyuncular:   # tünelde kimse görünmez kalmasın (oyundan atılan M.P'de yok, gizli kalır)
+		if M.P.has(f.get_meta("oy")): f.visible = true
 	_devre_t = -1.0
 	for i in mini(M.P.size(), _devre_hedef.size()):
 		var p = M.P[i]; p.x = _devre_hedef[i].x; p.y = _devre_hedef[i].y; p.vx = 0; p.vy = 0; p.dx = 0; p.dy = M.fwd_of(p.team)
@@ -1076,6 +1097,9 @@ func _spiker_olay(o: Array) -> void:
 				"DEVRE ARASI": spiker.soyle("devre")
 				"2. YARI": spiker.soyle("ikinci")
 				"MAÇ SONU": spiker.soyle("bitis"); _stad("bitis", .8)
+				"VAR":   # gol incelemesi: stat müziği kısılır; karar geçerliyse geri gelir (iptal "gol_iptal" olayında susar)
+					if stad_muzik and str(o[2]) == "GOL GEÇERLİ": stad_muzik.acik = ses.acik; stad_muzik.var_gecerli()
+					elif stad_muzik and str(o[2]).ends_with("…"): stad_muzik.var_inceleme()   # inceleme sürüyor
 			if str(o[2]).begins_with("BAŞLAMA VURUŞU"):
 				spiker.soyle("acilis")
 				if _seremoni_oldu: stad_muzik.sondur(1.6)   # takımlar sahada dizildi, müzik çaldı: düdükle kısılır

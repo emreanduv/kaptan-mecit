@@ -58,6 +58,27 @@ func sondur(sure := 1.5) -> void:
 	_tw.tween_property(_oy, "volume_db", -60.0, sure)
 	_tw.tween_callback(_oy.stop)
 
+# VAR golü incelerken stat hoparlörü kısılır, karar beklenir (Emre, 18 Ara 2026: gol VAR'da iptal oldu, müzik çalmaya devam etti)
+func var_inceleme() -> void:
+	if not (_gol_acik or _bekleyen != null): return
+	_anons_bekle = 0.0; _kuyruk.clear()
+	if _bekleyen != null: _bekleyen = null; return   # müzik daha başlamadıysa hiç başlamaz; gol geçerli sayılırsa yeniden çalar
+	if not _oy.playing: return
+	if _tw and _tw.is_valid(): _tw.kill()
+	_tw = create_tween(); _tw.tween_property(_oy, "volume_db", SES.gol - 16.0, 0.8)
+
+func var_gecerli() -> void:   # gol geçerli: müzik eski sesine döner (ya da hiç başlamadıysa şimdi başlar)
+	if not acik: return
+	if not _oy.playing:
+		cal("gol"); return
+	if not _gol_acik: return
+	if _tw and _tw.is_valid(): _tw.kill()
+	_tw = create_tween(); _tw.tween_property(_oy, "volume_db", SES.gol, 0.8)
+
+func gol_iptal() -> void:   # VAR golü iptal etti: gol müziği ve numara anonsu susar
+	_gol_acik = false; _bekleyen = null; _kuyruk.clear(); _anons_bekle = 0.0; _anons.stop()
+	sondur(1.0)
+
 func sustur() -> void:
 	_gol_acik = false
 	_oy.stop(); _bekleyen = null; _anons.stop(); _kuyruk.clear(); _anons_bekle = 0.0
