@@ -59,7 +59,7 @@ func _init() -> void:
 		# haber
 		var w := maxi(0, int(x.h) - 1)
 		_h(L.teklif_haberleri(w).any(func(t): return str(x.n) in t and t.begins_with("Teklif: ")), "teklif haberi")
-		# Tam Sürüm kilidi: kilit ilk yarıdan sonra; yaz döneminde yok, ara dönemde var (bkz. aşağı)
+		# Tam Sürüm kilidi (23 kuralı): yaz döneminde yok; ara dönemde sınır gelmiş kayıtta var (bkz. aşağı)
 		_h(not L.tam_kilit(), "yazın kilit")
 		var yol := toplam % 3   # 0 kabul, 1 pazarlık, 2 ret
 		var kasa0 := L.kasa(); var ts0 := L.mal("ts"); var k := int(x.k)
@@ -114,12 +114,13 @@ func _init() -> void:
 			_h(L.transfer_adaylar().all(func(a): return str(a.n) != str(x.n)), "satılan oyuncu gözlemci listesinde")
 		# ara dönemde Tam Sürüm kilidi: teklif satırları çalışmaz
 		var L4 := Lig.new(veri); L4.yukle()
-		while L4.var_mi() and not L4.bitti() and int(L4.d.hafta) < maxi(L4.ucretsiz_hafta(), L4.ara_bas_hafta()): L4.hafta_bitir()
+		while L4.var_mi() and not L4.bitti() and int(L4.d.hafta) < L4.ara_bas_hafta(): L4.hafta_bitir()
 		if L4.var_mi() and L4.transfer_donemi() == 2:
 			L4.d.tt = L4.teklifler().filter(func(t): return str(t.dur) != "b")
 			L4.d.tt.append({"n": "Deneme Oyuncu", "m": "MOS", "y": "", "ca": 100.0, "no": 99, "k": (L4.biz() + 1) % 10, "b": 1.0, "h": int(L4.d.hafta), "s": int(L4.d.sezon), "dur": "b"})
 			L4.gorunum = "transfer"
 			TamSurum.magaza = "sahte"; TamSurum.alindi = false
+			L4.d.sinir23 = L4.toplam_hafta()   # 23 kuralı: ücretsiz haftalar bitmiş kayıt
 			var j := L4.satirlar().find("Teklifi kabul et")
 			_h(j > 0 and L4.bas(j) == "" and not L4.teklif().is_empty(), "kilitliyken teklif kabul edildi")
 			TamSurum.alindi = true
@@ -136,7 +137,7 @@ func _init() -> void:
 				L.teklif_ret()
 			L.hafta_bitir()
 			_h(L._donem_teklifleri(1).size() <= Lig.TT_TEKLIF, "dönem teklif sınırı")
-		_h(L.transfer_donemi() == 0 or int(L.d.hafta) >= L.ucretsiz_hafta(), "dönem")
+		_h(L.transfer_donemi() == 0 or int(L.d.hafta) >= L.ara_bas_hafta(), "dönem")
 		# kayıt / yükleme
 		var n_tt := L.teklifler().size(); var n_tg := L.gidenler().size()
 		var L2 := Lig.new(veri); L2.yukle()
