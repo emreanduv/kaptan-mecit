@@ -857,12 +857,13 @@ var _devre_olay: Array = []
 var _devre_gizli: Array = []
 var _devre_hud := true
 var _devre_muzik := false
+var _devre_donuldu := false   # ikinci yarı dizilişi kuruldu mu (kulübe kapanınca atlanmasın; Emre, 18 Ara 2026)
 
 func _tunel() -> Vector2: return Vector2(PW + 2.5, PL / 2)      # ana tribünün altı, orta çizgi hizası (yayın kamerası tarafı)
 
 func _devre_baslat() -> void:
 	if M == null or M.demo or vr != null or dis != null or _arg.has("devresiz") or _devre_t >= 0.0: return
-	_devre_t = 0.0; _devre_menu = false; _devre_muzik = false
+	_devre_t = 0.0; _devre_menu = false; _devre_muzik = false; _devre_donuldu = false
 	_devre_hedef.clear(); _devre_bas.clear(); _devre_olay.clear(); _devre_gizli.clear()
 	_devre_hud = bilgi.visible; bilgi.visible = false
 	Futbolcu.seremoni = true      # kaleciler hazır duruşa geçmez
@@ -873,7 +874,12 @@ func _devre_kare(dt: float) -> void:
 	if menu_acik:
 		_devre_menu = true; return       # yedek kulübesi açıkken sinema durur
 	if _devre_menu and _devre_t < DEVRE_ARA:
-		_devre_menu = false; _devre_t = DEVRE_ARA     # kulübe kapandı: oyuncular sahaya dönsün
+		# kulübe kapandı: oyuncular sahaya dönsün. Eskiden _devre_t doğrudan DEVRE_ARA yapılıyordu; aşağıdaki "t0 < DEVRE_ARA"
+		# sınaması hiç tutmadığı için dönüş kurulmuyor, oyuncular tünelde görünmez kalıyor, sahada yalnız gölgeleri
+		# görünüyordu (Emre, 18 Ara 2026, takım konuşmasından sonra). Dönüş artık burada kurulur.
+		_devre_menu = false; _devre_t = DEVRE_ARA
+		_devre_donus_kur()
+		return
 	var t0 := _devre_t
 	_devre_t += dt
 	var t := _devre_t
@@ -884,7 +890,7 @@ func _devre_kare(dt: float) -> void:
 	if t < DEVRE_ARA:
 		_devre_yuru_tunele(dt)
 	else:
-		if t0 < DEVRE_ARA: _devre_donus_kur()
+		if not _devre_donuldu: _devre_donus_kur()
 		_devre_yuru_sahaya(dt, t - DEVRE_ARA)
 		if t0 < DEVRE_SON - 2.0 and t >= DEVRE_SON - 2.0 and stad_muzik: stad_muzik.sondur(1.8)
 	if t >= DEVRE_SON: _devre_bitir()
@@ -911,6 +917,8 @@ func _devre_yuru_tunele(dt: float) -> void:
 
 # kaleler değişir, ikinci yarı dizilişi kurulur; herkes tünel ağzından sırayla çıkar
 func _devre_donus_kur() -> void:
+	if _devre_donuldu: return
+	_devre_donuldu = true
 	M.devre_bitir()
 	_devre_olay = M.olaylar.duplicate(); M.olaylar.clear()       # "2. YARI" afişi ve düdük dönüşten sonra
 	var tn := _tunel()
@@ -948,7 +956,9 @@ func _devre_yuru_sahaya(dt: float, gecen: float) -> void:
 
 func _devre_bitir() -> void:
 	if _devre_t < 0.0: return
-	if _devre_t < DEVRE_ARA: _devre_donus_kur()
+	_devre_donus_kur()   # kurulmadıysa (kendini korur)
+	for f: Futbolcu in oyuncular:   # tünelde kimse görünmez kalmasın (oyundan atılan M.P'de yok, gizli kalır)
+		if M.P.has(f.get_meta("oy")): f.visible = true
 	_devre_t = -1.0
 	for i in mini(M.P.size(), _devre_hedef.size()):
 		var p = M.P[i]; p.x = _devre_hedef[i].x; p.y = _devre_hedef[i].y; p.vx = 0; p.vy = 0; p.dx = 0; p.dy = M.fwd_of(p.team)
