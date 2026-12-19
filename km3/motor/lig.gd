@@ -247,9 +247,15 @@ func yuva_sil(n: int) -> void:
 		# çalışan kariyer: önce dosyalar (yan kopyalarıyla) silinir ve doğrulanır; biri kalırsa bellekteki kariyer, kart ve
 		# Sil kalır (yeniden denenebilir); ancak hepsi silinince bellek boşalır
 		if not Kariyer.calisani_sil():
+			_calisani_geri_yaz()   # yarısı silinen dosyalar bellekten geri yazılır: kapanırsa karışık kayıt kalmaz
 			mesaj = _hb("%d. kariyer tam silinemedi; yeniden dene.", "Career %d could not be fully deleted; try again.") % n; return
 		_bellek_bosalt(); _aktif_oz = {}
 	mesaj = _hb("%d. kariyer silindi.", "Career %d deleted.") % n
+# bellekteki kariyeri çalışan dosyalara yeniden yaz (yarıda kalan çalışan yuva silmesinden sonra)
+func _calisani_geri_yaz() -> void:
+	kaydet()
+	if not kupa.is_empty(): kupa_kaydet()
+	mk_kaydet()
 func _yuva_no(s: String) -> int: return int(s.get_slice(" ", s.get_slice_count(" ") - 1))
 
 # ---------- sezon ----------

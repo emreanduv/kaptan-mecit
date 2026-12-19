@@ -80,10 +80,24 @@ static func _yaz(b: Dictionary) -> bool:
 	DirAccess.make_dir_recursive_absolute(DIZIN)
 	if _kurtarma_bekliyor:
 		# yalnız taşımayı yeniden dene (bellekteki _b ve kaynak metin korunur); olmazsa kurtarılan tek kopya yerinde kalır
-		if not _ana_yap(str(_kurtarma[0]), str(_kurtarma[1])): return false
+		if not _tasi_yeniden(): return false
 		_kurtarma_bekliyor = false
 	if not _guvenli_yaz(BILGI, JSON.stringify(b)): return false
 	_b = b
+	return true
+
+# bekleyen kurtarmayı bellekteki doğrulanmış metinle tamamla: kaynak dosya yeniden okunmaz ve yeniden adlandırılmaz
+# (bu arada kesilmiş ya da okunamayan .tmp ana dosyaya taşınıp geri okuma tutmayınca ikinci bir deneme gerekiyordu).
+# Ana dosyaya bu metin yazılır, geri okunup doğrulanır; ancak o zaman kaynak .tmp silinir. Yazılamazsa false.
+static func _tasi_yeniden() -> bool:
+	var kaynak := str(_kurtarma[0]); var metin := str(_kurtarma[1])
+	if metin.is_empty(): return false
+	if not (FileAccess.file_exists(BILGI) and FileAccess.get_file_as_string(BILGI) == metin):
+		var g := FileAccess.open(BILGI, FileAccess.WRITE)
+		if g == null: return false
+		g.store_string(metin); g.close()
+		if FileAccess.get_file_as_string(BILGI) != metin: return false
+	if not kaynak.ends_with(".eski") and FileAccess.file_exists(kaynak): DirAccess.remove_absolute(ProjectSettings.globalize_path(kaynak))
 	return true
 
 static func _yuva(n: int) -> String: return DIZIN + "/" + str(n)

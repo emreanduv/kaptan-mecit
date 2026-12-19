@@ -247,6 +247,10 @@ func _init() -> void:
 	Kariyer._b = {}
 	var L9 := Lig.new(veri)
 	_h(L9.kariyer_kilit and FileAccess.get_file_as_string(Kariyer.BILGI + ".tmp") == tmpMetin, "taşınamayan kurtarma kopyası korunmadı ya da kilit yok")
+	# #79 ikinci tur: yeniden denemeden önce .tmp okunamaz hâle gelirse (geçici okuma hatası / kesik kopya) bekleme
+	# sürer; engel kalkınca ana dosyaya bellekteki doğrulanmış metin yazılır (tek dokunuşta)
+	ft = FileAccess.open(Kariyer.BILGI + ".tmp", FileAccess.WRITE); ft.store_string("{yarim"); ft.close()
+	_h(not Kariyer._yaz(Kariyer._bilgi().duplicate(true)) and Kariyer._kurtarma_bekliyor and Kariyer.gecis_var(), "okunamayan .tmp bekleme durumunu bozdu")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Kariyer.BILGI + "/engel")); DirAccess.remove_absolute(ProjectSettings.globalize_path(Kariyer.BILGI))
 	_bas(L9, "Kariyer 3")
 	_h(not L9.kariyer_kilit and Kariyer.aktif() == 3 and not Kariyer.gecis_var(), "engel kalkınca kurtarılan geçiş tamamlanmadı")
