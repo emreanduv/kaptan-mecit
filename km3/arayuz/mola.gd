@@ -162,7 +162,7 @@ func rehber_yukle() -> void:
 	if c.load(AYAR) == OK: _gorulen = c.get_value("rehber", "gorulen", {})
 
 # Verilerimi sil: cihazda tutulan tek dosyayı (rehber ipuçları) siler. İlk çağrı onay ister, 4 sn içinde ikincisi siler.
-var _sil_onay := 0.0
+var _sil_onay := -10.0   # açılıştan sonraki ilk 4 sn içinde ilk dokunuş da onay sorar
 func veri_sil() -> String:
 	var simdi := Time.get_ticks_msec() / 1000.0
 	if simdi - _sil_onay > 4.0:
@@ -171,7 +171,8 @@ func veri_sil() -> String:
 	_sil_onay = 0.0
 	if FileAccess.file_exists(AYAR): DirAccess.remove_absolute(ProjectSettings.globalize_path(AYAR))
 	_gorulen = {}; _sira.clear()
-	if not ana.lig.verileri_sil():   # lig, kupa, milli takım ve kariyer yuvaları (kilitliyken de)
+	var ok: bool = ana.lig.verileri_sil()   # lig, kupa, milli takım ve kariyer yuvaları (kilitliyken de)
+	if not ok or FileAccess.file_exists(AYAR):
 		return "Bazı kayıtlar silinemedi; yeniden dene"
 	return "Cihazdaki verilerin silindi"
 

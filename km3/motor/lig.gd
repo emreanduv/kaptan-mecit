@@ -243,7 +243,12 @@ func yuva_sil(n: int) -> void:
 	# düğmesi kalır, yeniden denenebilir (ChatGPT incelemesi #72, ikinci tur)
 	if not Kariyer.sil(n):
 		mesaj = _hb("%d. kariyer tam silinemedi; yeniden dene.", "Career %d could not be fully deleted; try again.") % n; return
-	if n == Kariyer.aktif(): sil(); _aktif_oz = {}
+	if n == Kariyer.aktif():
+		# çalışan kariyer: bellek boşalır, dosyalar (yan kopyalarıyla) silinir ve doğrulanır; biri kalırsa kart ve Sil kalır
+		_bellek_bosalt()
+		if not Kariyer.calisani_sil():
+			mesaj = _hb("%d. kariyer tam silinemedi; yeniden dene.", "Career %d could not be fully deleted; try again.") % n; return
+		_aktif_oz = {}
 	mesaj = _hb("%d. kariyer silindi.", "Career %d deleted.") % n
 func _yuva_no(s: String) -> int: return int(s.get_slice(" ", s.get_slice_count(" ") - 1))
 

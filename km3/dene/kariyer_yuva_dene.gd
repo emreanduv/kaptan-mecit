@@ -237,6 +237,22 @@ func _init() -> void:
 	L = L7
 	L.secim_ac(); _bas(L, "Kariyer 1")
 	_h(Kariyer.aktif() == 1 and L.var_mi() and int(L.d.takim) == 3, "1. yuva geri gelmedi (kurtarma sonrası)")
+	# #79: kurtarılan .tmp ana dosyaya taşınamazsa (yuvalar.json yerinde boş olmayan klasör) yazılmaz ve kilitlenir;
+	# .tmp'deki geçiş kaybolmaz; engel kalkınca tamamlanır
+	var yeniC := Kariyer._bilgi().duplicate(true); yeniC.gecis = 3
+	var tmpMetin := JSON.stringify(yeniC)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Kariyer.BILGI))
+	ft = FileAccess.open(Kariyer.BILGI + ".tmp", FileAccess.WRITE); ft.store_string(tmpMetin); ft.close()
+	DirAccess.make_dir_recursive_absolute(Kariyer.BILGI + "/engel")
+	Kariyer._b = {}
+	var L9 := Lig.new(veri)
+	_h(L9.kariyer_kilit and FileAccess.get_file_as_string(Kariyer.BILGI + ".tmp") == tmpMetin, "taşınamayan kurtarma kopyası korunmadı ya da kilit yok")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Kariyer.BILGI + "/engel")); DirAccess.remove_absolute(ProjectSettings.globalize_path(Kariyer.BILGI))
+	_bas(L9, "Kariyer 3")
+	_h(not L9.kariyer_kilit and Kariyer.aktif() == 3 and not Kariyer.gecis_var(), "engel kalkınca kurtarılan geçiş tamamlanmadı")
+	L = L9
+	L.secim_ac(); _bas(L, "Kariyer 1")
+	_h(Kariyer.aktif() == 1 and L.var_mi() and int(L.d.takim) == 3, "1. yuva geri gelmedi (taşıma engeli sonrası)")
 	# Verilerimi sil kilitliyken de: çalışan dosyalar, yuvalar ve geçiş işareti gider, kilit kalkar
 	var b5 := Kariyer._bilgi().duplicate(true); b5.gecis = 1; Kariyer._yaz(b5)
 	DirAccess.make_dir_recursive_absolute(engel2)
