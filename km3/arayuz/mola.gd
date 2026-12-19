@@ -3,8 +3,8 @@
 extends RefCounted
 class_name Mola
 
-const SATIRLAR := ["DEVAM ET", "Çıkan", "Giren", "DEĞİŞİKLİĞİ YAP", "Asistan değişiklikleri", "Kamera", "Takım konuşması", "Nasıl oynanır", "MAÇI BIRAK", "Kontrol", "Spiker"]
-const SIRA := [0, 1, 2, 3, 4, 5, 10, 6, 7, 8]   # ekrandaki sıra; 9 (Kontrol) gizli: Emre, 11 Kas 2026 — futbolda dokunmatik daha iyi, klasik kumanda yok
+const SATIRLAR := ["DEVAM ET", "Çıkan", "Giren", "DEĞİŞİKLİĞİ YAP", "Asistan değişiklikleri", "Kamera", "Takım konuşması", "Nasıl oynanır", "MAÇI BIRAK", "Kontrol", "Spiker", "İzleme"]
+const SIRA := [0, 1, 2, 3, 4, 5, 11, 10, 6, 7, 8]   # ekrandaki sıra; 9 (Kontrol) gizli: Emre, 11 Kas 2026 — futbolda dokunmatik daha iyi, klasik kumanda yok
 # takım konuşması (Champion Battle Manager 4.6'daki gibi): ilk yarının başında maç önü, devre arası / ikinci yarının başında devre arası
 const KONUSMA := {"once": ["Sakin olun, oyununuzu oynayın", "Size güveniyorum", "Hırslı olun, her topa basın"],
 	"devre": ["Aynen devam", "Daha fazlasını istiyorum", "Hayal kırıklığına uğradım"]}
@@ -15,6 +15,26 @@ func konus_an() -> String:
 	if M.half == 1 and M.minute() <= 10: return "" if M.konus.has("once") else "once"
 	if M.half == 2 and (M.state == "half" or M.minute() <= 55): return "" if M.konus.has("devre") else "devre"
 	return ""
+# İzleme (Champion Battle Manager 4.28 "Önemli anlar / Tam maç"ın karşılığı; G149, Emre 19 Ara 2026):
+# kendin oynarsın ya da asistan oynar; asistan oynarken "önemli anlar" sakin dakikaları hızla geçer, ceza sahası, duran top,
+# gol ve son saniyeler normal hızda oynar. Sonuç aynı motordan çıkar, yalnız izleme hızı değişir.
+const IZLEME := ["Kendim oynuyorum", "Asistan oynasın · tam maç", "Asistan oynasın · önemli anlar"]
+
+# devre arası oyuncu tablosu (CBM devreOyuncular'ın karşılığı): sahadaki 11, mevki, kondisyon, moral, o ana kadarki maç notu.
+# Satırlar: {no, ad, mevki, kond (0-100), moral, not_, sakat}
+func devre_oyuncular() -> Array:
+	var M = ana.M
+	if M == null or M.demo or not ("oy_ist" in M): return []
+	var notlar := {}
+	for o in M.rapor().oy:
+		if int(o.team) == BIZ: notlar[str(o.n)] = float(o.not_)
+	var moral: String = Lig.moral_adi(M.moral) if int(M.moral) >= 0 else "—"
+	var a: Array = M.P.filter(func(p): return p.team == BIZ and not M.atilan.has(p))
+	a.sort_custom(func(x, y): return "GDOF".find(POZ.get(x.role, "O")) < "GDOF".find(POZ.get(y.role, "O")))
+	return a.map(func(p): return {"no": p.no, "ad": p.n, "mevki": POZ.get(p.role, "O"), "kond": int(round(p.st * 100)), "moral": moral,
+		"not_": notlar.get(str(p.n), 6.0), "sakat": p.inj})
+const POZ := {"GK": "G", "LB": "D", "LCB": "D", "RCB": "D", "RB": "D", "SS": "O", "DM": "O", "CM": "O", "RW": "O", "AM": "F", "ST": "F", "G": "G", "D": "D", "O": "O", "F": "F"}
+
 const MEVKI := {"G": "kaleci", "D": "defans", "O": "orta saha", "F": "forvet"}
 const ROL := {"G": "kaleci", "D": "defans", "O": "orta saha", "F": "forvet"}
 const BIZ := 0
@@ -67,6 +87,7 @@ func deger(i: int) -> String:
 		4: return "Açık" if M.asistan[BIZ] else "Kapalı (sakatlıkta yine girer)"
 		5: return ana.vr.KOLTUKLAR[ana.vr.koltuk] if ana.vr else ana.KAMERALAR[ana.kam_mod]
 		10: return ("On" if ana.spiker.acik else "Off") if Dil.en else ("Açık" if ana.spiker.acik else "Kapalı")
+		11: return IZLEME[ana.izle_kip]
 		9: return "oyun kolu" if ana.vr else ("Klasik kumanda" if ana.klasik else "Dokunmatik çubuk")
 		6:
 			var an := konus_an()
@@ -77,7 +98,7 @@ func deger(i: int) -> String:
 func satir_metni(i: int, secili: bool) -> String:
 	var d := deger(i)
 	var ad: String = ("Koltuk" if ana.vr else "Kamera") if i == 5 else SATIRLAR[i]
-	if i in [1, 2, 4, 5, 9, 10] or (i == 6 and konus_an() != ""): return ("‹  " if secili else "") + ad + ":  " + d + ("  ›" if secili else "")
+	if i in [1, 2, 4, 5, 9, 10, 11] or (i == 6 and konus_an() != ""): return ("‹  " if secili else "") + ad + ":  " + d + ("  ›" if secili else "")
 	return ("»  " if secili else "") + SATIRLAR[i] + (("   ·   " + d) if d != "" else "")
 
 func kay(i: int, d: int) -> void:
@@ -90,6 +111,7 @@ func kay(i: int, d: int) -> void:
 			else: ana._kamera(posmod(ana.kam_mod + d, ana.KAMERALAR.size()))
 		6: konus_sec += d
 		9: pass     # klasik kumanda kaldırıldı
+		11: ana.izle_ayarla(posmod(ana.izle_kip + d, IZLEME.size()))
 		10:
 			ana.spiker.acik = not ana.spiker.acik
 			if not ana.spiker.acik: ana.spiker.sustur()
@@ -116,7 +138,7 @@ func bas(i: int) -> void:
 			ana.mola_bilgi(t); konus_sec = 0
 		7: ana.yardim_goster(not ana.yardim_acik)
 		8: ana.maci_birak()
-		9, 10: kay(i, 1)
+		9, 10, 11: kay(i, 1)
 
 # ---------- rehber: ilk maçlarda, yeri gelince bir kez gösterilen ipuçları ----------
 const AYAR := "user://km3-ayar.cfg"

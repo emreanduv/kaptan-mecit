@@ -465,6 +465,7 @@ func _lig_ciz() -> void:
 	if L.mesaj == "" and L.tam_kilit():   # Tam Sürüm kilidi (hafta sonunda): kısa satır, panele sığsın
 		_mesaj.text = ("Kupalar Tam Sürüm'de" if L.kip == "kupa" else "Ligin devamı ve kupalar Tam Sürüm'de") + "  ·  " + "tek seferlik" + " " + TamSurum.fiyat; _mesaj.font_size = 34
 	if Dil.cevir(_bas.text).length() > 50: _bas.font_size = 50     # İngilizcede "Season over" başlığı panelden taşıyordu
+	if L.secim: _kariyer_secim_ciz(L); return   # KARİYERLER ekranı: lig/kupa tablosu değil, üç yuva
 	if L.kip == "kupa": _kupa_ciz(L); return
 	# tablo
 	var sutun: Array = []
@@ -586,6 +587,23 @@ func _lig_ciz() -> void:
 	else:
 		alt = "Ligini ve kulübünü seç. Her hafta kendi maçını oynarsın; diğer maçlar aynı anda sonuçlanır."
 	_lig_alt.text = alt
+	_lig_eylemler(L)
+
+# KARİYERLER (üç yuva): telefondaki kartların VR karşılığı; çalışan kariyerin lig/kupa tablosu çizilmez
+func _kariyer_secim_ciz(L: Lig) -> void:
+	_bas.text = "KARİYERLER"
+	var sutun: Array = []
+	for c in LIG_SUTUN: sutun.append("")
+	sutun[0] = "#"; sutun[1] = "KARİYER"
+	for n in range(1, Kariyer.SAYI + 1):
+		var o := L.yuva_ozet(n)
+		sutun[0] += "\n" + str(n) + ("  ●" if n == Kariyer.aktif() and not o.is_empty() else "")
+		sutun[1] += "\n" + (str(o.get("kulup", "")) if not o.is_empty() else "—") + "\n" + L.yuva_metni(n)
+		sutun[0] += "\n"
+		for j in range(2, sutun.size()): sutun[j] += "\n\n"
+	for k in _lig_sutun.size(): _lig_sutun[k].text = sutun[k]
+	_lig_biz.visible = false
+	_lig_alt.text = "Kaldığın kariyere devam et, boş yuvada yeni kariyer başlat ya da kayıtlı kariyerini yükle. Silmek için iki kez bas."
 	_lig_eylemler(L)
 
 func _lig_eylemler(L: Lig) -> void:
