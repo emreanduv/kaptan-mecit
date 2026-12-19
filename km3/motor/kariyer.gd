@@ -14,19 +14,54 @@ const BILGI := "user://kariyer/yuvalar.json"
 const DOSYALAR := ["km3-lig.json", "km3-kupa.json", "km3-milli.json"]
 
 static var _b := {}   # yuvalar.json'un bellekteki kopyası (ekran satırları sık sorar)
+# kurtarılan kopya (.tmp/.eski) ana dosyaya taşınamadıysa true: yuvalar.json'a yazılmaz (yazım .tmp'yi keser), önce taşıma
+# yeniden denenir (ChatGPT incelemesi #79)
+static var _kurtarma_bekliyor := false
+static var _kurtarma := ["", ""]   # [kaynak yol, metin]: taşıma yeniden denenirken diske yeniden okunmaz (geçici okuma
+# hatasında bellekteki kurtarılmış bilgi ve bekleme durumu kaybolmasın; ChatGPT incelemesi #79 ikinci tur)
 static func _bilgi() -> Dictionary:
 	if not _b.is_empty(): return _b
 	_b = _oku()
 	return _b
 static func _oku() -> Dictionary:
-	# yuvalar.json yarıda kalmış bir yazımda kaybolduysa doğrulanmış .tmp (yeni) ya da .eski (önceki) kullanılır
+	# yuvalar.json yarıda kalmış bir yazımda kaybolduysa doğrulanmış .tmp (yeni) ya da .eski (önceki) kullanılır ve hemen
+	# ana dosyaya taşınır: sonraki yazım .tmp'yi yeniden açıp keseceği için kurtarılan tek kopya orada bırakılmaz
+	# (ChatGPT incelemesi #72, ikinci tur: ikinci kesintide geçiş işareti kayboluyordu).
+	_kurtarma_bekliyor = false
 	for p in [BILGI, BILGI + ".tmp", BILGI + ".eski"]:
 		if FileAccess.file_exists(p):
-			var j = JSON.parse_string(FileAccess.get_file_as_string(p))
+			var metin := FileAccess.get_file_as_string(p)
+			var j = JSON.parse_string(metin)
 			if j is Dictionary:
 				if not (j.get("ozet") is Dictionary): j.ozet = {}
+				if p != BILGI:
+					_kurtarma = [p, metin]
+					_kurtarma_bekliyor = not _ana_yap(p, metin)
 				return j
 	return {"aktif": 1, "ozet": {}}
+
+# kurtarılan kopyayı ana dosya yap: bozuk ana dosya kalktıysa yeniden adlandır (üstüne yazmaz; web ve mobilde de doğru),
+# olmazsa ana dosyaya doğrudan yaz. Kaynak yalnız ana dosya doğrulanınca .tmp ise silinir. Ana dosya doğrulandıysa true.
+static func _ana_yap(kaynak: String, metin: String) -> bool:
+	var gb := ProjectSettings.globalize_path(BILGI)
+	if FileAccess.file_exists(BILGI):
+		# ana dosya yalnız gerçekten bozuksa silinir: okunamadıysa (geçici hata) ya da geçerliyse dokunulmaz (#79 üçüncü tur)
+		var mevcut := FileAccess.get_file_as_string(BILGI)
+		if FileAccess.get_open_error() != OK: return false
+		if mevcut == metin:   # taşıma önceden olmuş (doğrulama okuması aksamıştı)
+			if not kaynak.ends_with(".eski") and FileAccess.file_exists(kaynak): DirAccess.remove_absolute(ProjectSettings.globalize_path(kaynak))
+			return true
+		if JSON.parse_string(mevcut) is Dictionary: return false
+		DirAccess.remove_absolute(gb)
+		if FileAccess.file_exists(BILGI): return false
+	if not kaynak.ends_with(".eski") and DirAccess.rename_absolute(ProjectSettings.globalize_path(kaynak), gb) == OK:
+		return FileAccess.get_file_as_string(BILGI) == metin
+	var g := FileAccess.open(BILGI, FileAccess.WRITE)
+	if g == null: return false
+	g.store_string(metin); g.close()
+	if FileAccess.get_file_as_string(BILGI) != metin: return false
+	if not kaynak.ends_with(".eski"): DirAccess.remove_absolute(ProjectSettings.globalize_path(kaynak))
+	return true
 
 # metni hedefe güvenle yaz: önce hedef.tmp, geri oku ve doğrula; eski hedef .eski olur, .tmp yerine konur, .eski silinir.
 # Hangi adımda kesilirse kesilsin elde ya eski ya yeni tam bir kopya kalır. Başarısızsa hedef olduğu gibi kalır.
@@ -51,8 +86,33 @@ static func _guvenli_yaz(hedef: String, metin: String) -> bool:
 # bellekteki kopya yalnız diske yazım başarılı olunca değişir (bellek ve disk ayrışmaz)
 static func _yaz(b: Dictionary) -> bool:
 	DirAccess.make_dir_recursive_absolute(DIZIN)
+	if _kurtarma_bekliyor:
+		# yalnız taşımayı yeniden dene (bellekteki _b ve kaynak metin korunur); olmazsa kurtarılan tek kopya yerinde kalır
+		if not _tasi_yeniden(): return false
+		_kurtarma_bekliyor = false
 	if not _guvenli_yaz(BILGI, JSON.stringify(b)): return false
 	_b = b
+	return true
+
+# bekleyen kurtarmayı bellekteki doğrulanmış metinle tamamla: kaynak dosya yeniden okunmaz ve yeniden adlandırılmaz
+# (bu arada kesilmiş ya da okunamayan .tmp ana dosyaya taşınıp geri okuma tutmayınca ikinci bir deneme gerekiyordu).
+# Ana dosyaya bu metin yazılır, geri okunup doğrulanır; ancak o zaman kaynak .tmp silinir. Yazılamazsa false.
+static func _tasi_yeniden() -> bool:
+	var kaynak := str(_kurtarma[0]); var metin := str(_kurtarma[1])
+	if metin.is_empty(): return false
+	var ayni := false
+	if FileAccess.file_exists(BILGI):
+		# ana dosya okunamıyorsa ya da başka bir geçerli bilgiyse üstüne yazılmaz (eski yedek yenisini ezmesin; #79 üçüncü tur)
+		var mevcut := FileAccess.get_file_as_string(BILGI)
+		if FileAccess.get_open_error() != OK: return false
+		ayni = mevcut == metin
+		if not ayni and JSON.parse_string(mevcut) is Dictionary: return false
+	if not ayni:
+		var g := FileAccess.open(BILGI, FileAccess.WRITE)
+		if g == null: return false
+		g.store_string(metin); g.close()
+		if FileAccess.get_file_as_string(BILGI) != metin: return false
+	if not kaynak.ends_with(".eski") and FileAccess.file_exists(kaynak): DirAccess.remove_absolute(ProjectSettings.globalize_path(kaynak))
 	return true
 
 static func _yuva(n: int) -> String: return DIZIN + "/" + str(n)
@@ -104,17 +164,40 @@ static func onar() -> bool:
 
 # yuvayı sil; bir dosya bile silinemezse özet kalır (kart ve Sil düğmesi görünür, yeniden denenebilir)
 static func sil(n: int) -> bool:
+	if not _yuva_dosyalarini_sil(n): return false
+	var b := _bilgi().duplicate(true); b.ozet.erase(str(n))
+	return _yaz(b)
+
+# çalışan dosyaları ve yarım kalmış .tmp/.eski kopyalarını sil; biri bile kalırsa false
+# yalnız yuvanın dosyalarını sil (yuvalar.json'a yazmaz); biri bile kalırsa false
+static func _yuva_dosyalarini_sil(n: int) -> bool:
 	var tamam := true
 	for a in DOSYALAR:
 		for p in [_yuva(n) + "/" + a, _yuva(n) + "/" + a + ".tmp", _yuva(n) + "/" + a + ".eski"]:
 			if FileAccess.file_exists(p): DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 			if FileAccess.file_exists(p): tamam = false
-	if not tamam: return false
-	var b := _bilgi().duplicate(true); b.ozet.erase(str(n))
-	return _yaz(b)
+	return tamam
 
-static func hepsini_sil() -> void:
-	for n in range(1, SAYI + 1): sil(n)
+static func calisani_sil() -> bool:
+	var tamam := true
+	for a in DOSYALAR:
+		for p in ["user://" + a, "user://" + a + ".tmp", "user://" + a + ".eski"]:
+			if FileAccess.file_exists(p): DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+			if FileAccess.file_exists(p): tamam = false
+	return tamam
+
+# Verilerimi sil: önce çalışan dosyalar (ve yarım kalmış .tmp/.eski kopyaları), sonra yuvalar, en son yuvalar.json.
+# Çalışan bir dosya silinemezse yuvalar.json (ve içindeki geçiş işareti) kalır: karışık kayıt "1. kariyer" diye açılmaz.
+static func hepsini_sil() -> bool:
+	if not calisani_sil(): return false
+	# toplu silmede yuvalar.json yeniden yazılmaz (yazılamasa da dosyalar silinir); her yuva denenir, biri kalırsa
+	# yuvalar.json ve geçiş işareti de kalır (yeniden denenebilir)
+	var tamam := true
+	for n in range(1, SAYI + 1):
+		if not _yuva_dosyalarini_sil(n): tamam = false
+	if not tamam: return false
 	for p in [BILGI, BILGI + ".tmp", BILGI + ".eski"]:
 		if FileAccess.file_exists(p): DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
-	_b = {}
+		if FileAccess.file_exists(p): tamam = false
+	_b = {}; _kurtarma_bekliyor = false; _kurtarma = ["", ""]
+	return tamam
