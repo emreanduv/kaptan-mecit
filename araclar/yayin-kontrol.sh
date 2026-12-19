@@ -3,6 +3,11 @@
 # Kullanım: yayin-kontrol.sh <dal> <sürüm> <SON-SURUM dosyası>
 # Uygulamanın ana ekranı açılış (www/index.html) + Klasik (www/klasik/index.html); standart özellikler Klasik'te.
 set -u
+# Otomatik çapraz derç (Emre, 19 Ara 2026): KM ↔ CBM eşleme raporu KIRMIZI iken mağaza derlemesi alınmaz (beta/TestFlight serbest).
+ESLEME="$(cd "$(dirname "$0")/.." && pwd)/ESLEME-RAPORU.md"
+if [ "${KIP:-yayin}" != "beta" ] && [ -f "$ESLEME" ] && grep -q 'durum: \*\*KIRMIZI' "$ESLEME"; then
+  echo "✗ KM ↔ CBM eşleme raporu KIRMIZI: karşı tarafa derç edilmemiş özellik var (ESLEME-RAPORU.md, araclar/ortak-ozellikler.json). Önce derç, sonra mağaza."; exit 1
+fi
 DAL="$1"; SURUM="$2"; SON="$3"; HATA=0
 hata() { echo "::error::$1"; HATA=1; }
 # Kümülatif beta (AGENTS.md "Beta"): KIP=beta yalnız beta dalını kabul eder ve yalnız TestFlight'a gider; mağaza derlemesi hep main.

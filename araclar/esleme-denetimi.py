@@ -108,6 +108,30 @@ for ad, yol in (('KM', os.path.join(A.km, 'www')), ('CBM', A.cbm_www)):
 
 # Rapor
 simdi = dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).strftime('%d.%m.%Y %H:%M')
+# ---------- ortak özellikler (araclar/ortak-ozellikler.json): bir tarafa giren özellik ötekinde de var mı ----------
+try:
+    OZ = json.load(open(os.path.join(A.km, 'araclar', 'ortak-ozellikler.json'), encoding='utf-8'))['ozellikler']
+except Exception as e:
+    OZ = []; uyari.append(f'Ortak özellik listesi okunamadı: {e}')
+bugun = dt.date.today().isoformat()
+def iz(kok, x):
+    try: return bool(re.search(x[1], open(os.path.join(kok, x[0]), encoding='utf-8').read()))
+    except Exception: return False
+esit_say = 0
+for o in OZ:
+    if o.get('durum') == 'uymaz': continue
+    k, c = iz(A.km, o['km']), iz(A.cbm_src, o['cbm'])
+    if k and c:
+        esit_say += 1
+        if o.get('durum') == 'bekliyor': uyari.append(f'Ortak özellik "{o["ad"]}" artık iki tarafta da var → ortak-ozellikler.json\'da durumunu "esit" yap.')
+        continue
+    eksik = 'Kaptan Mecit' if not k else 'CBM'
+    if o.get('durum') == 'esit' or (o.get('son') and o['son'] < bugun):
+        kritik.append(f'Ortak özellik "{o["ad"]}" {eksik}\'te yok' + (f' (son tarih {o["son"]} geçti)' if o.get('son') else '') + ' → karşı tarafa derç edilmeden yayın yok.')
+    else:
+        uyari.append(f'Ortak özellik "{o["ad"]}" henüz {eksik}\'te yok · son tarih {o.get("son", "—")}' + (f' · {o["not"]}' if o.get('not') else ''))
+if OZ: tamam.append(f'Ortak özelliklerden {esit_say}/{len([o for o in OZ if o.get("durum") != "uymaz"])} tanesi iki tarafta da var.')
+
 d = 'KIRMIZI' if kritik else ('SARI' if uyari else 'YEŞİL')
 r = [f'# KM ↔ CBM eşleme raporu', '', f'{simdi} (İstanbul) · durum: **{d}**', '',
      'Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak kümenin iki tarafa da yansıyıp yansımadığını denetler. '
