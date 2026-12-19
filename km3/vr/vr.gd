@@ -307,7 +307,7 @@ func _lazer_guncelle() -> void:
 
 # ---------- 3B menü ----------
 const SATIRLAR := ["Lig", "Senin takımın", "Rakip", "Diziliş", "Süre", "Zorluk", "Koltuk", "Nasıl oynanır", "MAÇA BAŞLA", "LİG VE KUPALAR", "Dil / Language", "Maç saati"]
-const SURUM := "0.31.0"
+const SURUM := "0.32.0"
 var _bas: Label3D
 var _ipucu: Label3D
 var _mesaj: Label3D
@@ -463,10 +463,11 @@ func _lig_ciz() -> void:
 	if L.mesaj.begins_with("Soru: ") or L.mesaj.begins_with("Question: "): _mesaj.text = Lig.basin_kisa(L.basin()); _mesaj.font_size = 34   # 0.15.0: basın; uzun soru panele sığmaz
 	if L.var_mi() and L.bitti() and L.kip != "kupa" and L.mesaj.begins_with("Sezon bitti"): _mesaj.text = ""   # şampiyon, gol kralı ve yönetim sağdaki yazıda; alt satıra sığmıyordu
 	if L.mesaj == "" and L.tam_kilit():   # Tam Sürüm kilidi (hafta sonunda): kısa satır, panele sığsın
-		_mesaj.text = ("Kupalar Tam Sürüm'de" if L.kip == "kupa" else "Ligin devamı ve kupalar Tam Sürüm'de") + "  ·  " + "tek seferlik" + " " + TamSurum.fiyat; _mesaj.font_size = 34
+		_mesaj.text = ("Kupalar Tam Sürüm'de" if L.kip == "kupa" else (Lig._hb("1923 Yolu'nun devamı Tam Sürüm'de", "The rest of the 1923 Road is in the Full Version") if L.kip == "yol" else "Ligin devamı ve kupalar Tam Sürüm'de")) + "  ·  " + "tek seferlik" + " " + TamSurum.fiyat; _mesaj.font_size = 34
 	if Dil.cevir(_bas.text).length() > 50: _bas.font_size = 50     # İngilizcede "Season over" başlığı panelden taşıyordu
 	if L.secim: _kariyer_secim_ciz(L); return   # KARİYERLER ekranı: lig/kupa tablosu değil, üç yuva
 	if L.kip == "kupa": _kupa_ciz(L); return
+	if L.kip == "yol": _yol_ciz(L); return
 	# tablo
 	var sutun: Array = []
 	for c in LIG_SUTUN: sutun.append(Dil.sutun(c[0]))
@@ -673,6 +674,26 @@ func _kupa_ciz(L: Lig) -> void:
 		if satir_say <= 18: _vr_kupa_gol(L, sutun, mini(5, 21 - satir_say))
 	for k in _lig_sutun.size(): _lig_sutun[k].text = sutun[k]
 	_lig_alt.text = L.kupa_ozet()
+	_lig_eylemler(L)
+
+# 1923 Yolu: geçilen ve sıradaki maçlar (sütun 0 maç no, 1 rakip, 7 zorluk), altında son maçlar
+func _yol_ciz(L: Lig) -> void:
+	_bas.text = Lig._hb("1923 YOLU", "1923 ROAD") + "  ·  " + ("%d/%d" % [mini(int(L.yol.i), Yol.TOPLAM), Yol.TOPLAM] if L.yol_var() else Lig._hb("Kulübünü seç", "Pick your club"))
+	_lig_biz.visible = false
+	var sutun: Array = []
+	for c in LIG_SUTUN: sutun.append("")
+	sutun[0] = "#"; sutun[1] = Lig._hb("RAKİP", "OPPONENT"); sutun[7] = Lig._hb("Zorluk", "Level")
+	var A: Array = L.yol_adaylar()
+	var ben: Array = L.yol.ben if L.yol_var() else A[posmod(L.kur_yol_takim, A.size())]
+	var i0 := int(L.yol.get("i", 0)) if L.yol_var() else 0
+	for i in range(maxi(0, i0 - 2), mini(Yol.TOPLAM, i0 + 9)):
+		sutun[0] += "\n" + ("✓ " if i < i0 else ("» " if i == i0 else "")) + str(i + 1)
+		sutun[1] += "\n" + str(L.kupa_takim(Yol.rakip(L.veri, ben, i)).get("ad", "?"))
+		sutun[7] += "\n" + ["Kolay", "Orta", "Zor"][Yol.zorluk(i)]
+	for x in L.yol_son_satirlari().slice(0, 5):
+		sutun[0] += "\n" + str(x[0]); sutun[1] += "\n" + str(x[1]) + "  " + str(x[2]); sutun[7] += "\n" + ("✓" if x[3] else "✗")
+	for k in _lig_sutun.size(): _lig_sutun[k].text = sutun[k]
+	_lig_alt.text = L.yol_ozet()
 	_lig_eylemler(L)
 
 # kupa gol krallığı (0.10.7): ilk n oyuncu, oyuncu sütun 1'de, gol sütun 7'de (öteki sütunlar boş satırla hizalanır)
