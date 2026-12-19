@@ -150,6 +150,7 @@ func veri_sil() -> String:
 	if FileAccess.file_exists(AYAR): DirAccess.remove_absolute(ProjectSettings.globalize_path(AYAR))
 	_gorulen = {}; _sira.clear()
 	ana.lig.sil()     # lig sezonu kaydı da
+	Kariyer.hepsini_sil()   # kariyer yuvaları da
 	return "Cihazdaki verilerin silindi"
 
 func rehber_sifirla() -> void:

@@ -176,7 +176,7 @@ func _sag_bas(ad: String) -> void:
 			if ana.yardim_acik: ana.yardim_goster(false)
 			elif ana.mola_mi(): ana.mola.bas(_satir)
 			elif _satir == 7: ana.yardim_goster(true)
-			elif _satir == 9: ana.lig_goster(true)
+			elif _satir == 9: ana.lig_goster(true, true)
 			elif _satir == 10: ana.dil_degistir()
 			else: ana.basla()     # menüde A / tetik: seçili takımlarla maça başla
 		elif ad == "by_button" and ana.yardim_acik: ana.yardim_goster(false)

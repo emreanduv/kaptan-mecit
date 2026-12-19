@@ -117,15 +117,94 @@ func kaydet() -> void:
 	if f: f.store_string(JSON.stringify(d)); f.close()
 
 func sil() -> void:
+	_bellek_bosalt()
+	if FileAccess.file_exists(KUPA_KAYIT): DirAccess.remove_absolute(ProjectSettings.globalize_path(KUPA_KAYIT))
+	mk_kaydet()
+	if FileAccess.file_exists(KAYIT): DirAccess.remove_absolute(ProjectSettings.globalize_path(KAYIT))
+
+# bellekteki kariyeri boşalt (dosyalara dokunmaz): sil() ve kariyer yuvası değişimi
+func _bellek_bosalt() -> void:
 	son_rapor = ""
 	kupa = {}
-	if FileAccess.file_exists(KUPA_KAYIT): DirAccess.remove_absolute(ProjectSettings.globalize_path(KUPA_KAYIT))
 	if mk_var(): _mk_geri()
-	mk = {}; mk_kaydet()
+	mk = {}
 	d = {}; son_hafta = []; mesaj = ""; gorunum = "tablo"
 	Taktik.GEL = {}; _yas_on.clear()   # 0.31.0
 	_orj_geri()
-	if FileAccess.file_exists(KAYIT): DirAccess.remove_absolute(ProjectSettings.globalize_path(KAYIT))
+
+# ---------- kariyer yuvaları (motor/kariyer.gd; 19 Ara 2026, Emre: "new game & load game geçişi olmalı") ----------
+# Ana menüden Lig · Kupalar açılınca secim = true: KARİYERLER ekranı (üç yuva). Satırlar: "Kariyer n" (aktifse devam,
+# doluysa yükle, boşsa yeni kariyer) ve "Kariyeri sil n" (iki dokunuş). Ekran ve VR aynı satırları kullanır.
+var secim := false
+var _yuva_sil_onay := {}
+var _aktif_oz := {}   # KARİYERLER ekranı açıkken çalışan kariyerin özeti (açılışta bir kez)
+func secim_ac() -> void:
+	secim = true; mesaj = ""; _aktif_oz = kariyer_ozet()
+func kariyer_ozet() -> Dictionary:   # yuva kartının özeti; kariyer yoksa boş
+	var o := {}
+	if var_mi():
+		var t := takim(biz())
+		var pu := 0
+		for x in tablo():
+			if int(x.i) == biz(): pu = int(x.P)
+		o = {"tur": "issiz" if issiz() else "lig", "kulup": str(t.ad), "c1": str(t.get("c1", "#1f3b38")), "c2": str(t.get("c2", "#ffffff")),
+			"lig": str(lig_veri().ad), "sezon": sezon_adi(), "hafta": mini(int(d.hafta) + 1, hafta_sayisi()), "hs": hafta_sayisi(),
+			"bitti": bitti(), "sira": sira_biz(), "puan": pu}
+	elif mk_var():
+		var mt := mk_takim()
+		o = {"tur": "milli", "kulup": str(mt.get("ad", "")), "c1": str(mt.get("c1", "#1f3b38")), "c2": str(mt.get("c2", "#ffffff")), "lig": str(kupa_tanim("mil").ad), "sezon": str(mk_yil())}
+	elif kupa_var():
+		var kt := kupa_takim(kupa.ben)
+		o = {"tur": "kupa", "kulup": str(kt.get("ad", "")), "c1": str(kt.get("c1", "#1f3b38")), "c2": str(kt.get("c2", "#ffffff")), "lig": str(kupa_tanim(str(kupa.id)).ad), "sezon": ""}
+	if not o.is_empty(): o.t = int(Time.get_unix_time_from_system())
+	return o
+func yuva_ozet(n: int) -> Dictionary:
+	if n != Kariyer.aktif(): return Kariyer.ozet(n)
+	return _aktif_oz if secim else kariyer_ozet()
+func yuva_var() -> bool:   # en az bir kayıtlı kariyer var mı (yoksa doğrudan yeni kariyer kurulumu)
+	for n in range(1, Kariyer.SAYI + 1):
+		if not yuva_ozet(n).is_empty(): return true
+	return false
+func yuva_satirlari() -> Array:
+	var r: Array = []
+	for n in range(1, Kariyer.SAYI + 1):
+		r.append("Kariyer %d" % n)
+		if not yuva_ozet(n).is_empty(): r.append("Kariyeri sil %d" % n)
+	r.append("Ana menü")
+	return r
+func yuva_metni(n: int) -> String:   # kartın ikinci satırı ve VR metni
+	var o := yuva_ozet(n)
+	if o.is_empty(): return _hb("Boş yuva", "Empty slot")
+	match str(o.get("tur", "lig")):
+		"milli": return _hb("Milli takım", "National team") + "  ·  " + str(o.lig) + "  ·  " + str(o.sezon)
+		"kupa": return _hb("Kupa", "Cup") + "  ·  " + str(o.lig)
+		"issiz": return str(o.lig) + "  ·  " + str(o.sezon) + "  ·  " + _hb("İşsiz, teklif bekliyor", "Out of work")
+	var h := _hb("Sezon bitti", "Season over") if bool(o.get("bitti", false)) else _hb("Hafta %d/%d", "Week %d/%d") % [int(o.hafta), int(o.hs)]
+	return str(o.lig) + "  ·  " + str(o.sezon) + "  ·  " + h + "  ·  " + _hb("%d.  ·  %d puan", "#%d  ·  %d pts") % [int(o.sira), int(o.puan)]
+func yuva_eylem_adi(n: int) -> String:
+	if yuva_ozet(n).is_empty(): return _hb("Yeni kariyer", "New career")
+	return _hb("Devam et", "Continue") if n == Kariyer.aktif() else _hb("Yükle", "Load")
+func yuva_ac(n: int) -> void:
+	var a := Kariyer.aktif()
+	var bos := yuva_ozet(n).is_empty()
+	if n != a:
+		Kariyer.park(a, kariyer_ozet())   # çalışan kariyer kendi yuvasına
+		_bellek_bosalt()
+		Kariyer.ac(n)
+		yukle()
+	secim = false; mesaj = ""; gorunum = "tablo"
+	if not bos: kip = "lig" if (var_mi() or not (kupa_var() or mk_var())) else "kupa"
+func yuva_sil(n: int) -> void:
+	var simdi := Time.get_ticks_msec() / 1000.0
+	if simdi - float(_yuva_sil_onay.get(n, -10.0)) > 4.0:
+		_yuva_sil_onay[n] = simdi
+		mesaj = _hb("Emin misin? %d. kariyer silinir (%s); silmek için bir kez daha bas.", "Are you sure? Career %d (%s) will be deleted; press again to delete.") % [n, str(yuva_ozet(n).get("kulup", ""))]
+		return
+	_yuva_sil_onay.erase(n)
+	if n == Kariyer.aktif(): sil(); _aktif_oz = {}
+	Kariyer.sil(n)
+	mesaj = _hb("%d. kariyer silindi.", "Career %d deleted.") % n
+func _yuva_no(s: String) -> int: return int(s.get_slice(" ", s.get_slice_count(" ") - 1))
 
 # ---------- sezon ----------
 func lig_veri() -> Dictionary: return veri.ligler[int(d.lig)] if var_mi() else veri.ligler[kur_lig]
@@ -425,8 +504,9 @@ func sezon_adi() -> String:
 
 # ---------- menü satırları (ekran ve VR ortak) ----------
 func satirlar() -> Array:
+	if secim: return yuva_satirlari()
 	if kip == "kupa": return kupa_satirlari()
-	if not var_mi(): return ["Lig", "Takımın", "SEZONA BAŞLA", "Kupalar", "Ana menü"]
+	if not var_mi(): return ["Lig", "Takımın", "SEZONA BAŞLA", "Kupalar", "Kariyerler", "Ana menü"] if yuva_var() or Kariyer.aktif() != 1 else ["Lig", "Takımın", "SEZONA BAŞLA", "Kupalar", "Ana menü"]
 	if issiz():   # G144
 		var ri := is_satirlari()
 		if tam_kilit():   # işsizken de Tam Sürüm kilidi: işi kabul etmek yerine satın alma satırları
@@ -491,8 +571,15 @@ func _satirlar_lig() -> Array:
 func satir_metni(i: int, sec := false) -> String:
 	var s: String = satirlar()[i]
 	var ok := ("»  " if sec else "")
+	if secim:
+		if s.begins_with("Kariyeri sil "): return ok + _hb("Sil", "Delete") + "  ·  " + _hb("%d. kariyer", "career %d") % _yuva_no(s)
+		if s.begins_with("Kariyer "):
+			var n := _yuva_no(s); var o := yuva_ozet(n)
+			return ok + "%d  ·  %s  ·  %s" % [n, yuva_eylem_adi(n), (str(o.kulup) + "  ·  " + yuva_metni(n)) if not o.is_empty() else yuva_metni(n)]
+		return ok + _hb("Ana menü", "Main menu")
 	if kip == "kupa": return mk_satir_metni(s, sec) if mk_var() else kupa_satir_metni(s, sec)
 	match s:
+		"Kariyerler": return ok + _hb("Kariyerler (kayıtlar)", "Careers (saves)")
 		"Lig": return ("‹  " if sec else "") + "Lig:  " + veri.ligler[kur_lig].ad + " · " + veri.ligler[kur_lig].ulke + ("  ›" if sec else "")
 		"Takımın":
 			var t: Dictionary = veri.ligler[kur_lig].takimlar[kur_takim]
@@ -562,6 +649,7 @@ func satir_metni(i: int, sec := false) -> String:
 	return ok + s
 
 func kay(i: int, yon: int) -> void:
+	if secim: return
 	var s: String = satirlar()[i]
 	if kip == "kupa":
 		if s == "Aday": mk_sec = posmod(mk_sec + yon, maxi(1, mk_adaylar().size()))
@@ -590,6 +678,12 @@ func kay(i: int, yon: int) -> void:
 # döndürür: "mac" (maça çık), "menu" (ana menüye dön) ya da ""
 func bas(i: int) -> String:
 	var s: String = satirlar()[i]
+	if secim:
+		if s == "Ana menü": secim = false; return "menu"
+		if s.begins_with("Kariyeri sil "): yuva_sil(_yuva_no(s))
+		elif s.begins_with("Kariyer "): yuva_ac(_yuva_no(s))
+		return ""
+	if s == "Kariyerler": secim_ac(); return ""
 	if kip == "kupa": return mk_bas(s, i) if mk_var() else kupa_bas(s, i)
 	if s in ["MAÇA ÇIK", "Maçı simüle et", "YENİ SEZON", "Transfer yap", "Teklifi kabul et", "Pazarlık yap", "Teklifi reddet", "Kurula sun", "Kampa git", "Sözleşme öner", "İşi kabul et"] and tam_kilit(): return ""
 	if s in ["MAÇA ÇIK", "Maçı simüle et"] and kamp_acik(): kamp_yap(-1)   # 0.24.0: kamp seçilmediyse yardımcı kurar

@@ -262,7 +262,7 @@ func _ready() -> void:
 		if mp.size() > 1:
 			lig.mk_acikla()
 			for i in int(mp[1]): lig.kupa_sim_mac()
-	if _arg.has("lig"): lig_goster(true)
+	if _arg.has("lig"): lig_goster(true, _arg.has("kariyerler"))
 	if _arg.has("ligmac"): lig_mac_basla()
 	if _arg.has("mac"):
 		menu_goster(false); _mac_kur(Taktik.kadro_kur(_takim(0, 0), veri.ligler[0].id, _arg.get("dz", ""), [], [], false), Taktik.kadro_kur(_takim(0, 1), veri.ligler[0].id, "", [], [], false), 4, 1, _arg.has("gosterim"))
@@ -1551,7 +1551,7 @@ func _arayuz() -> void:
 	lgd.add_theme_stylebox_override("normal", _kutu(Color("#2f5d8c"), 12)); lgd.add_theme_stylebox_override("hover", _kutu(Color("#3a6fa3"), 12))
 	lgd.add_theme_stylebox_override("pressed", _kutu(Color("#24486d"), 12)); lgd.add_theme_color_override("font_color", Color.WHITE)
 	lgd.custom_minimum_size = Vector2(0, 50)
-	lgd.pressed.connect(func(): lig_goster(true))
+	lgd.pressed.connect(func(): lig_goster(true, true))
 	kol2.add_child(lgd)
 	if not OS.has_feature("android") or OS.has_feature("web"):    # Quest (yerel Android) derlemesinde klavye yok: düzenleme yalnız telefon/web/masaüstünde
 		var dz := Button.new(); dz.text = "Düzenleme modu  ·  kulüp ve oyuncu adları"; dz.add_theme_font_size_override("font_size", 18)
@@ -1942,8 +1942,10 @@ func duzen_ac() -> void:
 	menu.visible = false
 	duzen_ekran.ac()
 
-func lig_goster(v: bool) -> void:
-	if v and not lig.var_mi(): lig.kur_lig = sec_lig.selected; lig.kur_takim = sec_ev.selected
+# kariyerler: ana menüden açılınca önce KARİYERLER ekranı (devam et / yeni kariyer / yükle; motor/kariyer.gd)
+func lig_goster(v: bool, kariyerler := false) -> void:
+	if v and kariyerler: lig.kur_lig = sec_lig.selected; lig.kur_takim = sec_ev.selected   # boş yuvada yeni kariyer ana menüdeki seçimle kurulur
+	elif v and not lig.var_mi(): lig.kur_lig = sec_lig.selected; lig.kur_takim = sec_ev.selected
 	if v and str(lig.veri.ligler[lig.kur_lig].id) == "mt":
 		# milli takım seçiliyse: Milletler Kupası o takımla açılır (milli takımların ligi yok)
 		var mt_id := str(lig.veri.ligler[lig.kur_lig].takimlar[lig.kur_takim].id)
@@ -1956,6 +1958,8 @@ func lig_goster(v: bool) -> void:
 					for j in KK.size():
 						if str(KK[j][1]) == mt_id: lig.kur_kupa_takim = j
 	if v: lig.diz = "" if sec_dz.selected <= 0 else sec_dz.metin()
+	if v and kariyerler and lig.yuva_var(): lig.secim_ac()
+	elif not v: lig.secim = false
 	if v:
 		lig_ekran.satir = 0
 		if lig.gorunum == "tablo": lig_ekran.sekme = "ana"   # lig ekranı menüyle açılır (PES gibi)
