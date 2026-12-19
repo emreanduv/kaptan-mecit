@@ -91,7 +91,7 @@ func _init() -> void:
 		_h(L.transfer_donemi() == 2, "ara dönem açılmadı")
 		_h(L.transfer_hak() == Lig.TR_HAK, "ara dönemde hak yenilenmedi")
 		TamSurum.magaza = "sahte"; TamSurum.alindi = false
-		L.d.sinir23 = L.toplam_hafta()   # 23 kuralı: kilidi bu haftaya getir (ücretsiz haftalar bitmiş gibi)
+		L.d.sinir38 = L.toplam_hafta()   # 38 kuralı: kilidi bu haftaya getir (ücretsiz haftalar bitmiş gibi)
 		_h(L.tam_kilit(), "ara dönemde kilit yok")
 		if L.tam_kilit():
 			L.gorunum = "transfer"; var yi2 := L.satirlar().find("Transfer yap")

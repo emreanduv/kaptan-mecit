@@ -83,7 +83,7 @@ func _init() -> void:
 		_h(L.haber_haftalari().any(func(x): return (x[1] as Array).any(func(y): return "Yönetim kurulu" in str(y[0]))), "haber listesinde kurul yok")
 		# Tam Sürüm kilidi: devre arasında sunulamaz
 		TamSurum.magaza = "sahte"; TamSurum.alindi = false
-		L.d.sinir23 = L.toplam_hafta()   # 23 kuralı: ücretsiz haftalar bitmiş kayıt
+		L.d.sinir38 = L.toplam_hafta()   # 38 kuralı: ücretsiz haftalar bitmiş kayıt
 		if L.gorunum != "kurul": L.bas(L.satirlar().find("Kurul"))
 		_h(L.tam_kilit(), "kilit")
 		var si := L.satirlar().find("Kurula sun")

@@ -109,8 +109,8 @@ func _init() -> void:
 	# eski kayıt: kamp yok, ilk hafta geçmiş → çökmez, etkisi 0
 	L.sil(); L.yeni_sezon(0, 3); L.haftayi_simule()
 	_h(not L.kamp_acik() and L.kamp_etki() == 0.0 and L.kamp_raporu().size() >= 2 and L.kamp_ozet() == "Kampa gidilmedi", "eski kayıt")
-	# Tam Sürüm: ücretsiz 23 hafta bitmiş, kilitliyken Kampa git çalışmaz
-	L.sil(); L.yeni_sezon(0, 3, 2); L.gorunum = "kamp"; L.d.sinir23 = L.toplam_hafta()   # 23 kuralı: ücretsiz haftalar bitmiş kayıt
+	# Tam Sürüm: ücretsiz 38 hafta bitmiş, kilitliyken Kampa git çalışmaz
+	L.sil(); L.yeni_sezon(0, 3, 2); L.gorunum = "kamp"; L.d.sinir38 = L.toplam_hafta()   # 38 kuralı: ücretsiz haftalar bitmiş kayıt
 	TamSurum.magaza = "sahte"; TamSurum.alindi = false
 	if TamSurum.kilit_var():
 		L.bas(_satir(L, "Kampa git"))
