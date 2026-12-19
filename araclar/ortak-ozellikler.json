@@ -1,16 +1,225 @@
 {
   "_aciklama": "KM ↔ CBM ortak özellik listesi (Emre'nin kuralı, 19 Aralık 2026: 'CBM'de geliştirme yaptıysak otomatik Kaptan Mecit'e, Kaptan Mecit'te yaptıysak otomatik CBM'e derç olsun'). Bir tarafa yeni özellik girince buraya satır eklenir. 'esit': iki tarafta da olmalı, biri eksikse eşleme raporu KIRMIZI olur ve mağazaya sürüm gitmez. 'bekliyor': karşı tarafa henüz geçmedi; 'son' tarihine kadar SARI, tarih geçince KIRMIZI. İz: dosya (km: kaptan-mecit köküne, cbm: cbm4 kaynağına göre) + o dosyada aranan düzenli ifade. Karşı tarafa uymayan özellik 'uymaz' ile yazılır ve gerekçesi 'not'ta durur.",
   "ozellikler": [
-    { "ad": "Menajer kamerası (FM2010 3B maç görünümü)", "durum": "esit", "km": ["km3/ana.gd", "\"Menajer\""], "cbm": ["src/mac/modern.js", "'Menajer'"] },
-    { "ad": "Dakika:saniye maç saati", "durum": "esit", "km": ["km3/motor/mac.gd", "func saat_label"], "cbm": ["src/mac/egik.js", "FM2010 saati"] },
-    { "ad": "Arka plana gidince kendiliğinden mola (G128)", "durum": "esit", "km": ["km3/ana.gd", "NOTIFICATION_APPLICATION_FOCUS_OUT"], "cbm": ["src/mac/egik.js", "visibilitychange"] },
-    { "ad": "Kontrast denetimi (okunmayan yazı olmaz)", "durum": "esit", "km": ["araclar/kontrast-denetimi.py", "WCAG"], "cbm": ["araclar/kontrast-denetimi.py", "WCAG"] },
-    { "ad": "Takım konuşması (maç önü / devre arası)", "durum": "esit", "km": ["km3/arayuz/mola.gd", "Takım konuşması"], "cbm": ["src/mac/motor.js", "devreKonusma"] },
-    { "ad": "Maç anlatım satırı (TR/EN)", "durum": "bekliyor", "son": "2026-12-26", "km": ["km3/arayuz/anlatim.gd", "func"], "cbm": ["src/mac/anlatim.js", "anlatimKur"] },
-    { "ad": "Maç içi canlı puan durumu (lig maçı)", "durum": "bekliyor", "son": "2026-12-26", "km": ["km3/ana.gd", "canli_tablo"], "cbm": ["src/main.js", "canliTabloHazirla"] },
-    { "ad": "Önemli anlar / Tam maç", "durum": "bekliyor", "son": "2026-12-26", "km": ["km3/ana.gd", "onemli_anlar"], "cbm": ["src/mac/egik.js", "kritikMi"], "not": "KM'de oyuncu maçı kendisi oynadığı için karşılığı yapay zekâya devredilen takım maçında (asistan oynasın) hızlı geçiş" },
-    { "ad": "Devre arası oyuncu tablosu (kondisyon, moral, not)", "durum": "bekliyor", "son": "2026-12-26", "km": ["km3/arayuz/mola.gd", "devre_oyuncular"], "cbm": ["src/mac/egik.js", "devreOyuncular"] },
-    { "ad": "Maç sonu oyuncu notları (iki takım)", "durum": "bekliyor", "son": "2026-12-26", "km": ["km3/ana.gd", "son_oyuncular"], "cbm": ["src/mac/egik.js", "sonOyuncular"] },
-    { "ad": "Zaman çizgisinde gol/kart/değişiklik işaretleri", "durum": "bekliyor", "son": "2026-12-26", "km": ["km3/ana.gd", "cizgi_isaret"], "cbm": ["src/mac/egik.js", "cizgiIsaret"] }
+    {
+      "ad": "Menajer kamerası (FM2010 3B maç görünümü)",
+      "durum": "esit",
+      "km": [
+        "km3/ana.gd",
+        "\"Menajer\""
+      ],
+      "cbm": [
+        "src/mac/modern.js",
+        "'Menajer'"
+      ]
+    },
+    {
+      "ad": "Dakika:saniye maç saati",
+      "durum": "esit",
+      "km": [
+        "km3/motor/mac.gd",
+        "func saat_label"
+      ],
+      "cbm": [
+        "src/mac/egik.js",
+        "FM2010 saati"
+      ]
+    },
+    {
+      "ad": "Arka plana gidince kendiliğinden mola (G128)",
+      "durum": "esit",
+      "km": [
+        "km3/ana.gd",
+        "NOTIFICATION_APPLICATION_FOCUS_OUT"
+      ],
+      "cbm": [
+        "src/mac/egik.js",
+        "visibilitychange"
+      ]
+    },
+    {
+      "ad": "Kontrast denetimi (okunmayan yazı olmaz)",
+      "durum": "esit",
+      "km": [
+        "araclar/kontrast-denetimi.py",
+        "WCAG"
+      ],
+      "cbm": [
+        "araclar/kontrast-denetimi.py",
+        "WCAG"
+      ]
+    },
+    {
+      "ad": "Takım konuşması (maç önü / devre arası)",
+      "durum": "esit",
+      "km": [
+        "km3/arayuz/mola.gd",
+        "Takım konuşması"
+      ],
+      "cbm": [
+        "src/mac/motor.js",
+        "devreKonusma"
+      ]
+    },
+    {
+      "ad": "Maç anlatım satırı (TR/EN)",
+      "durum": "bekliyor",
+      "son": "2026-12-26",
+      "km": [
+        "km3/arayuz/anlatim.gd",
+        "func"
+      ],
+      "cbm": [
+        "src/mac/anlatim.js",
+        "anlatimKur"
+      ]
+    },
+    {
+      "ad": "Maç içi canlı puan durumu (lig maçı)",
+      "durum": "esit",
+      "km": [
+        "km3/motor/lig.gd",
+        "func canli_tablo"
+      ],
+      "cbm": [
+        "src/main.js",
+        "canliTabloHazirla"
+      ]
+    },
+    {
+      "ad": "Önemli anlar / Tam maç",
+      "durum": "bekliyor",
+      "son": "2026-12-26",
+      "km": [
+        "km3/ana.gd",
+        "onemli_anlar"
+      ],
+      "cbm": [
+        "src/mac/egik.js",
+        "kritikMi"
+      ],
+      "not": "KM'de oyuncu maçı kendisi oynadığı için karşılığı yapay zekâya devredilen takım maçında (asistan oynasın) hızlı geçiş"
+    },
+    {
+      "ad": "Devre arası oyuncu tablosu (kondisyon, moral, not)",
+      "durum": "esit",
+      "km": [
+        "km3/motor/mac.gd",
+        "func devre_karnesi"
+      ],
+      "cbm": [
+        "src/mac/egik.js",
+        "devreOyuncular"
+      ]
+    },
+    {
+      "ad": "Maç sonu oyuncu notları (iki takım)",
+      "durum": "esit",
+      "km": [
+        "km3/motor/mac.gd",
+        "func oyuncu_satiri"
+      ],
+      "cbm": [
+        "src/mac/egik.js",
+        "sonOyuncular"
+      ]
+    },
+    {
+      "ad": "Zaman çizgisinde gol/kart/değişiklik işaretleri",
+      "durum": "bekliyor",
+      "son": "2026-12-26",
+      "km": [
+        "km3/ana.gd",
+        "cizgi_isaret"
+      ],
+      "cbm": [
+        "src/mac/egik.js",
+        "cizgiIsaret"
+      ]
+    },
+    {
+      "ad": "Kayıt yuvaları: yeni oyun / kayıtlı oyunu yükle (G148)",
+      "durum": "esit",
+      "km": [
+        "km3/motor/kariyer.gd",
+        "class_name Kariyer"
+      ],
+      "cbm": [
+        "src/ui/kayitlarEkran.js",
+        "Oyun kayıtları"
+      ]
+    },
+    {
+      "ad": "Transfer talebi (G27)",
+      "durum": "esit",
+      "km": [
+        "km3/motor/lig.gd",
+        "func _talep_isle"
+      ],
+      "cbm": [
+        "src/core/iliski.js",
+        "huzursuzlukHaftalik"
+      ]
+    },
+    {
+      "ad": "Soyunma odası / uyum (G36)",
+      "durum": "esit",
+      "km": [
+        "km3/motor/lig.gd",
+        "func soyunma_raporu"
+      ],
+      "cbm": [
+        "src/core/iliski.js",
+        "moralEkle"
+      ]
+    },
+    {
+      "ad": "Sürpriz transfer (G69)",
+      "durum": "esit",
+      "km": [
+        "km3/motor/lig.gd",
+        "func _surpriz_isle"
+      ],
+      "cbm": [
+        "src/core/surpriz.js",
+        "surprizGunluk"
+      ]
+    },
+    {
+      "ad": "Scout merkezi ve SD'ye devretme (G35/G66)",
+      "durum": "esit",
+      "km": [
+        "km3/motor/lig.gd",
+        "func scout_raporu"
+      ],
+      "cbm": [
+        "src/core/scout.js",
+        "scoutHaftalik"
+      ]
+    },
+    {
+      "ad": "Challenge modu: gerçek sonuçlarla devral (G145)",
+      "durum": "esit",
+      "km": [
+        "km3/motor/lig.gd",
+        "func challenge_basla"
+      ],
+      "cbm": [
+        "src/core/sezon.js",
+        "challengeKur"
+      ]
+    },
+    {
+      "ad": "Transfer söylentileri (G31)",
+      "durum": "esit",
+      "km": [
+        "km3/motor/lig.gd",
+        "func _soylenti_uret"
+      ],
+      "cbm": [
+        "src/core/gunluk.js",
+        "söylenti|soylenti"
+      ]
+    }
   ]
 }
