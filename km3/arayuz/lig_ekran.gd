@@ -45,8 +45,8 @@ const ALT := {
 const BAGLAM := {"kadro": ["Kaptan"], "altyapi": ["A takıma al"], "transfer": ["Transfer yap", "Teklifi kabul et", "Pazarlık yap", "Teklifi reddet"], "sozlesme": ["Sözleşme", "Teklif", "Sözleşme öner"], "kurul": ["İstek", "Kurula sun"], "arsiv": ["Arşiv sezonu"], "milli": ["Ülke"], "kamp": ["Kamp yeri", "Kampa git"], "gelisim": ["Özel çalışma"], "scout": ["Scout odağı", "SD'ye bırak"]}
 const HAFTALIK := ["Antrenman", "Basın", "Prim"]
 const KARAR := ["İşi kabul et", "Talep: ikna et", "Talep: kabul et", "Söylentiyi yalanla", "VAR'ı şikâyet et", "Cezaya itiraz et", "Genel kurul: evet", "Genel kurul: hayır"]
-const ANA := ["TAM SÜRÜM", "Satın alımı geri yükle", "YENİ SEZON", "Maçı simüle et", "MAÇA ÇIK", "KUPAYA BAŞLA", "MİLLİ GÖREVE BAŞLA", "SEZONA BAŞLA", "KADROYU AÇIKLA", "YENİ DÖNEM"]
-const ANA_VURGU := ["TAM SÜRÜM", "YENİ SEZON", "MAÇA ÇIK", "KUPAYA BAŞLA", "MİLLİ GÖREVE BAŞLA", "SEZONA BAŞLA", "KADROYU AÇIKLA", "YENİ DÖNEM"]
+const ANA := ["TAM SÜRÜM", "Satın alımı geri yükle", "YENİ SEZON", "Maçı simüle et", "MAÇA ÇIK", "KUPAYA BAŞLA", "YOLA ÇIK", "MİLLİ GÖREVE BAŞLA", "SEZONA BAŞLA", "KADROYU AÇIKLA", "YENİ DÖNEM"]
+const ANA_VURGU := ["TAM SÜRÜM", "YENİ SEZON", "MAÇA ÇIK", "KUPAYA BAŞLA", "YOLA ÇIK", "MİLLİ GÖREVE BAŞLA", "SEZONA BAŞLA", "KADROYU AÇIKLA", "YENİ DÖNEM"]
 # ‹ değer › seçiciler (ortaya basınca ileri ya da kendi işi)
 const KAYAN := ["Lig", "Takımın", "Kupa", "Aday", "Kaptan", "Antrenman", "Basın", "Prim", "A takıma al", "Transfer yap", "İstek", "Sözleşme", "Teklif", "Ülke", "Arşiv sezonu", "Kamp yeri", "Özel çalışma", "İş teklifi", "Scout odağı", "Challenge"]
 
@@ -132,6 +132,7 @@ func _kaydirma_geri(sc: ScrollContainer, y: int) -> void:
 # görünüme göre sol / ana içerik
 func _icerik() -> Control:
 	if lig.kip == "kupa": return _kupa_panel()
+	if lig.kip == "yol": return _yol_panel()
 	if not lig.var_mi(): return _tablo_panel()
 	if lig.issiz() and lig.gorunum == "tablo": return _ist_panel(false, false, false, false, false, false, false, false, false, "is")   # G144
 	match lig.gorunum:
@@ -362,7 +363,7 @@ func _ust_serit() -> Control:
 	var sag := HBoxContainer.new(); sag.add_theme_constant_override("separation", 8); sag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sag.alignment = BoxContainer.ALIGNMENT_END
 	r1.add_child(sol); r1.add_child(orta); r1.add_child(sag)
-	var geri_ad := "Lige dön" if (lig.kip == "kupa" and lig.satirlar().has("Lige dön")) else "Ana menü"
+	var geri_ad := "Lige dön" if (lig.kip in ["kupa", "yol"] and lig.satirlar().has("Lige dön")) else "Ana menü"
 	var gb := _dugme("◀\uFE0E", PANEL, YAZI, 20)
 	gb.custom_minimum_size = Vector2(56, 52); gb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	gb.tooltip_text = _t("Lige dön", "Back to league") if geri_ad == "Lige dön" else _t("Ana menü", "Main menu")
@@ -409,6 +410,10 @@ func _rozet() -> Control:
 
 func _biz_takim() -> Dictionary:
 	if lig.secim: return {}
+	if lig.kip == "yol":
+		if lig.yol_var(): return lig.kupa_takim(lig.yol.ben)
+		var YA: Array = lig.yol_adaylar()
+		return lig.kupa_takim(YA[posmod(lig.kur_yol_takim, YA.size())]) if not YA.is_empty() else {}
 	if lig.kip == "kupa":
 		if lig.mk_var(): return lig.mk_takim()
 		if lig.kupa_var(): return lig.kupa_takim(lig.kupa.ben)
@@ -418,6 +423,7 @@ func _biz_takim() -> Dictionary:
 
 func _bilgi_ust() -> String:
 	if lig.secim: return _t("KARİYERLER", "CAREERS")
+	if lig.kip == "yol": return _t("1923 YOLU", "1923 ROAD") + "  ·  " + _t("dört kıtanın kulüpleri", "clubs of four continents")
 	if lig.kip == "kupa":
 		var K: Dictionary = lig.kupa_tanim(lig.kupa.id) if lig.kupa_var() else (lig.kupa_tanim("mil") if lig.mk_var() else lig.KUPALAR[lig.kur_kupa])
 		return (_t("MİLLİ TAKIM", "NATIONAL TEAM") if lig.mk_var() else _t("KUPA", "CUP")) + "  ·  " + str(K.ad) + " · " + str(K.get("kita", ""))
@@ -426,6 +432,9 @@ func _bilgi_ust() -> String:
 
 func _bilgi_alt() -> String:
 	if lig.secim: return _t("Devam et, yeni kariyer başlat ya da kayıtlı kariyeri yükle", "Continue, start a new career or load a saved one")
+	if lig.kip == "yol":
+		if not lig.yol_var(): return _t("Kulübünü seç ve yola çık", "Pick your club and set off")
+		return _t("Yol tamam  ·  1923/1923", "Road complete  ·  1923/1923") if lig.yol_bitti() else Yol.mac_adi(int(lig.yol.i))
 	if lig.kip == "kupa":
 		if lig.mk_var(): return _t("%d dönemi", "%d cycle") % lig.mk_yil()
 		if lig.kupa_var(): return lig.kupa_tur_adi(int(lig.kupa.tur)) if not lig.kupa.bitti and not lig.kupa.elendi else lig.kupa_ozet().get_slice("\n", 0)
@@ -622,7 +631,7 @@ func _mesaj_kutu() -> Control:
 func _liste_panel() -> Control:
 	var v := VBoxContainer.new(); v.custom_minimum_size = Vector2(0 if dikey else 420, 0); v.add_theme_constant_override("separation", 8)
 	var S := lig.satirlar()
-	var geri_ad := "Lige dön" if (lig.kip == "kupa" and S.has("Lige dön")) else "Ana menü"
+	var geri_ad := "Lige dön" if (lig.kip in ["kupa", "yol"] and S.has("Lige dön")) else "Ana menü"
 	for ad in S:
 		if ad in ANA or ad == geri_ad: continue
 		if ad in KAYAN: v.add_child(_kayan(ad)); continue
@@ -631,7 +640,11 @@ func _liste_panel() -> Control:
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.clip_text = true
 		var a: String = ad
 		b.pressed.connect(func(): _bas_ad(a)); v.add_child(b); _odak_ekle(b, ad)
-	if lig.kip == "kupa":
+	if lig.kip == "yol":
+		var yp := _kart(_t("1923 YOLU", "1923 ROAD"))
+		var yl := _etiket(lig.yol_ozet(), 16, ALTIN if lig.yol_bitti() else YAZI); yl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		yp.get_child(0).add_child(_ic(yl)); v.add_child(yp)
+	elif lig.kip == "kupa":
 		var kp := _kart(_t("KUPA", "CUP"))
 		var kl := _etiket(lig.kupa_ozet(), 16, ALTIN if lig.kupa_kazandi() else YAZI); kl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		kp.get_child(0).add_child(_ic(kl)); v.add_child(kp)
@@ -1168,6 +1181,27 @@ func _kupa_baslik() -> Control:
 	var al := _etiket((Lig._hb("MİLLİ TAKIM  ·  %d dönemi  ·  ", "NATIONAL TEAM  ·  %d cycle  ·  ") % lig.mk_yil() if lig.mk_var() else "KUPA  ·  ") + K.ad + " · " + K.kita + ("  ·  " + lig.kupa_tur_adi(int(lig.kupa.tur)) if lig.kupa_var() and not lig.kupa.bitti and not lig.kupa.elendi else ""), 17, yazi_renk)
 	al.size_flags_horizontal = Control.SIZE_EXPAND_FILL; al.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hb.add_child(al)
+	return p
+
+# 1923 Yolu: yolun adımları (geçilen ✓, sıradaki vurgulu, sonraki 9 rakip) ve son maçlar
+func _yol_panel() -> Control:
+	var p := PanelContainer.new(); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.add_theme_stylebox_override("panel", _kutu(PANEL, 6, 0))
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); p.add_child(v)
+	var ben: Array = lig.yol.ben if lig.yol_var() else (lig.yol_adaylar()[posmod(lig.kur_yol_takim, lig.yol_adaylar().size())])
+	var i0 := int(lig.yol.get("i", 0)) if lig.yol_var() else 0
+	v.add_child(_serit(_t("1923 YOLU  ·  %d/%d", "1923 ROAD  ·  %d/%d") % [mini(i0, Yol.TOPLAM), Yol.TOPLAM]))
+	var k := 0
+	for i in range(maxi(0, i0 - 2), mini(Yol.TOPLAM, i0 + 10)):
+		var rk: Dictionary = lig.kupa_takim(Yol.rakip(lig.veri, ben, i))
+		var zor: String = [_t("Kolay", "Easy"), _t("Orta", "Medium"), _t("Zor", "Hard")][Yol.zorluk(i)]
+		v.add_child(_gol_satir(["✓" if i < i0 else ("»" if i == i0 else ""), Yol.mac_adi(i), Dil.cevir(str(rk.get("ad", "?"))), zor], k, false, i == i0)); k += 1
+	var S: Array = lig.yol_son_satirlari() if lig.yol_var() else []
+	if not S.is_empty():
+		v.add_child(_serit(_t("SON MAÇLAR", "RECENT MATCHES")))
+		k = 0
+		for x in S:
+			v.add_child(_gol_satir([str(x[0]), Dil.cevir(str(x[1])), str(x[2]), "✓" if x[3] else "✗"], k, false, false)); k += 1
 	return p
 
 func _kupa_panel() -> Control:

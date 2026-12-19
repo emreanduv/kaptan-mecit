@@ -10,7 +10,7 @@ const SURUM := 1
 var veri: Dictionary            # takimlar.json
 var d: Dictionary = {}          # sezon durumu (boşsa sezon yok)
 var son_rapor := ""             # son lig maçının raporu (ana doldurur)
-var kip := "lig"                # lig ekranı ne gösteriyor: "lig" ya da "kupa"
+var kip := "lig"                # lig ekranı ne gösteriyor: "lig", "kupa" ya da "yol" (1923 Yolu, motor/yol.gd)
 var kupa := {}                  # kupa durumu (boşsa kupa yok); kayıt: user://km3-kupa.json
 var kur_kupa := 0
 var kur_kupa_takim := 0
@@ -96,10 +96,11 @@ func yukle() -> void:
 	kariyer_kilit = not Kariyer.onar()   # yarıda kalmış kariyer yuvası geçişi varsa önce tamamla
 	_krng.randomize()
 	if kariyer_kilit:
-		kupa = {}; mk = {}; d = {}; son_hafta = []
+		kupa = {}; mk = {}; d = {}; son_hafta = []; yol = {}
 		secim = true; mesaj = _hb(KILIT_MESAJ[0], KILIT_MESAJ[1])
 		return
 	kupa_yukle()
+	yol_yukle()
 	mk_yukle()
 	d = {}
 	if not FileAccess.file_exists(KAYIT): return
@@ -138,6 +139,7 @@ func sil() -> void:
 func verileri_sil() -> bool:
 	if kariyer_kilit: _bellek_bosalt()
 	else: sil()
+	yol = {}; if FileAccess.file_exists(Yol.KAYIT): DirAccess.remove_absolute(ProjectSettings.globalize_path(Yol.KAYIT))
 	var ok := Kariyer.hepsini_sil()
 	if ok: kariyer_kilit = false
 	return ok
@@ -644,8 +646,9 @@ func sezon_adi() -> String:
 func satirlar() -> Array:
 	if secim: return yuva_satirlari()
 	if kip == "kupa": return kupa_satirlari()
+	if kip == "yol": return yol_satirlari()
 	if not var_mi():
-		var kr: Array = ["Lig", "Takımın", "SEZONA BAŞLA", "Challenge", "CHALLENGE'A BAŞLA", "Kupalar", "Kariyerler", "Ana menü"]
+		var kr: Array = ["Lig", "Takımın", "SEZONA BAŞLA", "Challenge", "CHALLENGE'A BAŞLA", "Kupalar", "1923 Yolu", "Kariyerler", "Ana menü"]
 		if challenge_listesi().is_empty(): kr.erase("Challenge"); kr.erase("CHALLENGE'A BAŞLA")   # G145
 		if not (yuva_var() or Kariyer.aktif() != 1): kr.erase("Kariyerler")
 		return kr
@@ -673,8 +676,10 @@ func sinir38() -> int:
 func ucretsiz_hafta() -> int: return clampi(sinir38() - (toplam_hafta() - int(d.get("hafta", 0))), 0, hafta_sayisi())
 func tam_kilit() -> bool:
 	if kip == "kupa": return TamSurum.kilit_var()
+	if kip == "yol": return yol_kilit()
 	return TamSurum.kilit_var() and var_mi() and toplam_hafta() >= sinir38()
 func kilit_metni() -> String:
+	if kip == "yol": return (_hb("İlk %d maç ücretsizdi, hepsini oynadın.", "The first %d matches were free, and you played them all.") % yol_sinir()) + " " + _hb("1923 Yolu'nun devamı Tam Sürüm'de. Tek seferlik ", "The rest of the 1923 Road is in the Full Version. One-time ") + TamSurum.fiyat + _hb("; yolun kayıtlı, kaldığın yerden sürer.", "; your road is saved and continues where you left off.")
 	var ilk := "Kupalar ve Milletler Kupası Tam Sürüm'de." if kip == "kupa" else (_hb("İlk %d hafta ücretsizdi, hepsini oynadın.", "The first %d weeks were free, and you played them all.") % sinir38()) + " " + "Ligin devamı, yeni sezonlar ve kupalar Tam Sürüm'de."
 	return ilk + " " + "Tek seferlik" + " " + TamSurum.fiyat + ("." if kip == "kupa" else "; " + "kariyerin kayıtlı, kaldığın yerden sürer.")
 
@@ -682,6 +687,7 @@ func _satirlar_lig() -> Array:
 	var r: Array = ["YENİ SEZON", "Kulüp raporu", "Haberler", "Kadro", "Altyapı", "Transfer", "Sözleşmeler", "Gelişim", "Kurul", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Arşiv", "Ana menü", "Ligi bırak"] if bitti() else ["MAÇA ÇIK", "Maçı simüle et", "Antrenman", "Basın", "Prim", "Rakip raporu", "Kulüp raporu", "Haberler", "Kadro", "Altyapı", "Transfer", "Sözleşmeler", "Gelişim", "Kurul", "Fikstür", "Gol krallığı", "İstatistik", "Sezon seyri", "Ödüller", "Tarihçe", "Arşiv", "Ana menü", "Ligi bırak"]
 	if son_rapor != "": r.insert(r.find("Ana menü"), "Maç raporu")
 	r.insert(r.find("Ana menü"), "Kupalar")
+	r.insert(r.find("Ana menü"), "1923 Yolu")
 	r.insert(r.find("Arşiv") + 1, "Milli takımlar"); r.insert(r.find("Arşiv") + 1, "Ara")   # G65
 	r.insert(r.find("Ligi bırak"), "İstifa et")   # G144
 	if bitti() and not (d.get("ist", []) as Array).is_empty(): r.insert(1, "İşi kabul et")   # G144: büyük kulübün teklifi
@@ -724,6 +730,7 @@ func satir_metni(i: int, sec := false) -> String:
 			return ok + "%d  ·  %s  ·  %s" % [n, yuva_eylem_adi(n), (str(o.kulup) + "  ·  " + yuva_metni(n)) if not o.is_empty() else yuva_metni(n)]
 		return ok + _hb("Ana menü", "Main menu")
 	if kip == "kupa": return mk_satir_metni(s, sec) if mk_var() else kupa_satir_metni(s, sec)
+	if kip == "yol": return yol_satir_metni(s, sec)
 	match s:
 		"Kariyerler": return ok + _hb("Kariyerler (kayıtlar)", "Careers (saves)")
 		"Challenge":
@@ -807,6 +814,9 @@ func satir_metni(i: int, sec := false) -> String:
 func kay(i: int, yon: int) -> void:
 	if secim: return
 	var s: String = satirlar()[i]
+	if kip == "yol":
+		if s == "Takımın": kur_yol_takim = posmod(kur_yol_takim + yon, yol_adaylar().size())
+		return
 	if kip == "kupa":
 		if s == "Aday": mk_sec = posmod(mk_sec + yon, maxi(1, mk_adaylar().size()))
 		elif s == "Kupa": kur_kupa = posmod(kur_kupa + yon, KUPALAR.size()); kur_kupa_takim = 0
@@ -843,6 +853,7 @@ func bas(i: int) -> String:
 		return ""
 	if s == "Kariyerler": secim_ac(); return ""
 	if kip == "kupa": return mk_bas(s, i) if mk_var() else kupa_bas(s, i)
+	if kip == "yol": return yol_bas(s, i)
 	if s in ["MAÇA ÇIK", "Maçı simüle et", "YENİ SEZON", "Transfer yap", "Teklifi kabul et", "Pazarlık yap", "Teklifi reddet", "Kurula sun", "Kampa git", "Sözleşme öner", "İşi kabul et"] and tam_kilit(): return ""
 	if s in ["MAÇA ÇIK", "Maçı simüle et"] and kamp_acik(): kamp_yap(-1)   # 0.24.0: kamp seçilmediyse yardımcı kurar
 	match s:
@@ -913,6 +924,7 @@ func bas(i: int) -> String:
 		"Ana menü": gorunum = "tablo"; return "menu"
 		"Maç raporu": return "rapor"
 		"Kupalar": kip = "kupa"; mesaj = ""
+		"1923 Yolu": kip = "yol"; mesaj = ""
 		"Ligi bırak":
 			var simdi := Time.get_ticks_msec() / 1000.0
 			if simdi - _birak_onay > 4.0:
@@ -5854,3 +5866,109 @@ func _kadro_tamamla() -> void:
 		d.tr.append({"n": str(h[1]), "m": str(h[2]), "y": str(h[3]), "ca": float(h[4]), "no": _forma_no(int(h[0])), "k": int(x.k), "kid": str(takim(int(x.k)).id), "b": 0.0, "h": 0, "s": int(d.sezon) + 1, "bs": true})
 		say[str(Taktik.DZ_HARF.get(str(h[2]), "O"))] += 1; n += 1
 	_sz_on.clear(); _tr_on.clear(); _kadro_on.clear(); _kadro_tam.clear()
+
+# ---------- 1923 Yolu (motor/yol.gd; Emre, 19 Aralık 2026) ----------
+# kip "yol": kulübünü seç, 1923 maçlık yolda sırayla rakipleri yen. Durum: yol = {ben, i (geçilen maç), son: [[i, rakip, gb, gr, pb, pr, geçti]], oyn, gal, sinir38}
+var yol := {}
+var kur_yol_takim := 0
+func yol_var() -> bool: return not yol.is_empty()
+func yol_bitti() -> bool: return yol_var() and int(yol.i) >= Yol.TOPLAM
+func yol_kaydet() -> void:
+	if kariyer_kilit: return
+	if yol.is_empty():
+		if FileAccess.file_exists(Yol.KAYIT): DirAccess.remove_absolute(ProjectSettings.globalize_path(Yol.KAYIT))
+		return
+	var f := FileAccess.open(Yol.KAYIT, FileAccess.WRITE)
+	if f: f.store_string(JSON.stringify(yol)); f.close()
+func yol_yukle() -> void:
+	yol = {}
+	if not FileAccess.file_exists(Yol.KAYIT): return
+	var j = JSON.parse_string(FileAccess.get_file_as_string(Yol.KAYIT))
+	if typeof(j) != TYPE_DICTIONARY or not j.has("ben") or not j.has("i"): return
+	if kupa_takim(j.ben).is_empty(): return
+	yol = j
+# kurulumda seçilecek kulüpler: güçlüden zayıfa
+func yol_adaylar() -> Array:
+	var H: Array = Yol.havuz(veri).duplicate(); H.reverse()
+	return H
+func yol_basla(ben: Array) -> void:
+	yol = {"ben": [str(ben[0]), str(ben[1])], "i": 0, "son": [], "oyn": 0, "gal": 0}
+	yol_kaydet()
+func yol_rakip() -> Array: return Yol.rakip(veri, yol.ben, int(yol.i))
+# 38 kuralı (G146): sınır bir kez hesaplanır (o ana kadar geçilen maça göre), sonra büyümez
+func yol_sinir() -> int:
+	if not yol.has("sinir38"): yol.sinir38 = ADIM38 * maxi(1, ceili(int(yol.get("i", 0)) / float(ADIM38)))
+	return int(yol.sinir38)
+func yol_kilit() -> bool: return TamSurum.kilit_var() and yol_var() and not yol_bitti() and int(yol.i) + 1 > yol_sinir()
+func yol_sonuc(g_biz: int, g_rakip: int) -> String:
+	if not yol_var() or yol_bitti(): return ""
+	var i := int(yol.i); var rk := yol_rakip()
+	var fa := float(kupa_takim(yol.ben).get("str", 6)); var fb := float(kupa_takim(rk).get("str", 6))
+	var s := Yol.sonuc(g_biz, g_rakip, fa, fb, _krng)
+	(yol.son as Array).push_front([i, rk, g_biz, g_rakip, s[1], s[2], s[0]])
+	if (yol.son as Array).size() > 12: yol.son = (yol.son as Array).slice(0, 12)
+	yol.oyn = int(yol.oyn) + 1
+	var pen := (_hb("Penaltılarda %d-%d. ", "%d-%d on penalties. ") % [s[1], s[2]]) if g_biz == g_rakip else ""
+	if s[0]:
+		yol.gal = int(yol.gal) + 1; yol.i = i + 1
+		yol_kaydet()
+		if yol_bitti(): return pen + _hb("1923 YOLU TAMAM! Dört kıtanın kulüplerini sırayla yendin; yolun sonunda en güçlüsü de düştü.", "THE 1923 ROAD IS DONE! You beat the clubs of four continents one after another, and the strongest of them fell at the end.")
+		return pen + _hb("Kazandın! Sıradaki maç: %s.", "You won! Next up: %s.") % Dil.kisa(str(kupa_takim(yol_rakip()).get("kisa", "")))
+	yol_kaydet()
+	return pen + _hb("Bu maçı geçemedin; yolda elenme yok, yeniden dene.", "You did not get past this one; there is no knockout on the road, try again.")
+func yol_sim_mac() -> void:
+	if not yol_var() or yol_bitti(): return
+	var r := _kupa_sim(yol.ben, yol_rakip())
+	mesaj = _hb("Simülasyon %d-%d. ", "Simulated %d-%d. ") % [int(r[0]), int(r[1])] + yol_sonuc(int(r[0]), int(r[1]))
+func yol_satirlari() -> Array:
+	if not yol_var(): return ["Takımın", "YOLA ÇIK", "Lige dön", "Ana menü"]
+	var r: Array = []
+	if yol_kilit(): r = ["TAM SÜRÜM", "Satın alımı geri yükle"]
+	elif not yol_bitti(): r = ["MAÇA ÇIK", "Maçı simüle et"]
+	if son_rapor != "": r.append("Maç raporu")
+	r.append_array(["Yeni yol" if yol_bitti() else "Yolu bırak", "Lige dön", "Ana menü"])
+	return r
+func yol_satir_metni(s: String, sec: bool) -> String:
+	var ok := ("»  " if sec else "")
+	match s:
+		"Takımın":
+			var A := yol_adaylar(); var x: Array = A[posmod(kur_yol_takim, A.size())]; var t := kupa_takim(x)
+			return ("‹  " if sec else "") + _hb("Takımın:  ", "Your team:  ") + str(t.get("ad", "?")) + "  (" + _hb("güç ", "strength ") + str(int(t.get("str", 0))) + ")" + ("  ›" if sec else "")
+		"YOLA ÇIK": return ok + _hb("1923 YOLUNA ÇIK", "START THE 1923 ROAD")
+		"MAÇA ÇIK":
+			return ok + _hb("MAÇA ÇIK", "PLAY") + "  ·  " + ("Final" if int(yol.i) == Yol.TOPLAM - 1 else "%d/%d" % [int(yol.i) + 1, Yol.TOPLAM]) + "  ·  " + Dil.kisa(str(kupa_takim(yol.ben).kisa)) + " - " + Dil.kisa(str(kupa_takim(yol_rakip()).kisa))
+		"TAM SÜRÜM": return ok + "TAM SÜRÜM  ·  " + TamSurum.fiyat
+		"Yolu bırak": return ok + _hb("Yolu bırak", "Leave the road")
+		"Yeni yol": return ok + _hb("Yeni yol", "New road")
+	return ok + s
+func yol_bas(s: String, i: int) -> String:
+	if s in ["MAÇA ÇIK", "Maçı simüle et"] and yol_kilit(): return ""
+	match s:
+		"TAM SÜRÜM": return "tam_al"
+		"Satın alımı geri yükle": return "tam_geri"
+		"Takımın": kay(i, 1)
+		"YOLA ÇIK":
+			var A := yol_adaylar(); yol_basla(A[posmod(kur_yol_takim, A.size())]); mesaj = ""
+		"MAÇA ÇIK": return "yol_mac"
+		"Maçı simüle et": yol_sim_mac()
+		"Maç raporu": return "rapor"
+		"Lige dön": kip = "lig"; mesaj = ""
+		"Ana menü": return "menu"
+		"Yeni yol": yol = {}; yol_kaydet(); mesaj = ""
+		"Yolu bırak":
+			var simdi := Time.get_ticks_msec() / 1000.0
+			if simdi - _birak_onay > 4.0: _birak_onay = simdi; mesaj = _hb("Emin misin? Yol silinir; bir kez daha bas", "Are you sure? The road is deleted; press once more")
+			else: _birak_onay = 0.0; yol = {}; yol_kaydet(); mesaj = ""
+	return ""
+# panel ve VR için kısa özet satırları
+func yol_ozet() -> String:
+	if not yol_var(): return _hb("Kulübünü seç: 1923 maçlık yolda dört kıtanın kulüplerini sırayla yen. Rakipler yavaş yavaş güçlenir, 1923. maç final. Yenilirsen aynı maçı yeniden oynarsın. İlk 38 maç ücretsiz.", "Pick your club and beat the clubs of four continents one by one on a 1923-match road. Opponents get slowly stronger and match 1923 is the final. Lose and you replay the same match. The first 38 matches are free.")
+	var t := _hb("Geçilen: %d/%d  ·  Oynanan: %d  ·  Galibiyet: %d", "Passed: %d/%d  ·  Played: %d  ·  Won: %d") % [mini(int(yol.i), Yol.TOPLAM), Yol.TOPLAM, int(yol.oyn), int(yol.gal)]
+	if not yol_bitti(): t += "\n" + _hb("Sıradaki: ", "Next: ") + Yol.mac_adi(int(yol.i)) + "  ·  " + str(kupa_takim(yol_rakip()).get("ad", "?")) + "  ·  " + [_hb("Kolay", "Easy"), _hb("Orta", "Medium"), _hb("Zor", "Hard")][Yol.zorluk(int(yol.i))]
+	return t
+func yol_son_satirlari() -> Array:   # [maç no, rakip adı, skor, geçti mi]
+	var out := []
+	for x in yol.get("son", []):
+		var sk := "%d-%d" % [int(x[2]), int(x[3])] + ((" (%d-%d " + _hb("pen.", "pens") + ")") % [int(x[4]), int(x[5])] if int(x[2]) == int(x[3]) else "")
+		out.append([int(x[0]) + 1, str(kupa_takim(x[1]).get("ad", "?")), sk, bool(x[6])])
+	return out
