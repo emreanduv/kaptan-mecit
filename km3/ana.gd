@@ -4,7 +4,7 @@ extends Node3D
 const PW := 68.0
 const PL := 105.0
 const ADIM := 1.0 / 60.0
-const KAMERALAR := ["Yayın", "Tele", "Dinamik", "Saha kenarı", "Yakın", "Taktik"]
+const KAMERALAR := ["Yayın", "Tele", "Dinamik", "Saha kenarı", "Yakın", "Taktik", "Menajer"]
 const SURELER := [2, 4, 6, 8]
 const ZORLUK := ["Kolay", "Orta", "Zor"]
 
@@ -1359,6 +1359,12 @@ func _kamera_guncelle(dt: float) -> void:
 		5:  # taktik: yüksek ve geniş; sahanın üçte ikisi ve bütün diziliş görünür (CBM'de izlemenin varsayılanı)
 			# kamera çatının iç kenarının (x≈52) berisinde kalır: telefonda dik ekranda alt kısım çatının altına bakıp sahayı örtmesin
 			poz = Vector3(49, 54, clampf(bw.z * .55, -26, 26)); bak = Vector3(bw.x * .3, 0, bw.z * .72); fov = 46
+		6:  # menajer (FM2010 3B maç görünümü, Emre Ara 2026): yan tribünün yükseğinden, topun gerisinden çapraz bakar;
+			# sahanın yarısı ve iki takımın dizilişi aynı anda görünür, kamera yumuşak süzülür, top kadrajın ortasında kalır
+			# ortada tam yandan; top bir kaleye yaklaştıkça kamera o kalenin dışına kayar, içeri doğru çapraz bakar (tribün değil saha görünür)
+			var fz := bw.z * .75 + 18.0 * clampf(bw.z / 26.0, -1.0, 1.0)
+			poz = Vector3(45, 28, fz); bak = Vector3(bw.x * .55, 0, bw.z - 6.0 * clampf(bw.z / 26.0, -1.0, 1.0)); fov = 34.0
+			if get_viewport().get_visible_rect().size.aspect() < 1.0: poz = Vector3(50, 38, fz)
 		4:  # yakın yayın: topu yandan, yakından ve alçaktan izler (gerçek hareketler en iyi burada görünür)
 			poz = Vector3(39.5, 6.5, clampf(bw.z + 3, -48, 48)); bak = Vector3(bw.x, .8, bw.z); fov = clampf(46 - (39.5 - bw.x) * .38, 18, 46)
 		_:  # saha kenarı: göz hizası
@@ -1372,8 +1378,8 @@ func _kamera_guncelle(dt: float) -> void:
 		var en_boy := get_viewport().get_visible_rect().size.aspect()
 		if en_boy < 1.0:
 			fov = minf(fov / sqrt(maxf(en_boy, .35)) * .85, 72.0)
-			bak = Vector3(bw.x * (.55 if mod == 5 else 1.0), bak.y, bw.z)
-			if mod in [0, 5]:
+			bak = Vector3(bw.x * (.55 if mod in [5, 6] else 1.0), bak.y, bw.z)
+			if mod in [0, 5, 6]:
 				# yalnız yandan bakan kameralar (Tele köşeden bakar: bu hesap onu karşı tribüne çeviriyordu, Emre 11 Ara: "ekranlar kaydı")
 				# dik ekranda kamera topun hizasına daha çok yaklaşır: kaleye yakın akınlarda yandan çapraz bakış topu kadrajın kenarına itiyordu (Emre 13 Ara)
 				if mod == 5: poz.z = clampf(bw.z * .85, -40, 40)
