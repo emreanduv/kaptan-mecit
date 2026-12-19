@@ -94,6 +94,7 @@ const SOZLUK := {
 	"ŞUT'u ne kadar tutarsan şut o kadar sert  ·  PAS'ı basılı tutup bırak: ara pas": "Hold SHOOT longer for a harder shot  ·  hold and release PASS: through ball",
 	# mola
 	"MOLA": "PAUSE", "DEVAM ET": "RESUME", "Çıkan": "Off", "Giren": "On", "DEĞİŞİKLİĞİ YAP": "MAKE THE SUBSTITUTION", "Asistan değişiklikleri": "Assistant substitutions",
+	"Asistan oynasın · önemli anlar": "Assistant plays · key moments", "Asistan oynasın · tam maç": "Assistant plays · full match", "Kendim oynuyorum": "I play myself", "İzleme": "Watch mode",
 	"MAÇI BIRAK": "QUIT MATCH", "Kontrol": "Controls", "Spiker": "Commentary", "Klasik kumanda": "Classic pad", "Dokunmatik çubuk": "Touch stick", "oyun kolu": "controller", "Açık": "On", "Kapalı (sakatlıkta yine girer)": "Off (still steps in for injuries)", "kondisyon": "fitness", "SAKAT": "INJURED",
 	"kaleci": "goalkeeper", "defans": "defender", "orta saha": "midfielder", "forvet": "forward", "kulübede kimse kalmadı": "nobody left on the bench",
 	"hak kalmadı": "no substitutions left", "şu an yapılamaz": "not possible now", "hak kaldı": "left", "hak": "subs", "ara kaldı": "windows left",
