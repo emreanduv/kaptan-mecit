@@ -88,6 +88,7 @@ static func lig_olcek(L: Dictionary) -> float:   # para ölçeği; 2. lig üst l
 func var_mi() -> bool: return not d.is_empty()
 
 func yukle() -> void:
+	Kariyer.onar()   # yarıda kalmış kariyer yuvası geçişi varsa önce tamamla
 	_krng.randomize()
 	kupa_yukle()
 	mk_yukle()
@@ -136,7 +137,7 @@ func _bellek_bosalt() -> void:
 # Ana menüden Lig · Kupalar açılınca secim = true: KARİYERLER ekranı (üç yuva). Satırlar: "Kariyer n" (aktifse devam,
 # doluysa yükle, boşsa yeni kariyer) ve "Kariyeri sil n" (iki dokunuş). Ekran ve VR aynı satırları kullanır.
 var secim := false
-var _yuva_sil_onay := {}
+var _sil_bekleyen := -1; var _sil_zaman := -10.0   # tek bekleyen silme onayı (Sil 1 → Sil 2 → Sil 1 silmez)
 var _aktif_oz := {}   # KARİYERLER ekranı açıkken çalışan kariyerin özeti (açılışta bir kez)
 func secim_ac() -> void:
 	secim = true; mesaj = ""; _aktif_oz = kariyer_ozet()
@@ -188,22 +189,27 @@ func yuva_ac(n: int) -> void:
 	var a := Kariyer.aktif()
 	var bos := yuva_ozet(n).is_empty()
 	if n != a:
-		Kariyer.park(a, kariyer_ozet())   # çalışan kariyer kendi yuvasına
+		# çalışan kariyer kendi yuvasına; yazılamazsa (disk dolu) hiçbir şey değişmez, kariyer kaybolmaz
+		if not Kariyer.park(a, kariyer_ozet()):
+			mesaj = _hb("Kariyer kaydedilemedi (yer kalmamış olabilir); yuva değiştirilmedi.", "Could not save the career (storage may be full); slot not changed.")
+			return
 		_bellek_bosalt()
-		Kariyer.ac(n)
+		if not Kariyer.ac(n):
+			mesaj = _hb("Kariyer açılamadı; uygulama yeniden açılınca tamamlanacak.", "Could not open the career; it will finish when the app reopens.")
 		yukle()
 	secim = false; mesaj = ""; gorunum = "tablo"
-	if not bos: kip = "lig" if (var_mi() or not (kupa_var() or mk_var())) else "kupa"
+	if bos: kip = "lig"   # boş yuva: yeni lig kariyeri kurulumu (önceki kariyer kupa kipindeyse de)
+	else: kip = "lig" if (var_mi() or not (kupa_var() or mk_var())) else "kupa"
 func yuva_sil(n: int) -> void:
 	var simdi := Time.get_ticks_msec() / 1000.0
-	if simdi - float(_yuva_sil_onay.get(n, -10.0)) > 4.0:
-		_yuva_sil_onay[n] = simdi
+	if _sil_bekleyen != n or simdi - _sil_zaman > 4.0:
+		_sil_bekleyen = n; _sil_zaman = simdi
 		mesaj = _hb("Emin misin? %d. kariyer silinir (%s); silmek için bir kez daha bas.", "Are you sure? Career %d (%s) will be deleted; press again to delete.") % [n, str(yuva_ozet(n).get("kulup", ""))]
 		return
-	_yuva_sil_onay.erase(n)
+	_sil_bekleyen = -1
 	if n == Kariyer.aktif(): sil(); _aktif_oz = {}
-	Kariyer.sil(n)
-	mesaj = _hb("%d. kariyer silindi.", "Career %d deleted.") % n
+	if Kariyer.sil(n): mesaj = _hb("%d. kariyer silindi.", "Career %d deleted.") % n
+	else: mesaj = _hb("%d. kariyer tam silinemedi; yeniden dene.", "Career %d could not be fully deleted; try again.") % n
 func _yuva_no(s: String) -> int: return int(s.get_slice(" ", s.get_slice_count(" ") - 1))
 
 # ---------- sezon ----------

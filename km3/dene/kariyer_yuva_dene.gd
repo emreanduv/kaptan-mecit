@@ -3,6 +3,9 @@
 # başka lig ve kulüple kariyer kur, bir hafta oyna. 1. yuvaya dön: ligi, kulübü, haftası, puanı aynen geri gelir;
 # 2. yuvanın özeti kartta durur. Sil iki dokunuşla (ilki yalnız sorar). Kupa yuvası. Çalışan yuvayı silmek kurulumu açar.
 # Verilerimi sil bütün yuvaları siler. Ekran: üç kart, dolu kartta Sil; satır metinleri TR/EN boş değil.
+# ChatGPT incelemesi (PR #53) sonrası: kupa kariyerinden boş yuvaya geçince lig kurulumu; tek bekleyen silme onayı;
+# yuva kaydedilemezse (disk dolu) hiçbir şey değişmez; yarıda kalan geçiş açılışta tamamlanır. Deneme oyuncunun gerçek
+# kayıtlarına dokunmaz: başta kenara alır, sonda geri koyar (doğrudan çalıştırılsa da).
 extends SceneTree
 var hata := 0
 func _h(ok: bool, m: String) -> void:
@@ -13,7 +16,25 @@ func _bas(L: Lig, ad: String) -> String:
 	_h(i >= 0, "satır yok: " + ad + " " + str(L.satirlar()))
 	return L.bas(i) if i >= 0 else ""
 
+const YEDEK := ".dene-yedek"
+func _tasi(a: String, b: String) -> void:
+	if FileAccess.file_exists(a) or DirAccess.dir_exists_absolute(a):
+		DirAccess.rename_absolute(ProjectSettings.globalize_path(a), ProjectSettings.globalize_path(b))
+func _sil_agac(p: String) -> void:
+	if DirAccess.dir_exists_absolute(p):
+		for alt in DirAccess.get_directories_at(p): _sil_agac(p + "/" + alt)
+		for f in DirAccess.get_files_at(p): DirAccess.remove_absolute(ProjectSettings.globalize_path(p + "/" + f))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+	elif FileAccess.file_exists(p): DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+func _yedekle() -> void:
+	for a in Kariyer.DOSYALAR: _tasi("user://" + a, "user://" + a + YEDEK)
+	_tasi(Kariyer.DIZIN, Kariyer.DIZIN + YEDEK)
+func _geri_koy() -> void:
+	for a in Kariyer.DOSYALAR: _sil_agac("user://" + a); _tasi("user://" + a + YEDEK, "user://" + a)
+	_sil_agac(Kariyer.DIZIN); _tasi(Kariyer.DIZIN + YEDEK, Kariyer.DIZIN)
+
 func _init() -> void:
+	_yedekle()
 	var veri: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://veri/takimlar.json"))
 	TamSurum.magaza = ""
 	Kariyer.hepsini_sil()
@@ -80,15 +101,40 @@ func _init() -> void:
 	_h(L.var_mi() and not L.kupa_var() and L.kip == "lig", "1. yuvaya kupa sızdı")
 	L.secim_ac(); _bas(L, "Kariyer 3")
 	_h(L.kupa_var() and L.kip == "kupa", "kupa yuvası geri gelmedi")
+	# kupa kariyerinden boş yuvaya: lig kurulumu açılır (kip kupada kalmaz)
+	L.secim_ac(); _bas(L, "Kariyer 2")
+	_h(not L.secim and not L.var_mi() and L.kip == "lig", "boş yuvada kip lig değil: " + L.kip)
+	L.secim_ac(); _bas(L, "Kariyer 3")
+	_h(L.kupa_var() and L.kip == "kupa", "kupa yuvası ikinci kez geri gelmedi")
+	# tek bekleyen silme onayı: Sil 1 → Sil 3 → Sil 1 hiçbir şeyi silmez
+	L.secim_ac(); _bas(L, "Kariyeri sil 1"); _bas(L, "Kariyeri sil 3"); _bas(L, "Kariyeri sil 1")
+	_h(not L.yuva_ozet(1).is_empty() and not L.yuva_ozet(3).is_empty(), "çapraz dokunuş kariyer sildi")
 	# çalışan yuvayı sil
 	L.secim_ac(); _bas(L, "Kariyeri sil 3"); _bas(L, "Kariyeri sil 3")
 	_h(not L.kupa_var() and L.yuva_ozet(3).is_empty(), "çalışan yuva silinmedi")
 	_bas(L, "Kariyer 3")
 	_h(not L.secim and not L.var_mi(), "boş çalışan yuvada kurulum yok")
+	# yuva kaydedilemezse (disk dolu gibi): yuva değişmez, çalışan kariyer yerinde
+	L.secim_ac(); _bas(L, "Kariyer 1")
+	_h(L.var_mi() and int(L.d.takim) == 3, "1. yuva açılmadı")
+	var engel := Kariyer.DIZIN + "/1/km3-lig.json.tmp"
+	DirAccess.make_dir_recursive_absolute(engel)   # .tmp yerine klasör: dosya yazılamaz
+	L.secim_ac(); _bas(L, "Kariyer 3")
+	_h(Kariyer.aktif() == 1 and L.var_mi() and int(L.d.takim) == 3 and L.secim and L.mesaj != "", "kayıt başarısızken yuva değişti")
+	_h(FileAccess.file_exists("user://km3-lig.json"), "kayıt başarısızken çalışan kariyer silindi")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(engel))
+	# yarıda kalan geçiş: açılışta tamamlanır, karışık kayıt kalmaz
+	_bas(L, "Kariyer 3")
+	_h(Kariyer.aktif() == 3 and not L.var_mi(), "3. yuvaya geçilmedi")
+	var b := Kariyer._bilgi(); b.gecis = 1; Kariyer._yaz(b)
+	var f := FileAccess.open("user://km3-lig.json", FileAccess.WRITE); f.store_string("{yarim"); f.close()
+	var L4 := Lig.new(veri)
+	_h(Kariyer.aktif() == 1 and not Kariyer._bilgi().has("gecis") and L4.var_mi() and int(L4.d.takim) == 3, "yarıda kalan geçiş tamamlanmadı")
 	# Verilerimi sil: hepsi
 	L.sil(); Kariyer.hepsini_sil()
 	var L3 := Lig.new(veri)
 	_h(not L3.yuva_var() and Kariyer.aktif() == 1, "Verilerimi sil yuvaları silmedi")
 	E.queue_free()
+	_geri_koy()
 	print("kariyer_yuva_dene hata=%d" % hata)
 	quit(1 if hata > 0 else 0)
