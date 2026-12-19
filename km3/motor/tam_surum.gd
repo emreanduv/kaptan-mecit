@@ -1,5 +1,5 @@
 # Kaptan Mecit 3 — Tam Sürüm (1,99 $; ücretsiz indirme + oyun içinde tek seferlik satın alma).
-# Ücretsiz: dostluk maçı (serbest mod) her zaman + lig modunda ilk 23 lig haftası (23 kuralı, G146; Lig.sinir23).
+# Ücretsiz: dostluk maçı (serbest mod) her zaman + lig modunda ilk 38 lig haftası (38 kuralı, G146; Lig.sinir38).
 # Devamı (ligin kalanı, sonraki sezonlar, kupalar ve Milletler Kupası) Tam Sürüm ister. Kilit ekranı maçın ortasında değil, hafta sonunda,
 # lig ekranında çıkar (Lig.satirlar / Lig.bas).
 # Mağaza: Meta Quest'te Meta Platform SDK (godot_meta_toolkit, MetaPlatformSDK tekili), dayanıklı ürün SKU "tam_surum".

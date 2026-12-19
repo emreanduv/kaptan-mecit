@@ -3,8 +3,9 @@
 extends RefCounted
 class_name Mola
 
-const SATIRLAR := ["DEVAM ET", "Çıkan", "Giren", "DEĞİŞİKLİĞİ YAP", "Asistan değişiklikleri", "Kamera", "Takım konuşması", "Nasıl oynanır", "MAÇI BIRAK", "Kontrol", "Spiker", "İzleme"]
-const SIRA := [0, 1, 2, 3, 4, 5, 11, 10, 6, 7, 8]   # ekrandaki sıra; 9 (Kontrol) gizli: Emre, 11 Kas 2026 — futbolda dokunmatik daha iyi, klasik kumanda yok
+const SATIRLAR := ["DEVAM ET", "Çıkan", "Giren", "DEĞİŞİKLİĞİ YAP", "Asistan değişiklikleri", "Kamera", "Takım konuşması", "Nasıl oynanır", "MAÇI BIRAK", "Kontrol", "Spiker", "İzleme", "Müzik", "Ses efektleri"]
+const SIRA := [0, 1, 2, 3, 4, 5, 11, 10, 12, 13, 6, 7, 8]   # 12 Müzik, 13 Ses efektleri (G150, Emre 19 Ara 2026: Spotify dinleyen müziği kapatır)
+# ekrandaki sıra; 9 (Kontrol) gizli: Emre, 11 Kas 2026 — futbolda dokunmatik daha iyi, klasik kumanda yok
 # takım konuşması (Champion Battle Manager 4.6'daki gibi): ilk yarının başında maç önü, devre arası / ikinci yarının başında devre arası
 const KONUSMA := {"once": ["Sakin olun, oyununuzu oynayın", "Size güveniyorum", "Hırslı olun, her topa basın"],
 	"devre": ["Aynen devam", "Daha fazlasını istiyorum", "Hayal kırıklığına uğradım"]}
@@ -88,6 +89,8 @@ func deger(i: int) -> String:
 		5: return ana.vr.KOLTUKLAR[ana.vr.koltuk] if ana.vr else ana.KAMERALAR[ana.kam_mod]
 		10: return ("On" if ana.spiker.acik else "Off") if Dil.en else ("Açık" if ana.spiker.acik else "Kapalı")
 		11: return IZLEME[ana.izle_kip]
+		12: return ("On" if ana.muzik_acik else "Off") if Dil.en else ("Açık" if ana.muzik_acik else "Kapalı")
+		13: return ("On" if ana.ses.acik else "Off") if Dil.en else ("Açık" if ana.ses.acik else "Kapalı")
 		9: return "oyun kolu" if ana.vr else ("Klasik kumanda" if ana.klasik else "Dokunmatik çubuk")
 		6:
 			var an := konus_an()
@@ -98,7 +101,7 @@ func deger(i: int) -> String:
 func satir_metni(i: int, secili: bool) -> String:
 	var d := deger(i)
 	var ad: String = ("Koltuk" if ana.vr else "Kamera") if i == 5 else SATIRLAR[i]
-	if i in [1, 2, 4, 5, 9, 10, 11] or (i == 6 and konus_an() != ""): return ("‹  " if secili else "") + ad + ":  " + d + ("  ›" if secili else "")
+	if i in [1, 2, 4, 5, 9, 10, 11, 12, 13] or (i == 6 and konus_an() != ""): return ("‹  " if secili else "") + ad + ":  " + d + ("  ›" if secili else "")
 	return ("»  " if secili else "") + SATIRLAR[i] + (("   ·   " + d) if d != "" else "")
 
 func kay(i: int, d: int) -> void:
@@ -116,6 +119,18 @@ func kay(i: int, d: int) -> void:
 			ana.spiker.acik = not ana.spiker.acik
 			if not ana.spiker.acik: ana.spiker.sustur()
 			var c := ConfigFile.new(); c.load(AYAR); c.set_value("ses", "spiker", ana.spiker.acik); c.save(AYAR)
+			ana.ses_ayar_web()
+		12:
+			ana.muzik_acik = not ana.muzik_acik
+			if ana.stad_muzik:
+				ana.stad_muzik.acik = ana.muzik_acik
+				if not ana.muzik_acik: ana.stad_muzik.sustur()
+			var c := ConfigFile.new(); c.load(AYAR); c.set_value("ses", "muzik", ana.muzik_acik); c.save(AYAR)
+			ana.ses_ayar_web()
+		13:
+			ana.ses.acik = not ana.ses.acik
+			var c := ConfigFile.new(); c.load(AYAR); c.set_value("ses", "efekt", ana.ses.acik); c.save(AYAR)
+			ana.ses_ayar_web()
 
 func bas(i: int) -> void:
 	var M = ana.M
@@ -138,13 +153,17 @@ func bas(i: int) -> void:
 			ana.mola_bilgi(t); konus_sec = 0
 		7: ana.yardim_goster(not ana.yardim_acik)
 		8: ana.maci_birak()
-		9, 10, 11: kay(i, 1)
+		9, 10, 11, 12, 13: kay(i, 1)
 
 # ---------- rehber: ilk maçlarda, yeri gelince bir kez gösterilen ipuçları ----------
 const AYAR := "user://km3-ayar.cfg"
 static func spiker_ayar() -> bool:
 	var c := ConfigFile.new()
 	return c.get_value("ses", "spiker", true) if c.load(AYAR) == OK else true
+# Ayarlar: Müzik / Ses efektleri / Spiker ayrı ayrı aç-kapa (G150). Web'de ortak ayar (localStorage mranduv_ses_ayar) önceliklidir.
+static func ses_ayar(k: String) -> bool:
+	var c := ConfigFile.new()
+	return c.get_value("ses", k, true) if c.load(AYAR) == OK else true
 const IPUCU := {
 	"kos": ["KOŞ", "Sol çubuk: baktığın yöne koş", "WASD / oklar ya da sol çubuk: koş", "Ekranın soluna parmağını koy ve kaydır: koş", "Yön haçı: koş (çaprazlar dahil)"],
 	"pas": ["PAS VE ŞUT", "A ya da tetik: pas  ·  B ya da kavrama: şut", "X: pas  ·  Z / boşluk: şut", "Sağ altta PAS ve ŞUT", "Sağda A: şut  ·  B: pas"],
@@ -162,17 +181,18 @@ func rehber_yukle() -> void:
 	if c.load(AYAR) == OK: _gorulen = c.get_value("rehber", "gorulen", {})
 
 # Verilerimi sil: cihazda tutulan tek dosyayı (rehber ipuçları) siler. İlk çağrı onay ister, 4 sn içinde ikincisi siler.
-var _sil_onay := 0.0
+var _sil_onay := -10.0   # açılıştan sonraki ilk 4 sn içinde ilk dokunuş da onay sorar
 func veri_sil() -> String:
 	var simdi := Time.get_ticks_msec() / 1000.0
 	if simdi - _sil_onay > 4.0:
 		_sil_onay = simdi
 		return "Emin misin? Silmek için bir kez daha bas"
-	_sil_onay = 0.0
+	_sil_onay = -10.0
 	if FileAccess.file_exists(AYAR): DirAccess.remove_absolute(ProjectSettings.globalize_path(AYAR))
 	_gorulen = {}; _sira.clear()
-	ana.lig.sil()     # lig sezonu kaydı da
-	Kariyer.hepsini_sil()   # kariyer yuvaları da
+	var ok: bool = ana.lig.verileri_sil()   # lig, kupa, milli takım ve kariyer yuvaları (kilitliyken de)
+	if not ok or FileAccess.file_exists(AYAR):
+		return "Bazı kayıtlar silinemedi; yeniden dene"
 	return "Cihazdaki verilerin silindi"
 
 func rehber_sifirla() -> void:
