@@ -72,7 +72,7 @@ func _init(l: Lig) -> void:
 
 static func _t(tr: String, en: String) -> String: return en if Dil.en else tr
 
-func _kariyer() -> bool: return lig.kip == "lig" and lig.var_mi() and not lig.issiz()   # G144: işsizken kısa liste
+func _kariyer() -> bool: return not lig.secim and lig.kip == "lig" and lig.var_mi() and not lig.issiz()   # G144: işsizken kısa liste
 
 func yenile() -> void:
 	if _sc and is_instance_valid(_sc): _kaydirma = _sc.scroll_vertical
@@ -95,7 +95,9 @@ func yenile() -> void:
 	var gv := VBoxContainer.new(); gv.add_theme_constant_override("separation", 10); ic.add_child(gv)
 	var ms := _mesaj_kutu()
 	if ms: gv.add_child(ms)
-	if _kariyer():
+	if lig.secim:
+		gv.add_child(_yuva_paneli())
+	elif _kariyer():
 		if sekme == "ana":
 			gv.add_child(_menu_listesi())
 		else:
@@ -226,6 +228,60 @@ func _menu_listesi() -> Control:
 	v.custom_minimum_size.x = 760; cc.add_child(v)
 	return cc
 
+# ---------- KARİYERLER: üç kayıt yuvası (19 Ara 2026; motor/kariyer.gd) ----------
+# her yuva bir kart: kulüp rengi şeridi, kulüp adı, lig · sezon · hafta · sıra · puan; sağda Devam et / Yükle / Yeni kariyer ve Sil
+func _yuva_paneli() -> Control:
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 10)
+	v.add_child(_serit(_t("KARİYERLER  ·  KAYIT YUVALARI", "CAREERS  ·  SAVE SLOTS")))
+	for n in range(1, Kariyer.SAYI + 1): v.add_child(_yuva_karti(n))
+	var not_l := _etiket(_t("Her yuva ayrı bir kariyerdir: kendi ligi, kulübü, kupası ve milli görevi. Yuva değiştirince kariyerin olduğu gibi saklanır.",
+		"Each slot is a separate career with its own league, club, cup and national team job. Switching slots keeps your career as it is."), 15, SOLUK)
+	not_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(not_l)
+	if dikey:
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		return v
+	var cc := CenterContainer.new(); cc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.custom_minimum_size.x = 820; cc.add_child(v)
+	return cc
+
+func _yuva_karti(n: int) -> Control:
+	var o := lig.yuva_ozet(n)
+	var aktif := n == Kariyer.aktif() and not o.is_empty()
+	var p := PanelContainer.new(); var st := _kutu(PANEL, 10, 0)
+	st.border_color = Color("#f0b400") if aktif else CERCEVE; st.set_border_width_all(3 if aktif else 1)
+	st.content_margin_left = 0; st.content_margin_right = 14; st.content_margin_top = 10; st.content_margin_bottom = 10
+	p.add_theme_stylebox_override("panel", st)
+	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 14); p.add_child(hb)
+	# kulüp renkleri şeridi (boşta soluk)
+	var serit := ColorRect.new(); serit.custom_minimum_size = Vector2(12, 0)
+	serit.color = Color(str(o.get("c1", "#d8c9a6"))) if not o.is_empty() else CERCEVE
+	hb.add_child(serit)
+	var govde := BoxContainer.new(); govde.vertical = true; govde.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	govde.add_theme_constant_override("separation", 8); hb.add_child(govde)
+	var bilgi := VBoxContainer.new(); bilgi.add_theme_constant_override("separation", 2); bilgi.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var ust := _etiket(_t("KARİYER %d", "CAREER %d") % n + ("   ·   " + _t("son oynanan", "last played") if aktif else ""), 14, ALTIN if aktif else SOLUK)
+	var ad := _etiket(str(o.kulup) if not o.is_empty() else _t("Boş yuva", "Empty slot"), 24 if not dikey else 22, YAZI if not o.is_empty() else SOLUK)
+	ad.clip_text = true; ad.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var alt := _etiket(lig.yuva_metni(n) if not o.is_empty() else _t("Lig ve kulüp seçip yeni bir kariyere başla", "Pick a league and club to start a new career"), 16, SOLUK)
+	alt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bilgi.add_child(ust); bilgi.add_child(ad); bilgi.add_child(alt)
+	var dg := HBoxContainer.new(); dg.add_theme_constant_override("separation", 8); dg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var eb := _dugme(lig.yuva_eylem_adi(n), TURUNCU if (aktif or o.is_empty()) else KOYU, Color.WHITE, 19)
+	eb.custom_minimum_size = Vector2(170 if not dikey else 0, 54)
+	if dikey: eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var ea := "Kariyer %d" % n
+	eb.pressed.connect(func(): _bas_ad(ea)); dg.add_child(eb); _odak_ekle(eb, ea)
+	if not o.is_empty():
+		var sb := _dugme(_t("Sil", "Delete"), PANEL, KIRMIZI, 16); sb.custom_minimum_size = Vector2(84, 54)
+		var sa := "Kariyeri sil %d" % n
+		sb.pressed.connect(func(): _bas_ad(sa)); dg.add_child(sb); _odak_ekle(sb, sa)
+	if dikey:
+		govde.add_child(bilgi); govde.add_child(dg)
+	else:
+		var yan := HBoxContainer.new(); yan.add_theme_constant_override("separation", 14); govde.add_child(yan)
+		yan.add_child(bilgi); yan.add_child(dg)
+	return p
+
 func _menu_satiri(baslik: String, aciklama: String) -> Button:
 	var b := _dugme("", PANEL, YAZI, 20)
 	b.custom_minimum_size = Vector2(0, 80 if dikey else 56)
@@ -351,6 +407,7 @@ func _rozet() -> Control:
 	return p
 
 func _biz_takim() -> Dictionary:
+	if lig.secim: return {}
 	if lig.kip == "kupa":
 		if lig.mk_var(): return lig.mk_takim()
 		if lig.kupa_var(): return lig.kupa_takim(lig.kupa.ben)
@@ -359,6 +416,7 @@ func _biz_takim() -> Dictionary:
 	return lig.takim(lig.biz()) if lig.var_mi() else lig.veri.ligler[lig.kur_lig].takimlar[lig.kur_takim]
 
 func _bilgi_ust() -> String:
+	if lig.secim: return _t("KARİYERLER", "CAREERS")
 	if lig.kip == "kupa":
 		var K: Dictionary = lig.kupa_tanim(lig.kupa.id) if lig.kupa_var() else (lig.kupa_tanim("mil") if lig.mk_var() else lig.KUPALAR[lig.kur_kupa])
 		return (_t("MİLLİ TAKIM", "NATIONAL TEAM") if lig.mk_var() else _t("KUPA", "CUP")) + "  ·  " + str(K.ad) + " · " + str(K.get("kita", ""))
@@ -366,6 +424,7 @@ func _bilgi_ust() -> String:
 	return str(lg.ad) + ("  ·  " + lig.sezon_adi() if lig.var_mi() else " · " + str(lg.ulke))
 
 func _bilgi_alt() -> String:
+	if lig.secim: return _t("Devam et, yeni kariyer başlat ya da kayıtlı kariyeri yükle", "Continue, start a new career or load a saved one")
 	if lig.kip == "kupa":
 		if lig.mk_var(): return _t("%d dönemi", "%d cycle") % lig.mk_yil()
 		if lig.kupa_var(): return lig.kupa_tur_adi(int(lig.kupa.tur)) if not lig.kupa.bitti and not lig.kupa.elendi else lig.kupa_ozet().get_slice("\n", 0)

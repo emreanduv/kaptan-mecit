@@ -18,7 +18,7 @@ var _kol: Array = [0.0, 0.0, 0.0]
 
 func kur() -> void:
 	var hakem := {"forma": "#161616", "serit": "#f4f4f4", "sort": "#161616", "tozluk": "#161616",
-		"ten": "#c58f68", "sac": "#1c1510", "stil": 0, "eldiven": "#161616"}
+		"ten": "#c58f68", "sac": "#1c1510", "stil": 0}   # eldiven yok: yalnız kaleciler eldiven takar (Emre, Ara 2026)
 	var yan := {"forma": "#d9e02b", "serit": "#161616", "sort": "#161616", "tozluk": "#161616",
 		"ten": "#8d5b3e", "sac": "#120d0b", "stil": 1}
 	var renkler := [hakem, yan, yan]

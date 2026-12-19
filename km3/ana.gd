@@ -4,7 +4,7 @@ extends Node3D
 const PW := 68.0
 const PL := 105.0
 const ADIM := 1.0 / 60.0
-const KAMERALAR := ["Yayın", "Tele", "Dinamik", "Saha kenarı", "Yakın", "Taktik"]
+const KAMERALAR := ["Yayın", "Tele", "Dinamik", "Saha kenarı", "Yakın", "Taktik", "Menajer"]
 const SURELER := [2, 4, 6, 8]
 const ZORLUK := ["Kolay", "Orta", "Zor"]
 
@@ -262,7 +262,7 @@ func _ready() -> void:
 		if mp.size() > 1:
 			lig.mk_acikla()
 			for i in int(mp[1]): lig.kupa_sim_mac()
-	if _arg.has("lig"): lig_goster(true)
+	if _arg.has("lig"): lig_goster(true, _arg.has("kariyerler"))
 	if _arg.has("ligmac"): lig_mac_basla()
 	if _arg.has("mac"):
 		menu_goster(false); _mac_kur(Taktik.kadro_kur(_takim(0, 0), veri.ligler[0].id, _arg.get("dz", ""), [], [], false), Taktik.kadro_kur(_takim(0, 1), veri.ligler[0].id, "", [], [], false), 4, 1, _arg.has("gosterim"))
@@ -1359,6 +1359,12 @@ func _kamera_guncelle(dt: float) -> void:
 		5:  # taktik: yüksek ve geniş; sahanın üçte ikisi ve bütün diziliş görünür (CBM'de izlemenin varsayılanı)
 			# kamera çatının iç kenarının (x≈52) berisinde kalır: telefonda dik ekranda alt kısım çatının altına bakıp sahayı örtmesin
 			poz = Vector3(49, 54, clampf(bw.z * .55, -26, 26)); bak = Vector3(bw.x * .3, 0, bw.z * .72); fov = 46
+		6:  # menajer (FM2010 3B maç görünümü, Emre Ara 2026): yan tribünün yükseğinden, topun gerisinden çapraz bakar;
+			# sahanın yarısı ve iki takımın dizilişi aynı anda görünür, kamera yumuşak süzülür, top kadrajın ortasında kalır
+			# ortada tam yandan; top bir kaleye yaklaştıkça kamera o kalenin dışına kayar, içeri doğru çapraz bakar (tribün değil saha görünür)
+			var fz := bw.z * .75 + 18.0 * clampf(bw.z / 26.0, -1.0, 1.0)
+			poz = Vector3(58, 41, fz); bak = Vector3(bw.x * .45, 0, bw.z - 6.0 * clampf(bw.z / 26.0, -1.0, 1.0)); fov = 38.0
+			if get_viewport().get_visible_rect().size.aspect() < 1.0: poz = Vector3(50, 38, fz)
 		4:  # yakın yayın: topu yandan, yakından ve alçaktan izler (gerçek hareketler en iyi burada görünür)
 			poz = Vector3(39.5, 6.5, clampf(bw.z + 3, -48, 48)); bak = Vector3(bw.x, .8, bw.z); fov = clampf(46 - (39.5 - bw.x) * .38, 18, 46)
 		_:  # saha kenarı: göz hizası
@@ -1372,8 +1378,8 @@ func _kamera_guncelle(dt: float) -> void:
 		var en_boy := get_viewport().get_visible_rect().size.aspect()
 		if en_boy < 1.0:
 			fov = minf(fov / sqrt(maxf(en_boy, .35)) * .85, 72.0)
-			bak = Vector3(bw.x * (.55 if mod == 5 else 1.0), bak.y, bw.z)
-			if mod in [0, 5]:
+			bak = Vector3(bw.x * (.55 if mod in [5, 6] else 1.0), bak.y, bw.z)
+			if mod in [0, 5, 6]:
 				# yalnız yandan bakan kameralar (Tele köşeden bakar: bu hesap onu karşı tribüne çeviriyordu, Emre 11 Ara: "ekranlar kaydı")
 				# dik ekranda kamera topun hizasına daha çok yaklaşır: kaleye yakın akınlarda yandan çapraz bakış topu kadrajın kenarına itiyordu (Emre 13 Ara)
 				if mod == 5: poz.z = clampf(bw.z * .85, -40, 40)
@@ -1545,7 +1551,7 @@ func _arayuz() -> void:
 	lgd.add_theme_stylebox_override("normal", _kutu(Color("#2f5d8c"), 12)); lgd.add_theme_stylebox_override("hover", _kutu(Color("#3a6fa3"), 12))
 	lgd.add_theme_stylebox_override("pressed", _kutu(Color("#24486d"), 12)); lgd.add_theme_color_override("font_color", Color.WHITE)
 	lgd.custom_minimum_size = Vector2(0, 50)
-	lgd.pressed.connect(func(): lig_goster(true))
+	lgd.pressed.connect(func(): lig_goster(true, true))
 	kol2.add_child(lgd)
 	if not OS.has_feature("android") or OS.has_feature("web"):    # Quest (yerel Android) derlemesinde klavye yok: düzenleme yalnız telefon/web/masaüstünde
 		var dz := Button.new(); dz.text = "Düzenleme modu  ·  kulüp ve oyuncu adları"; dz.add_theme_font_size_override("font_size", 18)
@@ -1936,8 +1942,10 @@ func duzen_ac() -> void:
 	menu.visible = false
 	duzen_ekran.ac()
 
-func lig_goster(v: bool) -> void:
-	if v and not lig.var_mi(): lig.kur_lig = sec_lig.selected; lig.kur_takim = sec_ev.selected
+# kariyerler: ana menüden açılınca önce KARİYERLER ekranı (devam et / yeni kariyer / yükle; motor/kariyer.gd)
+func lig_goster(v: bool, kariyerler := false) -> void:
+	if v and kariyerler: lig.kur_lig = sec_lig.selected; lig.kur_takim = sec_ev.selected   # boş yuvada yeni kariyer ana menüdeki seçimle kurulur
+	elif v and not lig.var_mi(): lig.kur_lig = sec_lig.selected; lig.kur_takim = sec_ev.selected
 	if v and str(lig.veri.ligler[lig.kur_lig].id) == "mt":
 		# milli takım seçiliyse: Milletler Kupası o takımla açılır (milli takımların ligi yok)
 		var mt_id := str(lig.veri.ligler[lig.kur_lig].takimlar[lig.kur_takim].id)
@@ -1950,6 +1958,8 @@ func lig_goster(v: bool) -> void:
 					for j in KK.size():
 						if str(KK[j][1]) == mt_id: lig.kur_kupa_takim = j
 	if v: lig.diz = "" if sec_dz.selected <= 0 else sec_dz.metin()
+	if v and kariyerler and lig.yuva_var(): lig.secim_ac()
+	elif not v: lig.secim = false
 	if v:
 		lig_ekran.satir = 0
 		if lig.gorunum == "tablo": lig_ekran.sekme = "ana"   # lig ekranı menüyle açılır (PES gibi)

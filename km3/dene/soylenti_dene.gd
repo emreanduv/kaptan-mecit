@@ -36,15 +36,16 @@ func _init() -> void:
 					_h(not L.soylenti_yalanlanabilir() and not L.satirlar().has("Söylentiyi yalanla"), "bedelsiz ayrılanın söylentisi yalanlanabiliyor")
 					(L.d.szg as Array).pop_back()
 					if L.satirlar().has("Söylentiyi yalanla") and yal < 4:
-						var t0 := L.taraftar()
+						var t0 := L.taraftar(); var s0 := L.soylenti_taraftar()
 						L.bas(L.satirlar().find("Söylentiyi yalanla"))
 						_h(not L.satirlar().has("Söylentiyi yalanla"), "yalanlama iki kez yapılabiliyor")
-						_h(L.taraftar() >= t0 + 2 or L.taraftar() == 99, "yalanlama taraftarı memnun etmedi (%d → %d)" % [t0, L.taraftar()])
+						_h(L.soylenti_taraftar() == s0 + 2 and (L.taraftar() >= t0 + 2 or L.taraftar() >= 97), "yalanlama taraftarı memnun etmedi (%d → %d)" % [t0, L.taraftar()])
 						# yalanlanan oyuncu satılırsa
-						var t1 := L.taraftar()
+						var t1 := L.taraftar(); var s1 := L.soylenti_taraftar()
 						if not L.d.has("tg"): L.d.tg = []
 						L.d.tg.append({"n": str(x.n), "m": str(x.m), "y": "", "ca": 100.0, "no": 9, "k": (L.biz() + 1) % (L.d.takimlar as Array).size(), "kid": "", "b": 5.0, "h": int(L.d.hafta), "s": int(L.d.sezon)})
-						_h(L.taraftar() <= t1 - 6 or L.taraftar() == 5, "yalanlanan satışa tepki yok (%d → %d)" % [t1, L.taraftar()])
+						# taraftar nabzı 5–99 arasında kırpılır: tepki kırpılmamış katkıdan ölçülür (99'da kırpılan nabız 6 düşmeyebilir)
+						_h(L.soylenti_taraftar() == s1 - 6 and L.taraftar() <= t1, "yalanlanan satışa tepki yok (%d → %d)" % [t1, L.taraftar()])
 						var hb := L.soylenti_haberleri(maxi(0, int(L.d.hafta) - 1))
 						_h(hb.filter(func(s): return "tepkili" in s or "angry" in s).size() == 1, "tepki haberi bir kez olmalı")
 						(L.d.tg as Array).pop_back()
