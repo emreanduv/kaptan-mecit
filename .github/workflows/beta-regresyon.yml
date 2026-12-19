@@ -46,6 +46,13 @@ jobs:
           else
             bash _km/araclar/yayin-kontrol-champion.sh "${{ steps.u.outputs.dal }}" "${{ steps.u.outputs.surum }}" www/index.html _km/store/champion/SON-SURUM
           fi
+      - name: Kontrast turu (açık zemine açık yazı gibi okunmayan yazı kalmasın; CBM, dik/yatay, açık/koyu tema)
+        if: steps.u.outputs.urun == 'cbm'
+        run: |
+          pip install -q playwright
+          (cd www && python3 -m http.server 5180 >/dev/null 2>&1 &)
+          sleep 2
+          python3 _km/araclar/kontrast-tur.py http://localhost:5180/index.html
       - name: Godot 4.3 ve çizim için yazılım OpenGL
         run: |
           sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y xvfb libgl1-mesa-dri >/dev/null
