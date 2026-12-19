@@ -1,12 +1,8 @@
 # KM ↔ CBM eşleme raporu
 
-19.12.2026 23:13 (İstanbul) · durum: **KIRMIZI**
+19.12.2026 23:17 (İstanbul) · durum: **SARI**
 
 Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak kümenin iki tarafa da yansıyıp yansımadığını denetler. Kaynak: `araclar/esleme-denetimi.py`, iş akışı `esleme-denetimi.yml` (her gün, her main/champion-4 gönderiminde).
-
-## Kritik (düzeltilmeden yayın yok)
-
-- ✗ CBM kaynağı ses-kurtarici.js?v=6 betiğini çağırıyor ama dosya ne public/ ne www/ içinde var.
 
 ## Uyarı
 
