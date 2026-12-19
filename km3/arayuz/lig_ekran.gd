@@ -29,7 +29,7 @@ const SUTUNLAR := ["O", "G", "B", "M", "A", "Y", "Av", "P"]
 # sekmeler: [kimlik, TR, EN]
 const SEKMELER := [["genel", "Maç hazırlığı", "Match prep"], ["kadro", "Kadro", "Squad"], ["transfer", "Transfer", "Transfers"], ["fikstur", "Fikstür", "Fixtures"], ["lig", "Lig", "League"], ["kulup", "Kulüp", "Club"], ["haber", "Haberler", "News"], ["dunya", "Dünya", "World"]]
 # menüde satırın altındaki kısa açıklama
-const ACIKLAMA := {"genel": ["Sıradaki maç, rakip raporu, antrenman, basın, prim", "Next match, scouting, training, press, bonus"], "kadro": ["Kadro, gelişim, altyapı, sözleşmeler", "Squad, development, academy, contracts"], "transfer": ["Oyuncu al, gelen teklifler", "Sign players, incoming offers"], "fikstur": ["Maçlar, sonuçlar, sezon seyri", "Matches, results, season graph"], "lig": ["Puan durumu, gol krallığı, istatistik, ödüller", "Table, top scorers, statistics, awards"], "kulup": ["Kulüp raporu, yönetim kurulu, tarihçe, arşiv", "Club report, board, history, archive"], "haber": ["Ligden ve kulübünden haberler", "League and club news"], "dunya": ["Milli takımlar, oyuncu ara, kupalar", "National teams, player search, cups"]}
+const ACIKLAMA := {"genel": ["Sıradaki maç, rakip raporu, antrenman, basın, prim", "Next match, scouting, training, press, bonus"], "kadro": ["Kadro, gelişim, altyapı, sözleşmeler", "Squad, development, academy, contracts"], "transfer": ["Oyuncu al, gelen teklifler", "Sign players, incoming offers"], "fikstur": ["Maçlar, sonuçlar, sezon seyri", "Matches, results, season graph"], "lig": ["Puan durumu, gol krallığı, istatistik, ödüller", "Table, top scorers, statistics, awards"], "kulup": ["Kulüp raporu, yönetim kurulu, tarihçe, arşiv", "Club report, board, history, archive"], "haber": ["Ligden ve kulübünden haberler", "League and club news"], "dunya": ["Milli takımlar, oyuncu ara, kupalar, 1923 Yolu", "National teams, player search, cups, 1923 Road"]}
 # alt sekmeler: [görünüm, Lig satırı ("" = puan durumu), TR, EN]
 const ALT := {
 	"genel": [["tablo", "", "Genel bakış", "Overview"], ["rakip", "Rakip raporu", "Rakip raporu", "Opponent"], ["kamp", "Kamp", "Hazırlık kampı", "Pre-season camp"]],
@@ -337,6 +337,10 @@ func _hap_serit() -> Control:
 		var kb := _hap(_t("Kupalar  ›", "Cups  ›"), false)
 		kb.pressed.connect(func(): _bas_ad("Kupalar"))
 		fl.add_child(kb)
+	if dunya and lig.satirlar().has("1923 Yolu"):   # 1923 Yolu (motor/yol.gd): Kupalar'ın yanında
+		var yb := _hap(_t("1923 Yolu  ›", "1923 Road  ›"), false)
+		yb.pressed.connect(func(): _bas_ad("1923 Yolu"))
+		fl.add_child(yb)
 	return fl
 
 func _hap(t: String, acik: bool) -> Button:

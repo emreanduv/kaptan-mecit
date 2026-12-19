@@ -24,6 +24,7 @@ func _ulasilan() -> Array:
 			for a in LigEkran.ALT[s]:
 				if a[1] != "" and L.satirlar().has(a[1]): u.append(a[1])
 		if L.satirlar().has("Kupalar"): u.append("Kupalar")   # Dünya sekmesindeki hap
+		if L.satirlar().has("1923 Yolu"): u.append("1923 Yolu")   # Dünya sekmesindeki hap (Kupalar'ın yanında)
 		# sabit yerleri olan satırlar: haftalık kararlar Genel Bakış'ta, "Ligi bırak" Kulüp sekmesinde (aşağıda ayrıca denenir)
 		u.append_array(LigEkran.HAFTALIK + LigEkran.KARAR + ["Ligi bırak", "İstifa et", "Maç raporu"])   # G144: İstifa et de Kulüp sekmesinde
 		if E.sekme != "ana": u.append("Ana menü")   # bölümden ◀ ile menüye, menüden ◀ ile ana menüye (PES düzeni)
