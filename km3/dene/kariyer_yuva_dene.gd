@@ -6,6 +6,8 @@
 # ChatGPT incelemesi (PR #53) sonrası: kupa kariyerinden boş yuvaya geçince lig kurulumu; tek bekleyen silme onayı;
 # yuva kaydedilemezse (disk dolu) hiçbir şey değişmez; yarıda kalan geçiş açılışta tamamlanır. Deneme oyuncunun gerçek
 # kayıtlarına dokunmaz: başta kenara alır, sonda geri koyar (doğrudan çalıştırılsa da).
+# İkinci tur (#72): kilitli açılışta kurtarılan kupa kariyeri, çalışan yuva silinemezse kartın kalması, yalnız .tmp'den
+# kurtarma ve ikinci kesinti, kilitliyken Verilerimi sil.
 extends SceneTree
 var hata := 0
 func _h(ok: bool, m: String) -> void:
@@ -19,7 +21,8 @@ func _bas(L: Lig, ad: String) -> String:
 const YEDEK := ".dene-yedek"
 func _yollar() -> Array:
 	var y: Array = []
-	for a in Kariyer.DOSYALAR: y.append("user://" + a)
+	for a in Kariyer.DOSYALAR:
+		for e in ["", ".tmp", ".eski"]: y.append("user://" + a + e)   # yarım kalmış yazımların kopyaları da korunur
 	y.append(Kariyer.DIZIN)
 	return y
 func _var(p: String) -> bool: return FileAccess.file_exists(p) or DirAccess.dir_exists_absolute(p)
@@ -188,8 +191,61 @@ func _init() -> void:
 	# ekran kapanıp açılınca eski silme onayı geçmez
 	L.secim_ac(); _bas(L, "Kariyeri sil 1"); L.secim_ac(); _bas(L, "Kariyeri sil 1")
 	_h(not L.yuva_ozet(1).is_empty(), "ekran yeniden açılınca eski onay sildi")
-	# Verilerimi sil: hepsi
-	L.sil(); Kariyer.hepsini_sil()
+	# ChatGPT incelemesi #72 ikinci tur: kilitli açılışta kurtarılan kupa kariyeri boş sanılmaz (özet yenilenir)
+	L.secim_ac(); _bas(L, "Kariyer 2")
+	_h(Kariyer.aktif() == 2 and not L.var_mi(), "boş 2. yuvaya geçilmedi")
+	L.kip = "kupa"; L.kur_kupa = 0; L.kur_kupa_takim = 0
+	_bas(L, "KUPAYA BAŞLA")
+	_h(L.kupa_var(), "2. yuvada kupa başlamadı")
+	L.secim_ac(); _bas(L, "Kariyer 3")
+	_h(Kariyer.aktif() == 3 and not L.kupa_var(), "3. yuvaya geçilmedi")
+	var b4 := Kariyer._bilgi().duplicate(true); b4.gecis = 2; Kariyer._yaz(b4)
+	var engel4 := "user://km3-kupa.json.tmp"
+	DirAccess.make_dir_recursive_absolute(engel4)
+	Kariyer._b = {}
+	var L6 := Lig.new(veri)
+	_h(L6.kariyer_kilit, "kupa geçişinde kilit yok")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(engel4))
+	_bas(L6, "Kariyer 2")
+	_h(not L6.kariyer_kilit and Kariyer.aktif() == 2 and L6.kupa_var() and L6.kip == "kupa" and not L6.secim, "kurtarılan kupa kariyeri boş sanıldı: kip=%s kupa=%s" % [L6.kip, L6.kupa_var()])
+	# çalışan yuvanın silinmesi yarıda kalırsa kariyer ve Sil düğmesi durur
+	L6.secim_ac()
+	DirAccess.make_dir_recursive_absolute(engel3)   # yuvalar.json yazılamaz: Kariyer.sil başarısız
+	_bas(L6, "Kariyeri sil 2"); _bas(L6, "Kariyeri sil 2")
+	_h(L6.kupa_var() and L6.satirlar().has("Kariyeri sil 2"), "silme başarısızken çalışan kariyer ya da Sil düğmesi gitti")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(engel3))
+	_bas(L6, "Kariyeri sil 2"); _bas(L6, "Kariyeri sil 2")
+	_h(not L6.kupa_var() and L6.yuva_ozet(2).is_empty(), "engel kalkınca çalışan yuva silinmedi")
+	L = L6
+	L.secim_ac(); _bas(L, "Kariyer 1")
+	_h(Kariyer.aktif() == 1 and L.var_mi() and int(L.d.takim) == 3, "1. yuvaya dönülmedi")
+	# yuvalar.json yalnız .tmp'de (yeni, geçişli) ve .eski'de (eski): .tmp okunur ve ana dosyaya taşınır; ikinci kesintide
+	# (yeni yazım .tmp'yi kesti) geçiş işareti kaybolmaz
+	var eskiB := Kariyer._bilgi().duplicate(true)
+	var yeniB := eskiB.duplicate(true); yeniB.gecis = 3
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(Kariyer.BILGI), ProjectSettings.globalize_path(Kariyer.BILGI + ".eski"))
+	var ft := FileAccess.open(Kariyer.BILGI + ".tmp", FileAccess.WRITE); ft.store_string(JSON.stringify(yeniB)); ft.close()
+	Kariyer._b = {}
+	_h(Kariyer.gecis_var(), ".tmp'deki geçiş okunmadı")
+	var ana_b = JSON.parse_string(FileAccess.get_file_as_string(Kariyer.BILGI)) if FileAccess.file_exists(Kariyer.BILGI) else null
+	_h(ana_b is Dictionary and ana_b.has("gecis"), ".tmp ana dosyaya taşınmadı")
+	ft = FileAccess.open(Kariyer.BILGI + ".tmp", FileAccess.WRITE); ft.store_string("{yarim"); ft.close()   # ikinci kesinti
+	Kariyer._b = {}
+	_h(Kariyer.gecis_var(), "ikinci kesintide geçiş işareti kayboldu")
+	var L7 := Lig.new(veri)
+	_h(not L7.kariyer_kilit and Kariyer.aktif() == 3 and not Kariyer.gecis_var() and not L7.var_mi(), "kurtarılan geçiş tamamlanmadı")
+	L = L7
+	L.secim_ac(); _bas(L, "Kariyer 1")
+	_h(Kariyer.aktif() == 1 and L.var_mi() and int(L.d.takim) == 3, "1. yuva geri gelmedi (kurtarma sonrası)")
+	# Verilerimi sil kilitliyken de: çalışan dosyalar, yuvalar ve geçiş işareti gider, kilit kalkar
+	var b5 := Kariyer._bilgi().duplicate(true); b5.gecis = 1; Kariyer._yaz(b5)
+	DirAccess.make_dir_recursive_absolute(engel2)
+	Kariyer._b = {}
+	var L8 := Lig.new(veri)
+	_h(L8.kariyer_kilit and FileAccess.file_exists("user://km3-lig.json"), "Verilerimi sil denemesi için kilit kurulamadı")
+	_h(L8.verileri_sil(), "kilitliyken Verilerimi sil başarısız")
+	_h(not L8.kariyer_kilit and not FileAccess.file_exists("user://km3-lig.json") and not FileAccess.file_exists(Kariyer.BILGI), "kilitliyken Verilerimi sil çalışan kaydı ya da işareti bıraktı")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(engel2))
 	var L3 := Lig.new(veri)
 	_h(not L3.yuva_var() and Kariyer.aktif() == 1, "Verilerimi sil yuvaları silmedi")
 	E.queue_free()

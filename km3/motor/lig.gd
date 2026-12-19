@@ -133,6 +133,15 @@ func sil() -> void:
 	mk_kaydet()
 	if FileAccess.file_exists(KAYIT): DirAccess.remove_absolute(ProjectSettings.globalize_path(KAYIT))
 
+# Verilerimi sil (mola.gd): kilitliyken de çalışır (kullanıcının açık isteği). Bellek boşalır, bütün kariyer dosyaları silinir;
+# her şey silindiyse kilit kalkar. Bir dosya silinemezse false: geçiş işareti ve kilit kalır.
+func verileri_sil() -> bool:
+	if kariyer_kilit: _bellek_bosalt()
+	else: sil()
+	var ok := Kariyer.hepsini_sil()
+	if ok: kariyer_kilit = false
+	return ok
+
 # bellekteki kariyeri boşalt (dosyalara dokunmaz): sil() ve kariyer yuvası değişimi
 func _bellek_bosalt() -> void:
 	son_rapor = ""
@@ -202,6 +211,7 @@ func yuva_ac(n: int) -> void:
 		# yarıda kalmış geçiş: önce onu tamamla (çalışan dosyalar karışık olabilir, park edilmez)
 		yukle()
 		if kariyer_kilit: return
+		_aktif_oz = kariyer_ozet()   # kurtarılan kariyerin özeti (kilitli açılışta boştu; boş sanılıp kurulum açılmasın)
 	var a := Kariyer.aktif()
 	var bos := yuva_ozet(n).is_empty()
 	if n != a:
@@ -229,9 +239,12 @@ func yuva_sil(n: int) -> void:
 	_sil_bekleyen = -1
 	if kariyer_kilit:
 		mesaj = _hb(KILIT_MESAJ[0], KILIT_MESAJ[1]); return
+	# önce yuvanın kopyaları ve özeti (başarısız olabilir); ancak o tamamsa çalışan kariyer silinir: aksi halde kart ve Sil
+	# düğmesi kalır, yeniden denenebilir (ChatGPT incelemesi #72, ikinci tur)
+	if not Kariyer.sil(n):
+		mesaj = _hb("%d. kariyer tam silinemedi; yeniden dene.", "Career %d could not be fully deleted; try again.") % n; return
 	if n == Kariyer.aktif(): sil(); _aktif_oz = {}
-	if Kariyer.sil(n): mesaj = _hb("%d. kariyer silindi.", "Career %d deleted.") % n
-	else: mesaj = _hb("%d. kariyer tam silinemedi; yeniden dene.", "Career %d could not be fully deleted; try again.") % n
+	mesaj = _hb("%d. kariyer silindi.", "Career %d deleted.") % n
 func _yuva_no(s: String) -> int: return int(s.get_slice(" ", s.get_slice_count(" ") - 1))
 
 # ---------- sezon ----------
