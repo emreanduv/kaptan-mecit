@@ -1628,7 +1628,6 @@ func _arayuz() -> void:
 	mola_karne.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; mola_karne.visible = false
 	var kp := PanelContainer.new(); kp.add_theme_stylebox_override("panel", _kutu(Color(1, 1, 1, .7), 8)); kp.add_child(mola_karne)
 	mola_karne.visibility_changed.connect(func(): kp.visible = mola_karne.visible); kp.visible = false
-	ov.add_child(kp)
 	for i in Mola.SATIRLAR.size():
 		var b := Button.new(); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_font_size_override("font_size", 17)
 		b.add_theme_stylebox_override("normal", _kutu(Color(1, 1, 1, .55), 8)); b.add_theme_stylebox_override("hover", _kutu(Color(1, 1, 1, .9), 8))
@@ -1639,6 +1638,7 @@ func _arayuz() -> void:
 		b.pressed.connect(func(): mola_satir = i; mola.bas(i))
 		mola_dugmeler.append(b)
 	for i in Mola.SIRA: ov.add_child(mola_dugmeler[i])   # ekranda sıra (Kontrol satırı gizli)
+	ov.add_child(kp)   # devre karnesi ve canlı puan durumu düğmelerin altında: "Devam et" kaydırmadan görünür
 	mola_mesaj = Label.new(); mola_mesaj.add_theme_font_size_override("font_size", 15); mola_mesaj.add_theme_color_override("font_color", Color("#5b6466"))
 	mola_mesaj.text = "Oklar: satır ve değer  ·  Enter: seç  ·  M / Esc: maça dön"
 	ov.add_child(mola_mesaj)
@@ -1686,6 +1686,10 @@ func _canli_guncelle(dt: float) -> void:
 	var t: String = lig.canli_serit(M.minute()) if ac else ""
 	canli_serit.text = ("  " + t + "  ") if t != "" else ""
 	canli_serit.visible = t != ""
+	if t != "":   # dik telefonda ekrana sığmayan kısım "…" ile kesilir
+		var gen := canli_serit.get_theme_font("font").get_string_size(canli_serit.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 24.0
+		canli_serit.clip_text = true; canli_serit.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		canli_serit.size = Vector2(minf(gen, get_viewport().get_visible_rect().size.x - 36.0), canli_serit.size.y)
 func devre_karnesi_acik() -> bool:   # ikinci yarının ilk dakikasına kadar (devre arası sineması ve kulübe dahil)
 	return M != null and not M.demo and int(M.half) == 2 and M.minute() <= 46
 func _mola_ciz() -> void:

@@ -69,7 +69,7 @@ for lg in LG_ORDER:
     for x in ms:
         a, b = ts_id.get((lg, x['evk'])), ts_id.get((lg, x['depk']))
         if not a or not b: ok = False; break
-        H[x['hafta']].append([a, b])
+        H[x['hafta']].append([a, b] + ([int(x['s'][0]), int(x['s'][1])] if x.get('durum') == 'bitti' and isinstance(x.get('s'), list) and len(x['s']) == 2 else []))   # G145: gerçek skor (Challenge modu)
     n = len(LEAGUES[lg]['t'])
     if ok and len(H) == 2 * (n - 1) and all(len(H[h]) == n // 2 for h in H):
         GFX[lg] = [H[h] for h in sorted(H)]
