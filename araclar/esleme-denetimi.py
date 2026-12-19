@@ -49,7 +49,8 @@ if '�' in html: kritik.append('Kaptan Mecit 3 web sayfasında bozuk karakter (
 # 3) CBM'in yayındaki derlemesindeki her betik kaynağında da var mı? (yoksa kaynaktan derlenince kaybolur — G109'da oldu)
 yayin = oku(os.path.join(A.cbm_www, 'index.html')) or ''
 kaynak = oku(os.path.join(A.cbm_src, 'index.html')) or ''
-yb = set(re.findall(r'<script src="([^"]+)"', yayin)); kb = set(re.findall(r'<script src="([^"]+)"', kaynak))
+# ?v=6 gibi önbellek ekleri dosya adının parçası değildir
+yb = {x.split('?')[0] for x in re.findall(r'<script src="([^"]+)"', yayin)}; kb = {x.split('?')[0] for x in re.findall(r'<script src="([^"]+)"', kaynak)}
 eksik = sorted(yb - kb)
 if eksik: kritik.append('CBM derlemesinde olup kaynağında olmayan betik(ler): ' + ', '.join(eksik) + ' → bir sonraki derlemede kaybolur; önce cbm4 kaynağına alın.')
 else: tamam.append(f'CBM derlemesindeki {len(yb)} betiğin hepsi kaynağında da var.')
