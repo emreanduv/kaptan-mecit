@@ -63,11 +63,10 @@
     },
     {
       "ad": "Maç anlatım satırı (TR/EN)",
-      "durum": "bekliyor",
-      "son": "2026-12-26",
+      "durum": "esit",
       "km": [
         "km3/arayuz/anlatim.gd",
-        "func"
+        "func tik"
       ],
       "cbm": [
         "src/mac/anlatim.js",
@@ -88,17 +87,16 @@
     },
     {
       "ad": "Önemli anlar / Tam maç",
-      "durum": "bekliyor",
-      "son": "2026-12-26",
+      "durum": "esit",
       "km": [
         "km3/ana.gd",
-        "onemli_anlar"
+        "func _onemli_an"
       ],
       "cbm": [
         "src/mac/egik.js",
         "kritikMi"
       ],
-      "not": "KM'de oyuncu maçı kendisi oynadığı için karşılığı yapay zekâya devredilen takım maçında (asistan oynasın) hızlı geçiş"
+      "not": "KM'de karşılığı: molada İzleme → \"Asistan oynasın · önemli anlar\" (asistan oynar, sakin dakikalar hızla geçer)."
     },
     {
       "ad": "Devre arası oyuncu tablosu (kondisyon, moral, not)",
@@ -126,11 +124,10 @@
     },
     {
       "ad": "Zaman çizgisinde gol/kart/değişiklik işaretleri",
-      "durum": "bekliyor",
-      "son": "2026-12-26",
+      "durum": "esit",
       "km": [
-        "km3/ana.gd",
-        "cizgi_isaret"
+        "km3/arayuz/cizgi.gd",
+        "func cizgi_isaret"
       ],
       "cbm": [
         "src/mac/egik.js",

@@ -144,7 +144,7 @@ var kick_team := 0
 var korner := [0, 0]
 var faul := [0, 0]
 var ofsayt := [0, 0]
-var kartlar: Array = []   # [takım, ad, "S"/"K"]
+var kartlar: Array = []   # [takım, ad, "S"/"K", dakika]
 var sakatlar: Array = []  # [takım, ad] maçta sakatlananlar (lig sakatlık kaydı, 0.13.0)
 # maç raporu (Champion Battle Manager 4.5.1'deki gibi): istatistik + oyuncu başına
 var ist := {"sut": [0, 0], "isabet": [0, 0], "pas": [0, 0], "pas_ok": [0, 0], "top": [0.0, 0.0], "kurtar": [0, 0], "xg": [0.0, 0.0]}
@@ -1689,11 +1689,11 @@ func penalti_ver(ti: int, incelendi := false) -> void:
 func kart(o: Oy, renk: String, neden := "") -> void:
 	if atilan.has(o): return
 	if renk == "S" and o.sari:
-		kartlar.append([o.team, o.n, "S"]); renk = "K2"
+		kartlar.append([o.team, o.n, "S", maxi(1, minute())]); renk = "K2"
 	if renk == "S":
-		o.sari = true; kartlar.append([o.team, o.n, "S"]); olay("taraftar", o.team, "islik")
+		o.sari = true; kartlar.append([o.team, o.n, "S", maxi(1, minute())]); olay("taraftar", o.team, "islik")
 		olay("kart", "S", "%d %s · %s" % [o.no, o.n, T[o.team].t.kisa]); return
-	kartlar.append([o.team, o.n, "K"])
+	kartlar.append([o.team, o.n, "K", maxi(1, minute())])
 	olay("duduk", 2); olay("taraftar", o.team, "yuh")
 	olay("kart", renk, "%d %s · %s · 10 KİŞİ%s" % [o.no, o.n, T[o.team].t.kisa, (" · " + neden) if neden != "" else ""])
 	oyundan_at(o)

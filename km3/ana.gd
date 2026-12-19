@@ -271,6 +271,19 @@ func _ready() -> void:
 		menu_goster(false); _mac_kur(Taktik.kadro_kur(_takim(0, 0), veri.ligler[0].id, _arg.get("dz", ""), [], [], false), Taktik.kadro_kur(_takim(0, 1), veri.ligler[0].id, "", [], [], false), 4, 1, _arg.has("gosterim"))
 		if _arg.has("seremoni"):   # deneme: maç önü seremonisinin t. saniyesi
 			ses.baslat(); _seremoni_baslat(); _seremoni_t = float(_arg.seremoni)
+	if _arg.has("ligmac") and lig.var_mi():   # deneme (G149): lig maçı; seremoni geçilir (canlı puan durumu, anlatım, izleme)
+		lig_mac_basla(); _seremoni_bitir(); izle_ayarla(int(_arg.get("izle", "0")))
+		if _anl: _anl.beklenen = 0.0
+		if _arg.has("izledene"):   # deneme: n kare (1/60 sn) oynat, oyun dakikasını yaz (önemli anlar hızlı geçiyor mu)
+			var c0: float = M.clock
+			for i in int(_arg.izledene): _process(1.0 / 60.0)
+			print("IZLEDENE kip=", izle_kip, " kare=", _arg.izledene, " oyun_sn=", snappedf(M.clock - c0, .01), " dk=", M.saat_label(), " skor=", M.T[0].score, "-", M.T[1].score)
+	if _arg.has("sontablo"):   # deneme (G149): maçı asistanla sonuna kadar oynat, maç sonu oyuncu notları tablosunu göster
+		_seremoni_bitir(); M.T[0].human = false
+		var n := 0
+		while M.state != "over" and n < 60 * 60 * 10: M.step(ADIM); n += 1
+		son_rapor = M.rapor_metni(0); _son_bb_kaydet()
+		print("SONTABLO ", M.T[0].score, "-", M.T[1].score, " satir=", _son_bb.count("[cell]") / 9, " kart=", M.kartlar, " deg=", M.degisiklikler.size())
 	if _arg.has("devre"):   # deneme: devre arası sinemasının t. saniyesi (ilk yarı başsız oynanır)
 		_seremoni_bitir()
 		var n := 0
@@ -385,13 +398,17 @@ func _ready() -> void:
 			son_rapor = R.rapor_metni(0)
 			if str(_arg.macrapor) == "akis": son_rapor = "MAÇ RAPORU\n" + son_rapor.substr(son_rapor.find("\nİSTATİSTİK") + 1)   # ekran görüntüsü için akışa kaydır
 			rapor_goster()
+		if _arg.has("sontablo"):
+			rapor_goster()
+			await get_tree().create_timer(.4).timeout
+			(yardim_panel.get_parent().get_parent() as ScrollContainer).scroll_vertical = int(_arg.get("rapkay", "0"))
 		if _arg.has("kaydir") and lig_ekran:   # deneme (0.23.0): lig ekranının gövdesini n piksel aşağı kaydır (uzun raporun altı)
 			await get_tree().create_timer(.5).timeout
 			for sc in lig_ekran.find_children("*", "ScrollContainer", true, false): (sc as ScrollContainer).scroll_vertical = int(_arg.kaydir)
 		await get_tree().create_timer(float(_arg.get("bekle", "1.5"))).timeout
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(_arg.ekran)
-		print("ekran kaydedildi: ", _arg.ekran, " seyirci=", stad.seyirci_sayisi(), " fps=", Engine.get_frames_per_second(),
+		print("ekran kaydedildi: ", _arg.ekran, " dk=", M.saat_label() if M else "", " seyirci=", stad.seyirci_sayisi(), " fps=", Engine.get_frames_per_second(),
 			" çizim=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			" üçgen=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 		get_tree().quit()
@@ -647,6 +664,10 @@ func _mac_kur(ev: Dictionary, dep: Dictionary, sure: int, zor: int, gosterim: bo
 	if hafif: _golge_kur()
 	_pgolge_kur()
 	_tabela()
+	_anl = Anlatim.new(M) if not gosterim else null
+	if _yorum: _yorum.text = ""; _yorum.visible = false
+	izle_ayarla(0)
+	_ctab_t = 0.0
 
 # ---------- döngü ----------
 func _process(dt: float) -> void:
@@ -658,18 +679,25 @@ func _process(dt: float) -> void:
 	if tekrarda: _birikim = 0.0; afis.visible = false; _afis_t = 0.0
 	# en çok 2 motor adımı / kare: yavaş bir karenin ardından "yetişmeye çalışıp" kareleri daha da yavaşlatma sarmalı olmasın
 	var odt := dt * (.3 if _yavas > 0 else 1.0); _yavas -= dt
-	_birikim = minf(_birikim + odt, ADIM * 2)
+	# İzleme · önemli anlar: asistan oynarken sakin dakikalar hızla geçer (CBM ATLA_K = 14 adım / kare)
+	var adim_sinir := 2
+	if izle_kip == 2 and M != null and not M.demo and not menu_acik and not tekrarda and not _onemli_an(): adim_sinir = 14; _birikim = ADIM * 14
+	_birikim = minf(_birikim + odt, ADIM * adim_sinir)
 	var adim := 0
 	if _seremoni_t >= 0.0: _seremoni_kare(dt); _birikim = 0.0
 	if _devre_t >= 0.0: _devre_kare(dt); _birikim = 0.0
 	if _son_t >= 0.0: _son_kare(dt); _birikim = 0.0
-	while _birikim >= ADIM and adim < 2 and not _donuk and not tekrarda and _seremoni_t < 0.0 and _devre_t < 0.0 and _son_t < 0.0:
+	while _birikim >= ADIM and adim < adim_sinir and not _donuk and not tekrarda and _seremoni_t < 0.0 and _devre_t < 0.0 and _son_t < 0.0:
 		_birikim -= ADIM; adim += 1
 		_adim()
 	_ara = 1.0 if (tekrarda or _donuk or (menu_acik and M != null and not M.demo)) else clampf(_birikim / ADIM, 0.0, 1.0)
 	_sinema_guncelle(dt, tekrarda)
 	_ciz(dt)
 	if M != null and not M.demo and not menu_acik and not tekrarda: spiker.adim(dt, M.state == "play")
+	if _anl != null and M != null and not menu_acik and not tekrarda and M.state != "over" and _seremoni_t < 0.0:
+		var yz: String = _anl.tik(dt)
+		if yz != "": _yorum.text = yz; _yorum.visible = true
+	_ctab_guncelle(dt)
 	if not _arg.has("temiz"): mola.rehber(dt, 1 if vr != null else (2 if dokunmatik else 0))
 	if mola_panel.visible: _mola_ciz()
 	_canli_guncelle(dt)
@@ -704,6 +732,7 @@ func _adim() -> void:
 
 func _olay(o: Array) -> void:
 	if M != null and not M.demo: _spiker_olay(o)
+	if _anl != null and M != null and not M.demo: _anlatim_olay(o)
 	match o[0]:
 		"banner":
 			afis_goster(o[1], o[2], 2.2)
@@ -745,6 +774,169 @@ func _olay(o: Array) -> void:
 			for f in oyuncular:
 				if f.get_meta("oy") == o[1]: f.visible = false
 
+# ---------- CBM 4.28'den çapraz derç (G149): anlatım olayları, izleme, canlı puan durumu, oyuncu tabloları ----------
+const MVK_TR := {"G": "KL", "D": "DF", "O": "OS", "F": "FV"}
+const MVK_EN := {"G": "GK", "D": "DF", "O": "MF", "F": "FW"}
+static func mvk(r: String) -> String: return (MVK_EN if Dil.en else MVK_TR).get(r, r)
+
+func _anlatim_olay(o: Array) -> void:
+	match str(o[0]):
+		"gol": _anl.olay("gol", int(o[1]))
+		"ooo": _anl.olay("kurtaris")
+		"kart": _anl.olay("kirmizi" if str(o[1]) != "S" else "")
+		"flash":
+			if str(o[1]) == "KORNER": _anl.olay("korner", 1 - int(M.ball.last_team))
+		"banner":
+			match str(o[1]):
+				"PENALTI": _anl.olay("penalti")
+				"SAKATLIK": _anl.olay("sakat")
+				_: _anl.olay("")
+
+# önemli an: gol / tekrar / VAR, kaleye 35 m'den yakın duran top (korner, frikik, penaltı), top kaleye 22 m'den yakın,
+# şut havada, başlama vuruşunun ilk dakikası ve devrelerin son dakikası. Taç, aut ve orta sahadaki pas trafiği hızlı geçer.
+func _onemli_an() -> bool:
+	var st := str(M.state)
+	if st != "play" and st != "pre": return true
+	var y: float = M.ball.y
+	if st == "pre" or M.set_piece != null: return y < 35.0 or y > PL - 35.0
+	if M.clock < M.dur / 90.0 or M.minute() % 45 >= 44 or M.minute() >= 88: return true
+	if y < 22.0 or y > PL - 22.0: return true
+	return bool(M.ball.shot)
+
+func izle_ayarla(k: int) -> void:
+	izle_kip = k
+	if M == null or M.demo or dis: return
+	M.T[0].human = k == 0
+
+# yan ekranda imzanın altında sağda; dik ekranda sağ üst dar olduğu için skor tabelasının altında solda
+func _canli_yerlestir() -> void:
+	if _canli_dugme == null or _imza == null or _canli_yer.is_empty(): return
+	var ust: float = _canli_yer.ust; var sol: float = _canli_yer.sol; var sag: float = _canli_yer.sag
+	var iy: float = 16 + ust + _imza.get_combined_minimum_size().y + 8
+	_canli_dugme.offset_right = -14 - sag; _canli_dugme.offset_left = _canli_dugme.offset_right - maxf(_canli_dugme.get_combined_minimum_size().x, 200.0)
+	_canli_dugme.offset_top = iy; _canli_dugme.offset_bottom = iy + 34
+	_canli_sc.custom_minimum_size.y = minf(230.0, float(_canli_yer.h) * (.28 if dikey else .42))
+	if dikey and _tp:
+		_canli.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		var alt_y: float = _tp.position.y + _tp.size.y
+		if canli_serit and canli_serit.visible: alt_y += canli_serit.size.y + 6
+		var cy: float = maxf(alt_y, iy + 34) + 8
+		_canli.offset_left = 18 + sol; _canli.offset_right = _canli.offset_left + 290
+		_canli.offset_top = cy; _canli.offset_bottom = cy + _canli_sc.custom_minimum_size.y + 20
+	else:
+		_canli.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		var cy2: float = iy + 42
+		_canli.offset_right = -14 - sag; _canli.offset_left = _canli.offset_right - 290
+		_canli.offset_top = cy2; _canli.offset_bottom = cy2 + _canli_sc.custom_minimum_size.y + 20
+
+func _ctab_guncelle(dt: float) -> void:
+	if _canli == null: return
+	# öbür maçların skor şeridi skor tabelasının (anlatım ve zaman çizgisiyle uzayan) hemen altında
+	if canli_serit and _tp: canli_serit.position = Vector2(_tp.position.x, _tp.position.y + _tp.size.y + 6)
+	var goster: bool = lig_maci and not kupa_maci and M != null and not M.demo and lig.var_mi() and not lig.bitti() and not menu_acik and vr == null and _seremoni_t < 0.0 and dis == null
+	_canli_dugme.visible = goster
+	_canli.visible = goster and canli_acik
+	if not goster: _canli_once = {}; return
+	_canli_dugme.text = ("Hide table" if canli_acik else "League table") if Dil.en else ("Puan durumunu gizle" if canli_acik else "Puan durumu")
+	if not canli_acik: return
+	_ctab_t -= dt
+	if _ctab_t > 0.0: return
+	_ctab_t = 1.0
+	_canli_yerlestir()
+	_canli_yazi.text = canli_tablo()
+	if Time.get_ticks_msec() - _canli_el > 6000:
+		var n: int = (lig.d.takimlar as Array).size()
+		var ben := 0
+		var T: Array = lig.canli_tablo(M.minute(), M.T[0].score, M.T[1].score)
+		for k in T.size():
+			if int(T[k].i) == lig.biz(): ben = k
+		var satir: float = _canli_yazi.get_content_height() / float(n + 1)
+		_canli_sc.scroll_vertical = int(maxf(0.0, (ben - 3) * satir))
+
+# maç içi canlı puan durumu (BBCode): sıra (maç başına göre ▲▼), takım, O, Av, P; bizim satır altın, oynanan maçlardaki takımlar canlı
+func canli_tablo() -> String:
+	var T: Array = lig.canli_tablo(M.minute(), M.T[0].score, M.T[1].score)
+	if T.is_empty(): return ""
+	if _canli_once.is_empty():
+		var T0: Array = lig.tablo()
+		for k in T0.size(): _canli_once[int(T0[k].i)] = k
+	var t := "[table=5][cell][b]#[/b][/cell][cell][b]%s[/b][/cell][cell][b]%s[/b][/cell][cell][b]%s[/b][/cell][cell][b]%s[/b][/cell]" % (["Team", "Pld", "GD", "Pts"] if Dil.en else ["Takım", "O", "Av", "P"])
+	for k in T.size():
+		var r: Dictionary = T[k]
+		var once: int = int(_canli_once.get(int(r.i), k))
+		var ok := ""
+		if once > k: ok = " [color=#5fd17a]▲[/color]"
+		elif once < k: ok = " [color=#ff8a7a]▼[/color]"
+		var ad: String = str(lig.takim(int(r.i)).get("kisa", lig.takim(int(r.i)).ad))
+		var ben: bool = int(r.i) == lig.biz()
+		var a := "[color=#f3d35a][b]" if ben else ""; var b := "[/b][/color]" if ben else ""
+		t += "[cell]%s%d%s%s  [/cell][cell]%s%s%s  [/cell][cell]%d  [/cell][cell]%+d  [/cell][cell]%s%d%s[/cell]" % [a, k + 1, b, ok, a, ad, b, int(r.O), int(r.Av), a, int(r.P), b]
+	return t + "[/table]"
+
+# devre arası / mola oyuncu tablosu (BBCode, açık zeminde koyu yazı)
+func _devre_bb() -> String:
+	var R: Array = mola.devre_oyuncular()
+	if R.is_empty(): return ""
+	var t := "[table=6][cell][b]%s  [/b][/cell][cell][b]%s  [/b][/cell][cell][b]%s  [/b][/cell][cell][b]%s  [/b][/cell][cell][b]%s  [/b][/cell][cell][b]%s[/b][/cell]" % (["Pos", "No", "Player", "Fitness", "Morale", "Rating"] if Dil.en else ["Mvk", "No", "Oyuncu", "Kondisyon", "Moral", "Not"])
+	for r in R:
+		var kc := "#1f7a35" if int(r.kond) >= 75 else ("#8a5200" if int(r.kond) >= 60 else "#b02a1f")
+		var nc := "#1f7a35" if float(r.not_) >= 7.0 else ("#1d2b2c" if float(r.not_) >= 6.0 else "#b02a1f")
+		t += "[cell]%s  [/cell][cell]%d  [/cell][cell]%s%s  [/cell][cell][color=%s]%s[/color]  [/cell][cell]%s  [/cell][cell][color=%s][b]%.1f[/b][/color][/cell]" % [
+			mvk(str(r.mevki)), int(r.no), r.ad, ("  [color=#b02a1f]+[/color]" if r.sakat else ""), kc, Mac.yuzde_m(int(r.kond)), r.moral, nc, float(r.not_)]
+	return t + "[/table]"
+
+# maç sonu oyuncu notları (CBM sonOyuncular'ın karşılığı): iki takımın oyunda forma giyen herkesi, gol, asist, kart,
+# girdiği / çıktığı dakika, kondisyon ve not; maçın yıldızı ★
+func son_oyuncular() -> String:
+	if M == null or M.demo or not ("oy_ist" in M): return ""
+	var R: Dictionary = M.rapor()
+	var yid := "" if R.yildiz == null else str(R.yildiz.team) + ":" + str(R.yildiz.n)
+	var cikis := {}
+	for dg in M.degisiklikler: cikis[str(dg.team) + ":" + str(dg.out)] = int(dg.min)
+	var kartk := {}
+	for k in M.kartlar:
+		var key := str(k[0]) + ":" + str(k[1])
+		kartk[key] = str(kartk.get(key, "")) + str(k[2])
+	var sahada := {}
+	for p in M.P:
+		if not M.atilan.has(p): sahada[str(p.team) + ":" + p.n] = p
+	var sira := "GDOF"
+	var t := ""
+	var ev: int = _y(0)
+	for ti in [ev, 1 - ev]:
+		var L: Array = (R.oy as Array).filter(func(o): return int(o.team) == ti)
+		var var_ := {}
+		for o in L: var_[str(o.n)] = true
+		for p in M.P:
+			if p.team == ti and not var_.has(p.n): L.append({"n": p.n, "no": p.no, "team": ti, "rol": p.role, "g": 0, "a": 0, "gir": 0, "not_": 6.0})
+		L.sort_custom(func(a, b):
+			var sa: int = 1 if int(a.gir) > 0 else 0; var sb: int = 1 if int(b.gir) > 0 else 0
+			if sa != sb: return sa < sb
+			return sira.find(str(a.rol)) < sira.find(str(b.rol)))
+		t += "\n[b][color=#f3d35a]%s · %s[/color][/b]\n" % [M.T[ti].t.ad, ("PLAYER RATINGS" if Dil.en else "OYUNCU NOTLARI")]
+		var bas: Array = ["Pos", "No", "Player", "⚽", "A", "Card", "Min", "Fit.", "Rating"] if Dil.en else ["Mvk", "No", "Oyuncu", "⚽", "A", "Kart", "Dk", "Knd", "Not"]
+		t += "[table=9]"
+		for h in bas.size(): t += "[cell][b]%s%s[/b][/cell]" % [bas[h], "  " if h < 8 else ""]
+		for o in L:
+			var key := str(ti) + ":" + str(o.n)
+			var kart := ""
+			for c in str(kartk.get(key, "")): kart += "[color=#f3d35a]■[/color]" if c == "S" else "[color=#ff5a4a]■[/color]"
+			var dk := ""
+			if int(o.gir) > 0: dk += "[color=#5fd17a]▲%d'[/color]" % int(o.gir)
+			if cikis.has(key): dk += ("  " if dk != "" else "") + "[color=#ff8a7a]▼%d'[/color]" % int(cikis[key])
+			var p = sahada.get(key)
+			var knd: String = Mac.yuzde_m(int(round(p.st * 100))) if p != null else "—"
+			var nt: float = float(o.not_)
+			var nc := "#5fd17a" if nt >= 7.0 else ("#ffffff" if nt >= 6.0 else "#ff8a7a")
+			var yl := "  [color=#f3d35a]★[/color]" if key == yid else ""
+			t += "[cell]%s  [/cell][cell]%d  [/cell][cell]%s  [/cell][cell]%s  [/cell][cell]%s  [/cell][cell]%s  [/cell][cell]%s  [/cell][cell]%s  [/cell][cell][color=%s][b]%.1f[/b][/color]%s[/cell]" % [
+				mvk(str(o.rol)), int(o.no), str(o.n), str(int(o.g)) if int(o.g) > 0 else "", str(int(o.a)) if int(o.a) > 0 else "", kart, dk, knd, nc, nt, yl]
+		t += "[/table]\n"
+	return t
+
+func _son_bb_kaydet() -> void:
+	_son_bb = son_oyuncular(); _son_bb_rapor = son_rapor
+
 func _sinema_guncelle(dt: float, tekrarda: bool) -> void:
 	if _sinema_bant.is_empty(): return
 	var hedef := 1.0 if (M != null and not M.demo and vr == null and not dis and (tekrarda or _seremoni_t >= 0.0 or _devre_t >= 0.0 or _son_t >= 0.0 or str(M.state) in ["goal", "donus", "var"])) else 0.0
@@ -779,6 +971,7 @@ var _seremoni_hud: Array = [true, true]
 func _seremoni_baslat() -> void:
 	Futbolcu.seremoni = false
 	if M == null or M.demo or vr != null or dis != null or _arg.has("seremonisiz"): return
+	if _seremoni_t < 0.0: _seremoni_hud = [_tp.visible, bilgi.visible]   # seremoni sürerken yeni maç kurulursa gizli tabela "görünür hâli" sanılmasın
 	_seremoni_t = 0.0; _seremoni_oldu = true; Futbolcu.seremoni = true
 	_seremoni_olay = M.olaylar.duplicate(); M.olaylar.clear()      # başlama afişi ve düdük seremoniden sonra
 	_seremoni_yer.clear()
@@ -797,7 +990,6 @@ func _seremoni_baslat() -> void:
 			var z := -(1.6 + (n - 1 - i) * .95) if _y(t) == 0 else (1.6 + i * .95)
 			p.x = PW / 2 + 9.0; p.y = PL / 2 + z; p.vx = 0; p.vy = 0; p.dx = 1.0; p.dy = 0.0; p.cd = 0; p.slide = 0; p.stun = 0
 	for f: Futbolcu in oyuncular: f.yaw = PI / 2
-	_seremoni_hud = [_tp.visible, bilgi.visible]
 	_tp.visible = false; bilgi.visible = false      # sinema: skor ve tuş bilgisi seremonide gizli (imza kalır)
 	_stad("giris")
 	ses.heyecan(1.0)
@@ -1155,6 +1347,7 @@ func _kaydirma_girdi(e: InputEvent) -> bool:
 			Input.parse_input_event(b)
 		if _surukle.aktif:
 			if is_instance_valid(sc): sc.scroll_vertical -= int(round(e.relative.y))
+			if sc == _canli_sc: _canli_el = Time.get_ticks_msec()
 			return true
 		return false
 	if _surukle.get("aktif", false) and (e is InputEventMouseMotion or (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed and e.position.x > -9000)):
@@ -1459,6 +1652,10 @@ func _arayuz() -> void:
 	_bs_sol = ColorRect.new(); _bs_sag = ColorRect.new()
 	for c in [_bs_sol, _bs_sag]: c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c.custom_minimum_size = Vector2(0, 5); _bs_serit.add_child(c)
 	tv.add_child(_bs_serit)
+	_cizgi = Cizgi.new(self); _cizgi.custom_minimum_size = Vector2(300, 16); tv.add_child(_cizgi)
+	_yorum = Label.new(); _yorum.add_theme_font_size_override("font_size", 15); _yorum.add_theme_color_override("font_color", Color("#e9eef0"))
+	_yorum.custom_minimum_size = Vector2(300, 0); _yorum.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _yorum.visible = false
+	tv.add_child(_yorum)
 	ui.add_child(tp)
 	# afiş (orta)
 	afis = PanelContainer.new()
@@ -1504,6 +1701,22 @@ func _arayuz() -> void:
 	imza.add_theme_font_size_override("font_size", 15); imza.add_theme_color_override("font_color", Color(1, 1, 1, .8))
 	imza.set_anchors_preset(Control.PRESET_TOP_RIGHT); imza.position = Vector2(-250, 16); _imza = imza
 	ui.add_child(imza)
+	# maç içi canlı puan durumu (lig maçında, sağ üstte; aç/kapa düğmesi, seçim cihazda saklanır)
+	var kc0 := ConfigFile.new(); kc0.load(Mola.AYAR); canli_acik = bool(kc0.get_value("mac", "canli_tablo", true))
+	_canli_dugme = Button.new(); _canli_dugme.add_theme_font_size_override("font_size", 14); _canli_dugme.focus_mode = Control.FOCUS_NONE
+	_canli_dugme.set_anchors_preset(Control.PRESET_TOP_RIGHT); _canli_dugme.visible = false
+	_canli_dugme.pressed.connect(func():
+		canli_acik = not canli_acik
+		var kc := ConfigFile.new(); kc.load(Mola.AYAR); kc.set_value("mac", "canli_tablo", canli_acik); kc.save(Mola.AYAR); _ctab_t = 0.0)
+	ui.add_child(_canli_dugme)
+	_canli = PanelContainer.new(); _canli.add_theme_stylebox_override("panel", _kutu(Color(0.04, 0.07, 0.09, .86), 10))
+	_canli.set_anchors_preset(Control.PRESET_TOP_RIGHT); _canli.visible = false; _canli.mouse_filter = Control.MOUSE_FILTER_PASS
+	_canli_sc = ScrollContainer.new(); _canli_sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; _canli_sc.custom_minimum_size = Vector2(270, 230)
+	_canli_yazi = RichTextLabel.new(); _canli_yazi.bbcode_enabled = true; _canli_yazi.fit_content = true; _canli_yazi.scroll_active = false
+	_canli_yazi.custom_minimum_size = Vector2(262, 0); _canli_yazi.add_theme_font_size_override("normal_font_size", 14); _canli_yazi.add_theme_font_size_override("bold_font_size", 14)
+	_canli_yazi.add_theme_color_override("default_color", Color("#e9eef0")); _canli_yazi.mouse_filter = Control.MOUSE_FILTER_PASS
+	_canli_sc.add_child(_canli_yazi); _canli.add_child(_canli_sc); ui.add_child(_canli)
+	_kaydiricilar.append(_canli_sc)
 	# dokunmatik (telefon / tablet)
 	dokunmatik = DisplayServer.is_touchscreen_available() or _arg.has("dokun")
 	if dokunmatik:
@@ -1628,6 +1841,9 @@ func _arayuz() -> void:
 	mola_karne.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; mola_karne.visible = false
 	var kp := PanelContainer.new(); kp.add_theme_stylebox_override("panel", _kutu(Color(1, 1, 1, .7), 8)); kp.add_child(mola_karne)
 	mola_karne.visibility_changed.connect(func(): kp.visible = mola_karne.visible); kp.visible = false
+	_mola_oy = RichTextLabel.new(); _mola_oy.bbcode_enabled = true; _mola_oy.fit_content = true; _mola_oy.scroll_active = false
+	_mola_oy.add_theme_font_size_override("normal_font_size", 15); _mola_oy.add_theme_font_size_override("bold_font_size", 15)
+	_mola_oy.add_theme_color_override("default_color", Color("#1d2b2c")); _mola_oy.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for i in Mola.SATIRLAR.size():
 		var b := Button.new(); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_font_size_override("font_size", 17)
 		b.add_theme_stylebox_override("normal", _kutu(Color(1, 1, 1, .55), 8)); b.add_theme_stylebox_override("hover", _kutu(Color(1, 1, 1, .9), 8))
@@ -1638,6 +1854,7 @@ func _arayuz() -> void:
 		b.pressed.connect(func(): mola_satir = i; mola.bas(i))
 		mola_dugmeler.append(b)
 	for i in Mola.SIRA: ov.add_child(mola_dugmeler[i])   # ekranda sıra (Kontrol satırı gizli)
+	ov.add_child(_mola_oy)   # oyuncu tablosu (G149) ve devre karnesi / canlı puan durumu düğmelerin altında: "Devam et" kaydırmadan görünür
 	ov.add_child(kp)   # devre karnesi ve canlı puan durumu düğmelerin altında: "Devam et" kaydırmadan görünür
 	mola_mesaj = Label.new(); mola_mesaj.add_theme_font_size_override("font_size", 15); mola_mesaj.add_theme_color_override("font_color", Color("#5b6466"))
 	mola_mesaj.text = "Oklar: satır ve değer  ·  Enter: seç  ·  M / Esc: maça dön"
@@ -1660,7 +1877,10 @@ func _arayuz() -> void:
 	var yk2 := Button.new(); yk2.text = "Kapat  ×"; yk2.add_theme_font_size_override("font_size", 20); yk2.custom_minimum_size = Vector2(150, 52)
 	yk2.pressed.connect(func(): yardim_goster(false)); yu.add_child(yk2); _yardim_ust_dugme = yk2
 	yk.custom_minimum_size = Vector2(150, 52)
-	yv.add_child(yu); yv.add_child(yl); yv.add_child(yh); yardim_panel.add_child(yv)
+	_son_tablo = RichTextLabel.new(); _son_tablo.bbcode_enabled = true; _son_tablo.fit_content = true; _son_tablo.scroll_active = false
+	_son_tablo.add_theme_font_size_override("normal_font_size", 16); _son_tablo.add_theme_font_size_override("bold_font_size", 16)
+	_son_tablo.add_theme_color_override("default_color", Color.WHITE); _son_tablo.mouse_filter = Control.MOUSE_FILTER_IGNORE; _son_tablo.visible = false
+	yv.add_child(yu); yv.add_child(yl); yv.add_child(_son_tablo); yv.add_child(yh); yardim_panel.add_child(yv)
 	ui.add_child(_kaydirmali(yardim_panel))
 
 # küçük ekranda sığmayan panel parmakla kaydırılır; panel gizliyken dokunuşları yutmasın diye kap da gizlenir
@@ -1694,7 +1914,11 @@ func devre_karnesi_acik() -> bool:   # ikinci yarının ilk dakikasına kadar (d
 	return M != null and not M.demo and int(M.half) == 2 and M.minute() <= 46
 func _mola_ciz() -> void:
 	mola_baslik.text = ("HALF-TIME" if Dil.en else "DEVRE ARASI") + "   ·   %s" % skor_yazi("-") if devre_karnesi_acik() else "MOLA   ·   %s   ·   %s'" % [skor_yazi("-"), M.min_label()]
-	var kt: String = M.devre_metni(0) if devre_karnesi_acik() else ""
+	# oyuncular G149 tablosunda (_mola_oy); kartta yalnız takım morali ve takım konuşmasının etkisi kalır
+	var kt := ""
+	if devre_karnesi_acik():
+		if int(M.moral) >= 0: kt += ("Team morale: %s\n" if Dil.en else "Takım morali: %s\n") % Lig.moral_adi(M.moral)
+		if M.konus.has("devre"): kt += ("Team talk: %s\n" if Dil.en else "Takım konuşması: %s\n") % str(M.konus.devre)
 	if _canli_acik():
 		var sk := _biz_skor()
 		var ct := lig.canli_metni(M.minute(), sk[0], sk[1])
@@ -1703,6 +1927,10 @@ func _mola_ciz() -> void:
 	if kt != "": mola_karne.text = kt.strip_edges()
 	for i in mola_dugmeler.size():
 		mola_dugmeler[i].text = mola.satir_metni(i, i == mola_satir)
+	if _mola_oy:
+		var yeni := _devre_bb()
+		if yeni != _mola_oy_metin: _mola_oy_metin = yeni; _mola_oy.text = yeni
+		_mola_oy.visible = yeni != ""
 
 var dil_dugme: Button
 
@@ -1728,6 +1956,25 @@ func _baski_serit(dt: float) -> void:
 	_bs_sol.size_flags_stretch_ratio = maxf(.02, oran); _bs_sag.size_flags_stretch_ratio = maxf(.02, 1.0 - oran)
 	_bs_sol.color = Color(str(M.T[_y(0)].kit.c1)); _bs_sag.color = Color(str(M.T[_y(1)].kit.c1))
 var _imza: Control
+# ---- CBM 4.28'den otomatik çapraz derç (G149, Emre 19 Ara 2026): anlatım, zaman çizgisi, canlı puan durumu, izleme, oyuncu tabloları ----
+var _cizgi: Cizgi
+var _yorum: Label
+var _anl: Anlatim = null
+var izle_kip := 0          # Mola.IZLEME: 0 kendim, 1 asistan tam maç, 2 asistan önemli anlar
+var _canli: PanelContainer
+var _canli_yazi: RichTextLabel
+var _canli_sc: ScrollContainer
+var _canli_dugme: Button
+var canli_acik := true
+var _ctab_t := 0.0
+var _mola_oy: RichTextLabel
+var _son_tablo: RichTextLabel
+var _son_bb := ""          # son maçın oyuncu notları tablosu (BBCode); _son_bb_rapor hangi rapora ait olduğunu tutar
+var _son_bb_rapor := ""
+var _canli_el := -100000   # puan durumu parmakla en son ne zaman kaydırıldı (6 sn kendiliğinden kaymaz)
+var _canli_once := {}       # maç başındaki sıralar: {takım: sıra}
+var _mola_oy_metin := ""
+var _canli_yer := {}
 var _ak: Control
 var _yardim_yazi: Label
 var _yardim_ust_dugme: Button
@@ -1770,6 +2017,9 @@ func _yerlesim() -> void:
 		_imza.offset_right = -14 - sag; _imza.offset_left = _imza.offset_right - _imza.get_combined_minimum_size().x
 		_imza.offset_top = 16 + ust; _imza.offset_bottom = _imza.offset_top + _imza.get_combined_minimum_size().y
 	if _ak: _ak.offset_top = 110 + ust; _ak.offset_bottom = 260 + ust
+	_canli_yer = {"ust": ust, "sol": sol, "sag": sag, "h": mantik.y}
+	_canli_yerlestir()
+	if _son_tablo: _son_tablo.custom_minimum_size.x = minf(mantik.x - 60 - sol - sag, 1100.0)
 	if _tekrar_kutu: _tekrar_kutu.offset_top = 70 + ust; _tekrar_kutu.offset_bottom = 120 + ust
 	if menu:
 		var iki := not dikey and mantik.x >= 1000
@@ -1821,12 +2071,6 @@ func _dil_sor() -> void:
 		b.pressed.connect(_dil_secildi.bind(d[1]))
 		h.add_child(b)
 		if ilk == null: ilk = b
-	# öbür maçların canlı skorları (CBM 4.28 karşılığı): lig maçında skor tabelasının altında tek satır
-	canli_serit = Label.new(); canli_serit.visible = false; canli_serit.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	canli_serit.add_theme_stylebox_override("normal", _kutu(Color(0.04, 0.07, 0.09, .72), 8))
-	canli_serit.add_theme_font_size_override("font_size", 14); canli_serit.add_theme_color_override("font_color", Color(1, 1, 1, .92))
-	canli_serit.set_anchors_preset(Control.PRESET_TOP_LEFT); canli_serit.position = Vector2(18, 62)
-	ui.add_child(canli_serit)
 	var imza := Label.new(); imza.text = "Bir Mr. Anduv! yapımıdır."; imza.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	imza.add_theme_font_size_override("font_size", 15); imza.add_theme_color_override("font_color", Color(1, 1, 1, .7))
 	imza.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -1865,6 +2109,12 @@ func yardim_goster(v: bool, metin := "") -> void:
 	yardim_acik = v
 	yardim_metin = metin if v else ""
 	if _yardim_yazi: _yardim_yazi.text = metin if metin != "" else Mola.YARDIM
+	# maç sonu: oyuncu notları tablo olarak (iki takım); metindeki NOTLAR bölümü tabloya bırakılır
+	var tablo_var: bool = v and metin != "" and metin == _son_bb_rapor and _son_bb != "" and vr == null
+	if _son_tablo: _son_tablo.visible = tablo_var; _son_tablo.text = _son_bb if tablo_var else ""
+	if tablo_var and _yardim_yazi:
+		var kes := metin.find("\nNOTLAR · ") if metin.find("\nNOTLAR · ") > 0 else metin.find("\nRATINGS · ")
+		if kes > 0: _yardim_yazi.text = metin.substr(0, kes)
 	if _yardim_ust_dugme: _yardim_ust_dugme.text = "Devam  ›" if metin != "" else "Kapat  ×"
 	if v and yardim_panel and yardim_panel.get_parent() and yardim_panel.get_parent().get_parent() is ScrollContainer:
 		(yardim_panel.get_parent().get_parent() as ScrollContainer).scroll_vertical = 0
@@ -2126,6 +2376,7 @@ func _hizli_bitir() -> void:
 	var e: int = 1 if M.kul_dep else 0
 	var skor: String = M.T[e].t.kisa + " " + str(M.T[e].score) + " - " + str(M.T[1 - e].score) + " " + M.T[1 - e].t.kisa
 	son_rapor = M.rapor_metni(e); lig.son_rapor = ""
+	_son_bb_kaydet()
 	maci_birak()
 	if vr: vr.mola_bilgi("MAÇ SONU  ·  " + skor)
 	afis_goster("MAÇ SONU", skor, 5.0)
@@ -2146,6 +2397,7 @@ func _lig_bitir() -> void:
 	if kupa_maci:
 		kupa_maci = false
 		son_rapor = M.rapor_metni(0); lig.son_rapor = son_rapor
+		_son_bb_kaydet()
 		lig.mesaj = lig.kupa_sonuc(M.T[0].score, M.T[1].score, M.events, M.rapor().oy.filter(func(o): return int(o.team) == 0))
 		if lig.kupa_kazandi(): lig.mesaj = "ŞAMPİYONSUN!  " + lig.kupa_tanim(lig.kupa.id).ad
 		_gosterim_kur()
@@ -2153,6 +2405,7 @@ func _lig_bitir() -> void:
 		rapor_goster()
 		return
 	son_rapor = M.rapor_metni(1 if M.kul_dep else 0); lig.son_rapor = son_rapor
+	_son_bb_kaydet()
 	lig.kullanici_sonuc(M.T[0].score, M.T[1].score, M.events, M.rapor().oy.filter(func(o): return int(o.team) == 0), M.kartlar.filter(func(k): return int(k[0]) == 0),
 		M.sakatlar.filter(func(k): return int(k[0]) == 0).map(func(k): return str(k[1])), [M.ist.xg[0], M.ist.xg[1]])
 	_gosterim_kur()

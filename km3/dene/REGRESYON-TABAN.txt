@@ -62,3 +62,5 @@ devre_sinema_dene.gd
 kariyer_yuva_dene.gd
 mac_ekrani_dene.gd
 kadro_dinamik_dene.gd
+# 19 Ara 2026 (KM 1.7.30, G149): FM2010 maç ekranı paketi (canlı puan durumu, anlatım, dakikalı kartlar).
+fm_mac_dene.gd
