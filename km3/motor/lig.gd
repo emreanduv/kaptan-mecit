@@ -636,22 +636,22 @@ func satirlar() -> Array:
 		r.insert(0, "TAM SÜRÜM"); r.insert(1, "Satın alımı geri yükle")
 	return r
 
-# ---------- Tam Sürüm (motor/tam_surum.gd): 23 kuralı (G146, 19 Aralık 2026) ----------
-# Kariyerde ilk 23 lig haftası ücretsiz (sezonlar arası sayılır). 23'ü geçmiş eski oyuncu, ulaştığı haftanın üstündeki
-# ilk 23 katında durur: sinir = 23 * max(1, ceil(h / 23)), h = ulaşılan hafta; bir kez hesaplanıp kayda yazılır.
-const ADIM23 := 23
+# ---------- Tam Sürüm (motor/tam_surum.gd): 38 kuralı (G146, 19 Aralık 2026) ----------
+# Kariyerde ilk 38 lig haftası ücretsiz (sezonlar arası sayılır). 38'i geçmiş eski oyuncu, ulaştığı haftanın üstündeki
+# ilk 38 katında durur: sinir = 38 * max(1, ceil(h / 38)), h = ulaşılan hafta; bir kez hesaplanıp kayda yazılır.
+const ADIM38 := 38
 func toplam_hafta() -> int: return int(d.get("th0", (int(d.get("sezon", 1)) - 1) * hafta_sayisi())) + int(d.get("hafta", 0))
-func sinir23() -> int:
-	if not d.has("sinir23"):
-		d.sinir23 = ADIM23 * maxi(1, ceili((toplam_hafta() + 1) / float(ADIM23)))
-	return int(d.sinir23)
+func sinir38() -> int:
+	if not d.has("sinir38"):
+		d.sinir38 = ADIM38 * maxi(1, ceili((toplam_hafta() + 1) / float(ADIM38)))
+	return int(d.sinir38)
 # bu sezonda ücretsiz oynanabilecek hafta sayısı (sezonun hepsi açıksa hafta_sayisi())
-func ucretsiz_hafta() -> int: return clampi(sinir23() - (toplam_hafta() - int(d.get("hafta", 0))), 0, hafta_sayisi())
+func ucretsiz_hafta() -> int: return clampi(sinir38() - (toplam_hafta() - int(d.get("hafta", 0))), 0, hafta_sayisi())
 func tam_kilit() -> bool:
 	if kip == "kupa": return TamSurum.kilit_var()
-	return TamSurum.kilit_var() and var_mi() and toplam_hafta() >= sinir23()
+	return TamSurum.kilit_var() and var_mi() and toplam_hafta() >= sinir38()
 func kilit_metni() -> String:
-	var ilk := "Kupalar ve Milletler Kupası Tam Sürüm'de." if kip == "kupa" else (_hb("İlk %d hafta ücretsizdi, hepsini oynadın.", "The first %d weeks were free, and you played them all.") % sinir23()) + " " + "Ligin devamı, yeni sezonlar ve kupalar Tam Sürüm'de."
+	var ilk := "Kupalar ve Milletler Kupası Tam Sürüm'de." if kip == "kupa" else (_hb("İlk %d hafta ücretsizdi, hepsini oynadın.", "The first %d weeks were free, and you played them all.") % sinir38()) + " " + "Ligin devamı, yeni sezonlar ve kupalar Tam Sürüm'de."
 	return ilk + " " + "Tek seferlik" + " " + TamSurum.fiyat + ("." if kip == "kupa" else "; " + "kariyerin kayıtlı, kaldığın yerden sürer.")
 
 func _satirlar_lig() -> Array:
@@ -1728,10 +1728,10 @@ func sonraki_sezon() -> void:
 	var tes := tesis(); var aka := akademi(); var kur: Array = d.get("kur", [])
 	var kural_: Dictionary = d.get("kural", {}); var kural_oy: Dictionary = d.get("kural_oy", {})   # G59: genel kurul kararları kalıcı
 	var km := _kume_isle(tr + tg) if bitti() else {}   # G40: 3 kulüp düşer, 3 kulüp çıkar (biz de olabiliriz)
-	var th := toplam_hafta(); var s23 = d.get("sinir23")   # 23 kuralı: hafta sayacı ve sınır yeni sezona taşınır
+	var th := toplam_hafta(); var s38 = d.get("sinir38")   # 38 kuralı: hafta sayacı ve sınır yeni sezona taşınır
 	yeni_sezon(int(d.lig), int(d.takim), int(d.sezon) + 1, d.get("tarih", []))
 	d.th0 = th
-	if s23 != null: d.sinir23 = s23
+	if s38 != null: d.sinir38 = s38
 	if not km.is_empty():
 		d.uye = km.uye; d.kume = km.haber
 		if km.has("hedef"): d.hedef = km.hedef
@@ -4810,7 +4810,7 @@ func _sd_isle() -> void:   # G66: transferi SD'ye bırakmışsan dönemde bir ke
 # veri/fikstur.json'da biten gerçek maçların skoru da durur (araclar/cbm-veri/km-gercek-skor.py, openfootball). Challenge,
 # sezonun gerçekte oynanmış haftalarını gerçek skorlarla doldurur ve bir kulübü bugünkü yerinden devralırsın: lideri zirvede
 # tut, kümedeki kulübü kurtar, ortadakini ilk dörde taşı. Hedef yönetim hedefi olur; sezon sonunda başarı yazılır.
-# 23 kuralı devraldığın haftadan sayılır (d.th0). Kayıt d.ch.
+# 38 kuralı devraldığın haftadan sayılır (d.th0). Kayıt d.ch.
 var ch_sec := 0
 var _ch_on: Array = []
 func _gercek_skorlar(li: int) -> Array:   # haftalar: [[ev, dep, a, b], ...]; skoru olmayan maçta a = -1

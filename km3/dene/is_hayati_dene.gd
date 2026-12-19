@@ -53,7 +53,7 @@ func _init() -> void:
 		_h(not L.is_raporu().is_empty(), "iş raporu boş")
 		# işsizken Tam Sürüm kilidi: işi kabul etmek yerine satın alma ve geri yükleme satırları (ChatGPT incelemesi, KM #36)
 		TamSurum.magaza = "sahte"; TamSurum.alindi = false
-		var LK := Lig.new(veri); LK.d = L.d.duplicate(true); LK.d.hafta = maxi(int(LK.d.hafta), LK.ucretsiz_hafta())
+		var LK := Lig.new(veri); LK.d = L.d.duplicate(true); LK.d.sinir38 = LK.toplam_hafta()   # 38 kuralı: ücretsiz haftalar bitmiş kayıt
 		var SK := LK.satirlar()
 		_h(SK.has("TAM SÜRÜM") and SK.has("Satın alımı geri yükle") and not SK.has("İşi kabul et"), "işsizken kilitte satın alma satırı yok: %s" % str(SK))
 		TamSurum.magaza = ""

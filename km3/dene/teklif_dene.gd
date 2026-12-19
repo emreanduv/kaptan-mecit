@@ -59,7 +59,7 @@ func _init() -> void:
 		# haber
 		var w := maxi(0, int(x.h) - 1)
 		_h(L.teklif_haberleri(w).any(func(t): return str(x.n) in t and t.begins_with("Teklif: ")), "teklif haberi")
-		# Tam Sürüm kilidi (23 kuralı): yaz döneminde yok; ara dönemde sınır gelmiş kayıtta var (bkz. aşağı)
+		# Tam Sürüm kilidi (38 kuralı): yaz döneminde yok; ara dönemde sınır gelmiş kayıtta var (bkz. aşağı)
 		_h(not L.tam_kilit(), "yazın kilit")
 		var yol := toplam % 3   # 0 kabul, 1 pazarlık, 2 ret
 		var kasa0 := L.kasa(); var ts0 := L.mal("ts"); var k := int(x.k)
@@ -120,7 +120,7 @@ func _init() -> void:
 			L4.d.tt.append({"n": "Deneme Oyuncu", "m": "MOS", "y": "", "ca": 100.0, "no": 99, "k": (L4.biz() + 1) % 10, "b": 1.0, "h": int(L4.d.hafta), "s": int(L4.d.sezon), "dur": "b"})
 			L4.gorunum = "transfer"
 			TamSurum.magaza = "sahte"; TamSurum.alindi = false
-			L4.d.sinir23 = L4.toplam_hafta()   # 23 kuralı: ücretsiz haftalar bitmiş kayıt
+			L4.d.sinir38 = L4.toplam_hafta()   # 38 kuralı: ücretsiz haftalar bitmiş kayıt
 			var j := L4.satirlar().find("Teklifi kabul et")
 			_h(j > 0 and L4.bas(j) == "" and not L4.teklif().is_empty(), "kilitliyken teklif kabul edildi")
 			TamSurum.alindi = true
