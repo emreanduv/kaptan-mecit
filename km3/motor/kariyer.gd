@@ -100,7 +100,14 @@ static func _yaz(b: Dictionary) -> bool:
 static func _tasi_yeniden() -> bool:
 	var kaynak := str(_kurtarma[0]); var metin := str(_kurtarma[1])
 	if metin.is_empty(): return false
-	if not (FileAccess.file_exists(BILGI) and FileAccess.get_file_as_string(BILGI) == metin):
+	var ayni := false
+	if FileAccess.file_exists(BILGI):
+		# ana dosya okunamıyorsa ya da başka bir geçerli bilgiyse üstüne yazılmaz (eski yedek yenisini ezmesin; #79 üçüncü tur)
+		var mevcut := FileAccess.get_file_as_string(BILGI)
+		if FileAccess.get_open_error() != OK: return false
+		ayni = mevcut == metin
+		if not ayni and JSON.parse_string(mevcut) is Dictionary: return false
+	if not ayni:
 		var g := FileAccess.open(BILGI, FileAccess.WRITE)
 		if g == null: return false
 		g.store_string(metin); g.close()
