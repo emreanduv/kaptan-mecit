@@ -259,7 +259,10 @@ func _init() -> void:
 	Kariyer._b = {}
 	var L8 := Lig.new(veri)
 	_h(L8.kariyer_kilit and FileAccess.file_exists("user://km3-lig.json"), "Verilerimi sil denemesi için kilit kurulamadı")
+	DirAccess.make_dir_recursive_absolute(engel3)   # yuvalar.json yazılamasa da toplu silme yuvaları siler (#79 ikinci tur)
 	_h(L8.verileri_sil(), "kilitliyken Verilerimi sil başarısız")
+	_h(not FileAccess.file_exists(Kariyer.DIZIN + "/1/km3-lig.json"), "yuvalar.json yazılamazken yuva dosyası silinmedi")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(engel3))
 	_h(not L8.kariyer_kilit and not FileAccess.file_exists("user://km3-lig.json") and not FileAccess.file_exists(Kariyer.BILGI), "kilitliyken Verilerimi sil çalışan kaydı ya da işareti bıraktı")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(engel2))
 	var L3 := Lig.new(veri)

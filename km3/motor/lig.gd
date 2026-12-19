@@ -244,11 +244,11 @@ func yuva_sil(n: int) -> void:
 	if not Kariyer.sil(n):
 		mesaj = _hb("%d. kariyer tam silinemedi; yeniden dene.", "Career %d could not be fully deleted; try again.") % n; return
 	if n == Kariyer.aktif():
-		# çalışan kariyer: bellek boşalır, dosyalar (yan kopyalarıyla) silinir ve doğrulanır; biri kalırsa kart ve Sil kalır
-		_bellek_bosalt()
+		# çalışan kariyer: önce dosyalar (yan kopyalarıyla) silinir ve doğrulanır; biri kalırsa bellekteki kariyer, kart ve
+		# Sil kalır (yeniden denenebilir); ancak hepsi silinince bellek boşalır
 		if not Kariyer.calisani_sil():
 			mesaj = _hb("%d. kariyer tam silinemedi; yeniden dene.", "Career %d could not be fully deleted; try again.") % n; return
-		_aktif_oz = {}
+		_bellek_bosalt(); _aktif_oz = {}
 	mesaj = _hb("%d. kariyer silindi.", "Career %d deleted.") % n
 func _yuva_no(s: String) -> int: return int(s.get_slice(" ", s.get_slice_count(" ") - 1))
 

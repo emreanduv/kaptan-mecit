@@ -168,7 +168,7 @@ func veri_sil() -> String:
 	if simdi - _sil_onay > 4.0:
 		_sil_onay = simdi
 		return "Emin misin? Silmek için bir kez daha bas"
-	_sil_onay = 0.0
+	_sil_onay = -10.0
 	if FileAccess.file_exists(AYAR): DirAccess.remove_absolute(ProjectSettings.globalize_path(AYAR))
 	_gorulen = {}; _sira.clear()
 	var ok: bool = ana.lig.verileri_sil()   # lig, kupa, milli takım ve kariyer yuvaları (kilitliyken de)
