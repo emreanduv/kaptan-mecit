@@ -54,7 +54,7 @@
   ['🏆 ŞAMPİYONLUĞU PAYLAŞ','🏆 SHARE THE TITLE'],['📣 SEZONU PAYLAŞ','📣 SHARE THE SEASON'],['📣 GALİBİYETİ PAYLAŞ','📣 SHARE THE WIN'],
   ['MAÇ SONU','FULL TIME'],['GALİBİYET','WIN'],['BERABERLİK','DRAW'],['MAĞLUBİYET','DEFEAT'],['Gol yok.','No goals.'],['Henüz gol yok.','No goals yet.'],
   ['DEVAM','CONTINUE'],['RÖVANŞ','REMATCH'],['GERİ','BACK'],['Geri','Back'],['BAŞLA','START'],['SEÇ','SELECT'],['VAZGEÇ','CANCEL'],['EVET, SİL','YES, DELETE'],
-  ['MAÇ SÜRESİ','MATCH LENGTH'],['ZORLUK','DIFFICULTY'],['KAMERA','CAMERA'],['SES','SOUND'],['OYUNCU DEĞİŞİKLİĞİ','SUBSTITUTIONS'],['OYUN','GAME'],['VERİLER','DATA'],['GÖRÜŞ VE ÖNERİ','FEEDBACK'],
+  ['MAÇ SÜRESİ','MATCH LENGTH'],['ZORLUK','DIFFICULTY'],['KAMERA','CAMERA'],['SES EFEKTLERİ','SOUND EFFECTS'],['SES','SOUND'],['OYUNCU DEĞİŞİKLİĞİ','SUBSTITUTIONS'],['OYUN','GAME'],['VERİLER','DATA'],['GÖRÜŞ VE ÖNERİ','FEEDBACK'],
   ['Kolay','Easy'],['Orta','Medium'],['Zor','Hard'],['dk','min'],['Klasik','Classic'],['Dinamik','Dynamic'],['Stadyum','Stadium'],['Açık','On'],['Kapalı','Off'],['AÇIK','ON'],['KAPALI','OFF'],
   ['🤖 Asistan yapsın','🤖 Assistant does it'],['Ben yaparım','I do it'],
   ['5 değişiklik hakkı, en fazla 3 arada (devre arası sayılmaz). Asistan yorgunluğa, sakatlığa ve skora bakarak değiştirir; maçta II menüsünden sen de değiştirebilirsin.','5 substitutions in at most 3 windows (half time does not count). The assistant decides by fatigue, injuries and the score; you can also substitute from the II menu during a match.'],

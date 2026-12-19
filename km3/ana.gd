@@ -142,9 +142,10 @@ func _ready() -> void:
 	im.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	isaret.material_override = im; isaret.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	dunya.add_child(isaret)
-	ses = Ses.new(); add_child(ses)
+	ses = Ses.new(); add_child(ses); ses.acik = Mola.ses_ayar("efekt"); muzik_acik = Mola.ses_ayar("muzik")
 	spiker = Spiker.new(); add_child(spiker); spiker.acik = Mola.spiker_ayar()
-	stad_muzik = StadMuzik.new(); add_child(stad_muzik)
+	stad_muzik = StadMuzik.new(); add_child(stad_muzik); stad_muzik.acik = muzik_acik
+	ses_ayar_web(true)
 	mola = Mola.new(self); mola.rehber_yukle()
 	_arayuz()
 	if mobil_web or _arg.has("mobil"):
@@ -420,9 +421,23 @@ var _dis_hiz := 1.0
 # Mr. Anduv! FM film müziği (FIFA gibi): menülerde Mr. Anduv! şarkıları çalar, maça çıkınca susar. Çalan sayfadaki JS radyodur
 # (export_presets head_include: mranduv-fm.js); Godot yalnız "menüdeyiz / maçtayız" bilgisini değişince bir kez verir.
 var _muzik_menu := -1
+# G150 (Emre, 19 Ara 2026): Ayarlar'da Müzik / Ses efektleri / Spiker ayrı ayrı. Müzik kapalıyken stat hoparlörü ve menüdeki
+# Mr. Anduv! FM susar (Spotify dinleyen oyuncu için); efektler ve spiker sürer. Web'de ortak ayarla (mranduv_ses_ayar) eşitlenir.
+var muzik_acik := true
+func ses_ayar_web(ilk := false) -> void:
+	if not OS.has_feature("web"): return
+	if ilk:   # sayfadaki ortak ayar (başka bir Mr. Anduv! sayfasında değiştirilmiş olabilir) önce okunur
+		var r = JavaScriptBridge.eval("(function(){try{var a=JSON.parse(localStorage.getItem('mranduv_ses_ayar')||'null');return a?[a.muzik!==false,a.efekt!==false,a.konusma!==false].join(','):''}catch(e){return ''}})()", true)
+		var p := str(r).split(",")
+		if p.size() == 3:
+			muzik_acik = p[0] == "true"; ses.acik = p[1] == "true"; spiker.acik = p[2] == "true"
+			if stad_muzik: stad_muzik.acik = muzik_acik
+	var js := "(function(m,e,k){try{var a={muzik:m,efekt:e,konusma:k};localStorage.setItem('mranduv_ses_ayar',JSON.stringify(a));if(window.SesAyar&&SesAyar.ayarla){SesAyar.ayarla('muzik',m);SesAyar.ayarla('efekt',e);SesAyar.ayarla('konusma',k);return}window.SesAyar=window.SesAyar||{muzik:function(){var b=JSON.parse(localStorage.getItem('mranduv_ses_ayar')||'{}');return b.muzik!==false},efekt:function(){return true},konusma:function(){return true}};dispatchEvent(new CustomEvent('mranduv-sesayar',{detail:a}));dispatchEvent(new CustomEvent('mranduv-dismuzik',{detail:!m}));var F=window.MrAnduvFM;if(F&&!m&&F.oyunBitti)F.oyunBitti()}catch(x){}})(%s,%s,%s)"
+	JavaScriptBridge.eval(js % [str(muzik_acik).to_lower(), str(ses.acik).to_lower(), str(spiker.acik).to_lower()])
+	_muzik_menu = -1; _muzik_bildir()
 func _muzik_bildir() -> void:
 	if not OS.has_feature("web"): return
-	var m := 1 if (menu_acik and (M == null or M.demo)) else 0
+	var m := 1 if (menu_acik and (M == null or M.demo) and muzik_acik) else 0
 	if m == _muzik_menu: return
 	_muzik_menu = m
 	JavaScriptBridge.eval("window.kmMuzik&&kmMuzik(%d)" % m)
@@ -1276,7 +1291,7 @@ func _son_kamera() -> void:
 	kam.position = poz; kam.fov = fov; kam.look_at(bak)
 
 func _stad(ad: String, gecikme := 0.0) -> void:
-	if stad_muzik: stad_muzik.acik = ses.acik; stad_muzik.cal(ad, gecikme)
+	if stad_muzik: stad_muzik.acik = muzik_acik; stad_muzik.cal(ad, gecikme)
 
 func _mac_bitti_mi() -> bool:
 	return M != null and str(M.state) == "over"
@@ -1294,7 +1309,7 @@ func _spiker_olay(o: Array) -> void:
 				"2. YARI": spiker.soyle("ikinci")
 				"MAÇ SONU": spiker.soyle("bitis"); _stad("bitis", .8)
 				"VAR":   # gol incelemesi: stat müziği kısılır; karar geçerliyse geri gelir (iptal "gol_iptal" olayında susar)
-					if stad_muzik and str(o[2]) == "GOL GEÇERLİ": stad_muzik.acik = ses.acik; stad_muzik.var_gecerli()
+					if stad_muzik and str(o[2]) == "GOL GEÇERLİ": stad_muzik.acik = muzik_acik; stad_muzik.var_gecerli()
 					elif stad_muzik and str(o[2]).ends_with("…"): stad_muzik.var_inceleme()   # inceleme sürüyor
 			if str(o[2]).begins_with("BAŞLAMA VURUŞU"):
 				spiker.soyle("acilis")
@@ -1308,7 +1323,7 @@ func _spiker_olay(o: Array) -> void:
 		"ooo": spiker.soyle("kurtaris")
 		"donus":
 			if stad_muzik and int(o[2]) > 0:
-				stad_muzik.acik = ses.acik; stad_muzik.anons(int(o[2]), Dil.en, 1.4)
+				stad_muzik.acik = muzik_acik; stad_muzik.anons(int(o[2]), Dil.en, 1.4)
 		"sut": spiker.soyle("uzak")
 
 # tekrar oynarken herhangi bir tuş / dokunuş tekrarı geçer
