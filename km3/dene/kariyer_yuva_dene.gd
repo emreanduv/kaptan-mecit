@@ -260,7 +260,12 @@ func _init() -> void:
 	# #79 üçüncü tur: taşıma geçerli ana dosyayı silmez; ana dosya zaten kurtarılan metinse kaynak .tmp kaldırılır
 	var anaM := FileAccess.get_file_as_string(Kariyer.BILGI)
 	ft = FileAccess.open(Kariyer.BILGI + ".tmp", FileAccess.WRITE); ft.store_string("{\"aktif\": 2, \"ozet\": {}}"); ft.close()
-	_h(not Kariyer._ana_yap(Kariyer.BILGI + ".tmp", "{\"aktif\": 2, \"ozet\": {}}") and FileAccess.get_file_as_string(Kariyer.BILGI) == anaM, "taşıma geçerli ana dosyayı değiştirdi")
+	_h(not Kariyer._ana_yap(Kariyer.BILGI + ".tmp", "{\"aktif\": 2, \"ozet\": {}}") and FileAccess.get_file_as_string(Kariyer.BILGI) == anaM and FileAccess.file_exists(Kariyer.BILGI + ".tmp"), "taşıma geçerli ana dosyayı değiştirdi ya da kaynağı sildi")
+	# yeniden deneme yolu (_tasi_yeniden) da geçerli ana dosyanın üstüne eski kopyayı yazmaz (#79 dördüncü tur)
+	Kariyer._kurtarma = [Kariyer.BILGI + ".tmp", "{\"aktif\": 2, \"ozet\": {}}"]; Kariyer._kurtarma_bekliyor = true
+	_h(not Kariyer._yaz(Kariyer._bilgi().duplicate(true)) and FileAccess.get_file_as_string(Kariyer.BILGI) == anaM and FileAccess.file_exists(Kariyer.BILGI + ".tmp"), "yeniden deneme geçerli ana dosyanın üstüne yazdı")
+	Kariyer._kurtarma_bekliyor = false; Kariyer._kurtarma = ["", ""]
+	ft = FileAccess.open(Kariyer.BILGI + ".tmp", FileAccess.WRITE); ft.store_string(anaM); ft.close()
 	_h(Kariyer._ana_yap(Kariyer.BILGI + ".tmp", anaM) and not FileAccess.file_exists(Kariyer.BILGI + ".tmp") and FileAccess.get_file_as_string(Kariyer.BILGI) == anaM, "taşınmış ana dosya tanınmadı")
 	# Verilerimi sil kilitliyken de: çalışan dosyalar, yuvalar ve geçiş işareti gider, kilit kalkar
 	var b5 := Kariyer._bilgi().duplicate(true); b5.gecis = 1; Kariyer._yaz(b5)
