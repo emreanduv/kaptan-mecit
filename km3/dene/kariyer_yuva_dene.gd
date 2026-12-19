@@ -17,24 +17,43 @@ func _bas(L: Lig, ad: String) -> String:
 	return L.bas(i) if i >= 0 else ""
 
 const YEDEK := ".dene-yedek"
-func _tasi(a: String, b: String) -> void:
-	if FileAccess.file_exists(a) or DirAccess.dir_exists_absolute(a):
-		DirAccess.rename_absolute(ProjectSettings.globalize_path(a), ProjectSettings.globalize_path(b))
+func _yollar() -> Array:
+	var y: Array = []
+	for a in Kariyer.DOSYALAR: y.append("user://" + a)
+	y.append(Kariyer.DIZIN)
+	return y
+func _var(p: String) -> bool: return FileAccess.file_exists(p) or DirAccess.dir_exists_absolute(p)
+func _tasi(a: String, b: String) -> bool:
+	if not _var(a): return true
+	return DirAccess.rename_absolute(ProjectSettings.globalize_path(a), ProjectSettings.globalize_path(b)) == OK
 func _sil_agac(p: String) -> void:
 	if DirAccess.dir_exists_absolute(p):
 		for alt in DirAccess.get_directories_at(p): _sil_agac(p + "/" + alt)
 		for f in DirAccess.get_files_at(p): DirAccess.remove_absolute(ProjectSettings.globalize_path(p + "/" + f))
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 	elif FileAccess.file_exists(p): DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
-func _yedekle() -> void:
-	for a in Kariyer.DOSYALAR: _tasi("user://" + a, "user://" + a + YEDEK)
-	_tasi(Kariyer.DIZIN, Kariyer.DIZIN + YEDEK)
+# gerçek kayıtları kenara al; önceki bir denemeden kalmış yedek varsa ya da taşıma olmazsa hiçbir şeye dokunmadan durur
+func _yedekle() -> bool:
+	for p in _yollar():
+		if _var(p + YEDEK):
+			print("HATA eski deneme yedeği duruyor, kayıtlara dokunulmadı: " + p + YEDEK); return false
+	var tasinan: Array = []
+	for p in _yollar():
+		if not _tasi(p, p + YEDEK):
+			for q in tasinan: _tasi(q + YEDEK, q)
+			print("HATA kayıt kenara alınamadı, deneme durdu: " + p); return false
+		tasinan.append(p)
+	return true
 func _geri_koy() -> void:
-	for a in Kariyer.DOSYALAR: _sil_agac("user://" + a); _tasi("user://" + a + YEDEK, "user://" + a)
-	_sil_agac(Kariyer.DIZIN); _tasi(Kariyer.DIZIN + YEDEK, Kariyer.DIZIN)
+	for p in _yollar():
+		if not _var(p + YEDEK): _sil_agac(p); continue   # deneme öncesi yoktu
+		_sil_agac(p)
+		if not _tasi(p + YEDEK, p): print("HATA kayıt geri konamadı: " + p + YEDEK); hata += 1
+	Kariyer._b = {}
 
 func _init() -> void:
-	_yedekle()
+	if not _yedekle():
+		print("kariyer_yuva_dene hata=1"); quit(1); return
 	var veri: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://veri/takimlar.json"))
 	TamSurum.magaza = ""
 	Kariyer.hepsini_sil()
@@ -80,6 +99,7 @@ func _init() -> void:
 	_h(int(oz1b.puan) == puan1 and int(oz1b.sira) == sira1, "puan/sıra değişti")
 	_h(L.kip == "lig", "kip lig değil")
 	# yeniden açılış: diskten okunur (oyun kapanıp açılmış gibi)
+	Kariyer._b = {}   # bellekteki kopya değil disk okunsun
 	var L2 := Lig.new(veri)
 	_h(L2.var_mi() and int(L2.d.takim) == 3, "yeniden açılışta çalışan kariyer yok")
 	_h(str(L2.yuva_ozet(2).kulup) == ad2 and int(L2.yuva_ozet(2).hafta) == 2, "2. yuvanın özeti diskte yok: " + str(L2.yuva_ozet(2)))
@@ -126,10 +146,48 @@ func _init() -> void:
 	# yarıda kalan geçiş: açılışta tamamlanır, karışık kayıt kalmaz
 	_bas(L, "Kariyer 3")
 	_h(Kariyer.aktif() == 3 and not L.var_mi(), "3. yuvaya geçilmedi")
-	var b := Kariyer._bilgi(); b.gecis = 1; Kariyer._yaz(b)
+	var b := Kariyer._bilgi().duplicate(true); b.gecis = 1; Kariyer._yaz(b)
 	var f := FileAccess.open("user://km3-lig.json", FileAccess.WRITE); f.store_string("{yarim"); f.close()
+	Kariyer._b = {}   # uygulama kapanıp açılmış gibi: geçiş işareti diskten okunur
 	var L4 := Lig.new(veri)
 	_h(Kariyer.aktif() == 1 and not Kariyer._bilgi().has("gecis") and L4.var_mi() and int(L4.d.takim) == 3, "yarıda kalan geçiş tamamlanmadı")
+	# kalıcı kopyalama hatası: geçiş tamamlanamazsa hiçbir şey yüklenmez ve yazılmaz, kilit; engel kalkınca tamamlanır
+	L = L4
+	var oz1c := L.kariyer_ozet()
+	L.secim_ac(); _bas(L, "Kariyer 3")
+	_h(Kariyer.aktif() == 3, "3. yuvaya ikinci kez geçilmedi")
+	var b2 := Kariyer._bilgi().duplicate(true); b2.gecis = 1; Kariyer._yaz(b2)
+	var engel2 := "user://km3-lig.json.tmp"
+	DirAccess.make_dir_recursive_absolute(engel2)
+	Kariyer._b = {}
+	var L5 := Lig.new(veri)
+	_h(L5.kariyer_kilit and not L5.var_mi() and L5.secim and L5.mesaj != "", "kalıcı hatada kilit yok")
+	var lig_once := FileAccess.get_file_as_string("user://km3-lig.json")
+	L5.kaydet(); L5.kupa_kaydet(); L5.mk_kaydet(); L5.sil()
+	_h(FileAccess.get_file_as_string("user://km3-lig.json") == lig_once, "kilitliyken kayıt yazıldı")
+	_bas(L5, "Kariyer 2")
+	_h(L5.kariyer_kilit and Kariyer.gecis_var(), "kilit engel dururken kalktı")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(engel2))
+	_bas(L5, "Kariyer 1")
+	_h(not L5.kariyer_kilit and Kariyer.aktif() == 1 and not Kariyer.gecis_var() and L5.var_mi() and int(L5.d.takim) == 3, "engel kalkınca geçiş tamamlanmadı")
+	_h(str(L5.kariyer_ozet().get("kulup", "")) == str(oz1c.get("kulup", "")), "kilit sonrası kariyer değişti")
+	L = L5
+	# yuvalar.json yazımı yarıda kaldı (yalnız .tmp ya da .eski var): bilgi kaybolmaz
+	var bilgi := FileAccess.get_file_as_string(Kariyer.BILGI)
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(Kariyer.BILGI), ProjectSettings.globalize_path(Kariyer.BILGI + ".eski"))
+	Kariyer._b = {}
+	_h(Kariyer.aktif() == 1, "yuvalar.json .eski'den okunmadı")
+	_h(JSON.stringify(Kariyer._bilgi()) == JSON.stringify(JSON.parse_string(bilgi)), ".eski içeriği farklı")
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(Kariyer.BILGI + ".eski"), ProjectSettings.globalize_path(Kariyer.BILGI))
+	# yuvalar.json yazılamazsa bellekteki kopya değişmez (bellek ve disk ayrışmaz)
+	var engel3 := Kariyer.BILGI + ".tmp"
+	DirAccess.make_dir_recursive_absolute(engel3)
+	var b3 := Kariyer._bilgi().duplicate(true); b3.aktif = 2
+	_h(not Kariyer._yaz(b3) and Kariyer.aktif() == 1, "yazılamayan bilgi belleğe geçti")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(engel3))
+	# ekran kapanıp açılınca eski silme onayı geçmez
+	L.secim_ac(); _bas(L, "Kariyeri sil 1"); L.secim_ac(); _bas(L, "Kariyeri sil 1")
+	_h(not L.yuva_ozet(1).is_empty(), "ekran yeniden açılınca eski onay sildi")
 	# Verilerimi sil: hepsi
 	L.sil(); Kariyer.hepsini_sil()
 	var L3 := Lig.new(veri)
