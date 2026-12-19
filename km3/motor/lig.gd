@@ -399,11 +399,15 @@ func kullanici_sonuc(g_biz: int, g_rakip: int, golcuk: Array = [], oyuncular: Ar
 func hafta_bitir() -> void:
 	var rng := RandomNumberGenerator.new(); rng.randomize()
 	var h: Array = d.fikstur[int(d.hafta)]
-	for mc in h:
+	var CN := _canli_bu_hafta()
+	for j in h.size():
+		var mc: Array = h[j]
 		if int(mc[2]) < 0:
 			var s := sim_mac(int(mc[0]), int(mc[1]), rng)
+			if CN.has(str(j)): s = [int(CN[str(j)][0]), int(CN[str(j)][1])]   # canlı izlenen sonuç neyse o
 			mc[2] = s[0]; mc[3] = s[1]
 			_gol_dagit(int(mc[0]), s[0], rng); _gol_dagit(int(mc[1]), s[1], rng)
+	d.erase("canli")
 	son_hafta = h
 	_duzen_isle(rng)   # G59 (cezalar ve kartlar işlenmeden önce: sıradaki maç hâlâ bu hafta)
 	_disiplin_isle(rng)
@@ -491,6 +495,84 @@ func tablo() -> Array:
 		if x.A != y.A: return x.A > y.A
 		return takim(x.i).ad < takim(y.i).ad)
 	return T
+
+# ---------- canlı skorlar ve canlı puan durumu (CBM 4.28 karşılığı, 19 Ara 2026) ----------
+# Kullanıcının lig maçı başlarken haftanın öbür maçları önceden sonuçlanır ve goller dakikalara dağıtılır (d.canli);
+# maç sırasında o dakikaya kadarki skorlar ve canlı puan durumu gösterilir, hafta bitince aynı sonuçlar işlenir
+# (maç yarıda kalırsa kayıt durur, yeniden oynanınca aynı sonuçlar gelir). Kayıt user://km3-lig.json.
+func _canli_bu_hafta() -> Dictionary:
+	var c: Dictionary = d.get("canli", {})
+	return c.get("m", {}) if int(c.get("w", -1)) == int(d.hafta) else {}
+func canli_hazirla() -> void:
+	if not var_mi() or bitti() or not _canli_bu_hafta().is_empty(): return
+	var rng := RandomNumberGenerator.new(); rng.randomize()
+	var M := {}
+	var h: Array = d.fikstur[int(d.hafta)]
+	for j in h.size():
+		var mc: Array = h[j]
+		if int(mc[2]) >= 0 or int(mc[0]) == biz() or int(mc[1]) == biz(): continue
+		var sk := sim_mac(int(mc[0]), int(mc[1]), rng)
+		var dk := [[], []]
+		for yan in 2:
+			for g in int(sk[yan]): dk[yan].append(rng.randi_range(1, 90))
+			dk[yan].sort()
+		M[str(j)] = [sk[0], sk[1], dk[0], dk[1]]
+	d.canli = {"w": int(d.hafta), "m": M}
+	kaydet()
+func canli_skorlar(dk: int) -> Array:   # [[ev kısa, a, b, dep kısa, son gol dakikası], ...] dk'ya kadar
+	var r: Array = []
+	var C := _canli_bu_hafta()
+	var h: Array = d.fikstur[int(d.hafta)] if var_mi() and not bitti() else []
+	for j in h.size():
+		if not C.has(str(j)): continue
+		var x: Array = C[str(j)]
+		var a: int = (x[2] as Array).filter(func(m): return int(m) <= dk).size()
+		var b: int = (x[3] as Array).filter(func(m): return int(m) <= dk).size()
+		var son := 0
+		for m in (x[2] as Array) + (x[3] as Array):
+			if int(m) <= dk: son = maxi(son, int(m))
+		r.append([str(takim(int(h[j][0])).kisa), a, b, str(takim(int(h[j][1])).kisa), son])
+	return r
+func canli_tablo(dk: int, biz_a: int, biz_y: int) -> Array:   # bu dakikadaki puan durumu (bizim maç dahil)
+	if not var_mi() or bitti(): return []
+	var C := _canli_bu_hafta()
+	var h: Array = d.fikstur[int(d.hafta)]
+	var eski: Array = []
+	for j in h.size():
+		var mc: Array = h[j]
+		eski.append([mc[2], mc[3]])
+		if int(mc[2]) >= 0: continue
+		if int(mc[0]) == biz(): mc[2] = biz_a; mc[3] = biz_y
+		elif int(mc[1]) == biz(): mc[2] = biz_y; mc[3] = biz_a
+		elif C.has(str(j)):
+			var x: Array = C[str(j)]
+			mc[2] = (x[2] as Array).filter(func(m): return int(m) <= dk).size()
+			mc[3] = (x[3] as Array).filter(func(m): return int(m) <= dk).size()
+	var t := tablo()
+	for j in h.size(): h[j][2] = eski[j][0]; h[j][3] = eski[j][1]
+	return t
+func canli_metni(dk: int, biz_a: int, biz_y: int) -> String:   # mola panelinde: öbür maçlar + canlı puan durumu (ilk 4, biz ve komşular)
+	var S := canli_skorlar(dk)
+	if S.is_empty(): return ""
+	var t := _hb("ÖBÜR MAÇLAR", "OTHER MATCHES") + "\n"
+	for x in S: t += "  %s %d - %d %s\n" % [x[0], x[1], x[2], x[3]]
+	var T := canli_tablo(dk, biz_a, biz_y)
+	var bs := 0
+	for k in T.size():
+		if int(T[k].i) == biz(): bs = k
+	t += _hb("CANLI PUAN DURUMU", "LIVE TABLE") + "\n"
+	var son := -1
+	for k in T.size():
+		if k >= 4 and absi(k - bs) > 1 and k != T.size() - 1: continue
+		if son >= 0 and k > son + 1: t += "  …\n"
+		son = k
+		var x: Dictionary = T[k]
+		t += "  %s%2d. %s   %d %s   %s%d\n" % ["» " if int(x.i) == biz() else "", k + 1, str(takim(int(x.i)).kisa), int(x.P), _hb("p", "pts"), "+" if int(x.Av) > 0 else "", int(x.Av)]
+	return t
+func canli_serit(dk: int) -> String:   # maç ekranında kayan tek satır: öbür maçların skoru
+	var S := canli_skorlar(dk)
+	if S.is_empty(): return ""
+	return "   ·   ".join(S.map(func(x): return "%s %d-%d %s" % [x[0], x[1], x[2], x[3]]))
 
 func sira_biz() -> int:
 	var t := tablo()

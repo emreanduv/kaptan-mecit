@@ -2005,11 +2005,53 @@ func rapor_metni(ev := 0) -> String:
 	t += "  %s:  %.2f - %.2f\n" % [Dil.cevir("Gol beklentisi (xG)"), ist.xg[ev], ist.xg[dep]]
 	t += akis_metni(ev)
 	for ti in [ev, dep]:
-		t += "\nNOTLAR · %s\n" % T[ti].t.kisa
-		var sat := []
+		t += "\n%s · %s\n" % ["RATINGS" if Dil.en else "NOTLAR", T[ti].t.kisa]
 		for o in R.oy:
-			if o.team == ti: sat.append("%d %s %.1f%s%s" % [o.no, o.n, o.not_, " G" + str(o.g) if o.g > 0 else "", " A" + str(o.a) if o.a > 0 else ""])
-		for i in range(0, sat.size(), 3): t += "  " + "   ·   ".join(sat.slice(i, i + 3)) + "\n"
+			if o.team == ti: t += "  " + oyuncu_satiri(o) + "\n"
+	return t
+
+# ---------- CBM 4.28 karşılığı (19 Ara 2026): maç sonu ve devre arası oyuncu satırları ----------
+# Maç sonunda iki takımın bütün oyuncuları: forma no, ad, not, gol, asist, kart, oyuna giriş / çıkış dakikası.
+# Devre arasında sahadaki oyuncularımız: kondisyon, devre notu, gol / asist / kart; altta takım morali ve konuşmanın etkisi.
+func oyuncu_dakika(ti: int, ad: String) -> String:   # "↑63'" girdi, "↓70'" çıktı (ikisi birden olabilir)
+	var s := ""
+	for d in degisiklikler:
+		if int(d.team) != ti: continue
+		if str(d["in"]) == ad: s += "  ↑%d'" % int(d.min)
+		if str(d.out) == ad: s += "  ↓%d'" % int(d.min)
+	return s
+func oyuncu_satiri(o: Dictionary) -> String:
+	var s := "%2d  %s   %.1f" % [int(o.no), str(o.n), float(o.not_)]
+	if int(o.g) > 0: s += "   ⚽ %d" % int(o.g) if int(o.g) > 1 else "   ⚽"
+	if int(o.a) > 0: s += ("   %s %d" % ["A" if Dil.en else "Asist", int(o.a)])
+	var kart: String = str(o.get("kart", ""))
+	if kart.contains("K"): s += "   " + ("red card" if Dil.en else "kırmızı kart")
+	elif kart.contains("S"): s += "   " + ("yellow" if Dil.en else "sarı kart")
+	return s + oyuncu_dakika(int(o.team), str(o.n))
+func devre_karnesi(ti := 0) -> Array:   # sahadaki oyuncular, devre notuna göre: {no, n, rol, kond, not_, g, a, kart, inj}
+	var nt := {}
+	for o in rapor().oy: nt[str(o.team) + ":" + str(o.n)] = o
+	var r: Array = []
+	for p in P:
+		if p.team != ti: continue
+		var o: Dictionary = nt.get(str(ti) + ":" + str(p.n), {})
+		r.append({"no": p.no, "n": p.n, "rol": p.role, "kond": int(round(p.st * 100)), "not_": float(o.get("not_", 6.0)),
+			"g": int(o.get("g", 0)), "a": int(o.get("a", 0)), "kart": str(o.get("kart", "")), "inj": bool(p.inj), "team": ti})
+	r.sort_custom(func(a, b): return a.not_ > b.not_)
+	return r
+func devre_metni(ti := 0) -> String:
+	var t := ("HALF-TIME REPORT  ·  %s %d - %d %s\n" if Dil.en else "DEVRE KARNESİ  ·  %s %d - %d %s\n") % [T[0].t.kisa, T[0].score, T[1].score, T[1].t.kisa]
+	for o in devre_karnesi(ti):
+		var k := ("fitness %d%%" if Dil.en else "kondisyon %%%d") % int(o.kond)
+		var s := "%2d  %s   %s   %s %.1f" % [int(o.no), str(o.n), k, "rating" if Dil.en else "not", float(o.not_)]
+		if int(o.g) > 0: s += "   ⚽" + (str(o.g) if int(o.g) > 1 else "")
+		if int(o.a) > 0: s += ("   A %d" if Dil.en else "   Asist %d") % int(o.a)
+		if str(o.kart).contains("S"): s += "   " + ("booked" if Dil.en else "sarı kartlı")
+		if o.inj: s += "   " + ("INJURED" if Dil.en else "SAKAT")
+		if int(o.kond) < 70: s += "   " + ("tired" if Dil.en else "yorgun")
+		t += "  " + s + "\n"
+	if moral >= 0: t += ("Team morale: %s\n" if Dil.en else "Takım morali: %s\n") % Lig.moral_adi(moral)
+	if konus.has("devre"): t += ("Team talk: %s\n" if Dil.en else "Takım konuşması: %s\n") % str(konus.devre)
 	return t
 
 # 0.22.0 maçın akışı (G129; CBM'deki baskı + xG yarışı grafiğinin rapor karşılığı): dönem dönem baskı çubuğu, xG, şut, gol;
