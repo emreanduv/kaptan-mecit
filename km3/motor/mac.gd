@@ -334,6 +334,15 @@ func min_label() -> String:
 	var s: int = KM_SINIR[half]
 	return (str(s) + "+" + str(r - s + 1)) if r >= s else str(r)
 
+# FM tarzı saat (Champion Battle Manager 4.28 ile aynı, Emre Ara 2026): 52:31; uzatma dakikalarında 45:00 +1:23
+func saat_label() -> String:
+	var sn := int(floor(clock / dur * 5400.0))
+	var s: int = KM_SINIR[half]
+	if sn >= s * 60:
+		var e := sn - s * 60
+		return "%d:00 +%d:%02d" % [s, e / 60, e % 60]
+	return "%d:%02d" % [sn / 60, sn % 60]
+
 func kickoff(ti: int) -> void:
 	var b := ball
 	b.x = PW / 2; b.y = PL / 2; b.z = 0; b.vx = 0; b.vy = 0; b.vz = 0; b.owner = null; b.shot = false; b.intended = null; b.gk_tried = null; b.gk_dalis = null; b.kicker = null
