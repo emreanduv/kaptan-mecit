@@ -1363,7 +1363,7 @@ func _kamera_guncelle(dt: float) -> void:
 			# sahanın yarısı ve iki takımın dizilişi aynı anda görünür, kamera yumuşak süzülür, top kadrajın ortasında kalır
 			# ortada tam yandan; top bir kaleye yaklaştıkça kamera o kalenin dışına kayar, içeri doğru çapraz bakar (tribün değil saha görünür)
 			var fz := bw.z * .75 + 18.0 * clampf(bw.z / 26.0, -1.0, 1.0)
-			poz = Vector3(45, 28, fz); bak = Vector3(bw.x * .55, 0, bw.z - 6.0 * clampf(bw.z / 26.0, -1.0, 1.0)); fov = 34.0
+			poz = Vector3(58, 41, fz); bak = Vector3(bw.x * .45, 0, bw.z - 6.0 * clampf(bw.z / 26.0, -1.0, 1.0)); fov = 38.0
 			if get_viewport().get_visible_rect().size.aspect() < 1.0: poz = Vector3(50, 38, fz)
 		4:  # yakın yayın: topu yandan, yakından ve alçaktan izler (gerçek hareketler en iyi burada görünür)
 			poz = Vector3(39.5, 6.5, clampf(bw.z + 3, -48, 48)); bak = Vector3(bw.x, .8, bw.z); fov = clampf(46 - (39.5 - bw.x) * .38, 18, 46)
