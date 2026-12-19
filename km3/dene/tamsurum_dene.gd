@@ -1,7 +1,7 @@
 extends SceneTree
-# Tam Sürüm (KM3 0.11.0; 23 kuralı G146): satın alma olmayan derlemede kilit hiç görünmez; mağaza varken (deneme: "sahte")
-# kariyerin ilk 23 lig haftası açık (sezonlar arası sayılır), 23. hafta bitince (hafta sonunda, lig ekranında) MAÇA ÇIK /
-# simülasyon yerine TAM SÜRÜM + geri yükle; 23'ü geçmiş eski kayıt bir sonraki 23 katında durur; kupalar kilitli; satın alınınca açılır; geri yükle cihazdaki kaydı okur;
+# Tam Sürüm (KM3 0.11.0; 38 kuralı G146): satın alma olmayan derlemede kilit hiç görünmez; mağaza varken (deneme: "sahte")
+# kariyerin ilk 38 lig haftası açık (sezonlar arası sayılır), 38. hafta bitince (hafta sonunda, lig ekranında) MAÇA ÇIK /
+# simülasyon yerine TAM SÜRÜM + geri yükle; 38'i geçmiş eski kayıt bir sonraki 38 katında durur; kupalar kilitli; satın alınınca açılır; geri yükle cihazdaki kaydı okur;
 # "Verilerimi sil" ilerlemeyi siler, satın alma durumunu silmez. Çalıştır: godot --headless --path km3 -s dene/tamsurum_dene.gd
 class Sahte:
 	var lig
@@ -28,8 +28,8 @@ func _dene() -> void:
 	for li in [0, 3, 7]:
 		L.sil(); L.yeni_sezon(li, 2)
 		var yari := L.ucretsiz_hafta()
-		_h(yari == mini(23, L.hafta_sayisi()) and L.sinir23() == 23, "ücretsiz hafta %d / %d" % [yari, L.hafta_sayisi()])
-		if yari < 23: continue   # kısa lig: 23. hafta gelecek sezonda (aşağıda ayrıca sınanır)
+		_h(yari == mini(38, L.hafta_sayisi()) and L.sinir38() == 38, "ücretsiz hafta %d / %d" % [yari, L.hafta_sayisi()])
+		if yari < 38: continue   # kısa lig: 38. hafta gelecek sezonda (aşağıda ayrıca sınanır)
 		for w in yari:
 			_h(L.satirlar()[0] == "MAÇA ÇIK" and not L.tam_kilit(), "ilk yarıda kilit (hafta %d)" % w)
 			L.haftayi_simule()
@@ -48,14 +48,14 @@ func _dene() -> void:
 		_h(Dil.cevir(L.satir_metni(0, true)) == "»  FULL VERSION  ·  $1.99", "EN satır " + Dil.cevir(L.satir_metni(0, true)))
 		_h(Dil.cevir("Satın alımı geri yükle") == "Restore purchase", "EN geri yükle")
 		Dil.en = false
-	# 23 kuralı: 23'ü geçmiş eski kayıt (sınırsız 2. sezon başında) bir sonraki 23 katında durur
+	# 38 kuralı: 38'i geçmiş eski kayıt (sınırsız 2. sezon başında) bir sonraki 38 katında durur
 	L.sil(); L.yeni_sezon(0, 1, 2)
 	var eski := L.toplam_hafta()
-	_h(L.sinir23() == 23 * maxi(1, ceili((eski + 1) / 23.0)) and not L.tam_kilit(), "eski kayıt sınırı %d (h=%d)" % [L.sinir23(), eski])
+	_h(L.sinir38() == 38 * maxi(1, ceili((eski + 1) / 38.0)) and not L.tam_kilit(), "eski kayıt sınırı %d (h=%d)" % [L.sinir38(), eski])
 	while not L.tam_kilit() and not L.bitti(): L.haftayi_simule()
-	_h(L.tam_kilit() and L.toplam_hafta() == L.sinir23(), "eski kayıt sınırda durmadı %d/%d" % [L.toplam_hafta(), L.sinir23()])
+	_h(L.tam_kilit() and L.toplam_hafta() == L.sinir38(), "eski kayıt sınırda durmadı %d/%d" % [L.toplam_hafta(), L.sinir38()])
 	# sınır kayıtta kalır, büyümez
-	var s23 := L.sinir23(); L.kaydet(); L.yukle(); _h(L.sinir23() == s23, "sınır kayıttan okunmadı")
+	var s38 := L.sinir38(); L.kaydet(); L.yukle(); _h(L.sinir38() == s38, "sınır kayıttan okunmadı")
 	# kupalar (Milletler Kupası dahil) kilitli
 	L.sil(); L.kip = "kupa"
 	for k in Lig.KUPALAR.size():
@@ -65,8 +65,8 @@ func _dene() -> void:
 		_h(L.bas(S.find("TAM SÜRÜM")) == "tam_al", "kupa bas")
 	L.kip = "lig"
 	# 3) satın al → açılır, dosyaya yazılır
-	L.sil(); L.yeni_sezon(0, 1)
-	for w in L.ucretsiz_hafta(): L.haftayi_simule()
+	L.sil(); L.yeni_sezon(0, 1, 2)   # 2. sezon: 38. hafta bu sezonun içinde (lig 38 haftadan kısa olabilir)
+	while not L.tam_kilit() and not L.bitti(): L.haftayi_simule()
 	_h(L.tam_kilit(), "kilit yok (satın alma öncesi)")
 	var m: String = await TamSurum.satin_al()
 	_h(TamSurum.alindi and m == "Tam Sürüm açıldı. Teşekkürler!", "satın alma: " + m)

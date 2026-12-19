@@ -217,6 +217,18 @@
         "src/core/gunluk.js",
         "söylenti|soylenti"
       ]
+    },
+    {
+      "ad": "Ayarlar: Müzik / Ses efektleri aç-kapa (G150)",
+      "durum": "esit",
+      "km": [
+        "km3/arayuz/mola.gd",
+        "Ses efektleri"
+      ],
+      "cbm": [
+        "src/ui/ayarlar.js",
+        "sesAyar"
+      ]
     }
   ]
 }

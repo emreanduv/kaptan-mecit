@@ -80,7 +80,7 @@ func _init() -> void:
 		var c: Dictionary = C[i]
 		_h(int(L2.d.hafta) == int(c.hafta) and L2.biz() == int(c.takim) and L2.hedef_sira() == int(c.hedef), "challenge durumu yanlış: " + str(c))
 		_h(L2.sira_biz() == int(c.sira), "devralınan sıra %d, beklenen %d" % [L2.sira_biz(), int(c.sira)])
-		_h(L2.toplam_hafta() == 0 and not L2.tam_kilit(), "23 kuralı devralınan haftadan sayılmıyor")
+		_h(L2.toplam_hafta() == 0 and not L2.tam_kilit(), "38 kuralı devralınan haftadan sayılmıyor")
 		while not L2.bitti(): L2.haftayi_simule()
 		_h(L2.mesaj.contains("Challenge"), "sezon sonunda challenge sonucu yok")
 		L2.sil()
