@@ -1323,7 +1323,7 @@ func _ciz(dt: float) -> void:
 	ses.heyecan(1.0 if gol >= 0 else yakin)
 	var fark: int = M.T[_y(0)].score - M.T[_y(1)].score
 	ses.taraf_heyecan(clampf((yakin if hy == 0 else 0.0) + .15 * fark, 0, 1), clampf((yakin if hy == 1 else 0.0) - .15 * fark, 0, 1))
-	dakika.text = M.min_label() + "'"
+	dakika.text = M.saat_label()
 	_baski_serit(dt)
 	_kamera_guncelle(dt)
 
