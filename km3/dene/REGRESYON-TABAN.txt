@@ -60,3 +60,5 @@ soylenti_dene.gd
 stad_var_dene.gd
 devre_sinema_dene.gd
 kariyer_yuva_dene.gd
+mac_ekrani_dene.gd
+kadro_dinamik_dene.gd

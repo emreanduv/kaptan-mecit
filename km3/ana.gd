@@ -70,6 +70,9 @@ var mola_panel: PanelContainer
 var mola_baslik: Label
 var mola_dugmeler: Array = []
 var mola_mesaj: Label
+var mola_karne: Label
+var canli_serit: Label
+var _canli_t := 0.0
 var mola_satir := 0
 var yardim_acik := false
 var yardim_metin := ""     # boş: Nasıl oynanır; dolu: maç raporu
@@ -669,6 +672,7 @@ func _process(dt: float) -> void:
 	if M != null and not M.demo and not menu_acik and not tekrarda: spiker.adim(dt, M.state == "play")
 	if not _arg.has("temiz"): mola.rehber(dt, 1 if vr != null else (2 if dokunmatik else 0))
 	if mola_panel.visible: _mola_ciz()
+	_canli_guncelle(dt)
 	if lig_maci and M and M.state == "over":
 		# lig maçı bitti: düdükten birkaç saniye sonra sonuç işlenir, lig ekranına dönülür
 		_lig_bitis += dt
@@ -1489,6 +1493,12 @@ func _arayuz() -> void:
 	bilgi.add_theme_font_size_override("font_size", 14); bilgi.add_theme_color_override("font_color", Color(1, 1, 1, .75))
 	bilgi.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); bilgi.position = Vector2(18, -34)
 	ui.add_child(bilgi)
+	# öbür maçların canlı skorları (CBM 4.28 karşılığı): lig maçında skor tabelasının altında tek satır
+	canli_serit = Label.new(); canli_serit.visible = false; canli_serit.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canli_serit.add_theme_stylebox_override("normal", _kutu(Color(0.04, 0.07, 0.09, .72), 8))
+	canli_serit.add_theme_font_size_override("font_size", 14); canli_serit.add_theme_color_override("font_color", Color(1, 1, 1, .92))
+	canli_serit.set_anchors_preset(Control.PRESET_TOP_LEFT); canli_serit.position = Vector2(18, 62)
+	ui.add_child(canli_serit)
 	var imza := Label.new(); imza.text = "Bir Mr. Anduv! yapımıdır."
 	imza.add_theme_stylebox_override("normal", _kutu(Color(0.04, 0.07, 0.09, .7), 8))
 	imza.add_theme_font_size_override("font_size", 15); imza.add_theme_color_override("font_color", Color(1, 1, 1, .8))
@@ -1613,6 +1623,11 @@ func _arayuz() -> void:
 	var ob := PanelContainer.new(); ob.add_theme_stylebox_override("panel", _kutu(Color("#1f3b3c"), 12))
 	mola_baslik = Label.new(); mola_baslik.add_theme_font_size_override("font_size", 26); mola_baslik.add_theme_color_override("font_color", Color.WHITE)
 	ob.add_child(mola_baslik); ov.add_child(ob)
+	# devre karnesi (CBM 4.28 karşılığı): devre arasında oyuncularımızın kondisyonu, devre notu, morali ve konuşmanın etkisi
+	mola_karne = Label.new(); mola_karne.add_theme_font_size_override("font_size", 15); mola_karne.add_theme_color_override("font_color", Color("#1d2b2c"))
+	mola_karne.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; mola_karne.visible = false
+	var kp := PanelContainer.new(); kp.add_theme_stylebox_override("panel", _kutu(Color(1, 1, 1, .7), 8)); kp.add_child(mola_karne)
+	mola_karne.visibility_changed.connect(func(): kp.visible = mola_karne.visible); kp.visible = false
 	for i in Mola.SATIRLAR.size():
 		var b := Button.new(); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_font_size_override("font_size", 17)
 		b.add_theme_stylebox_override("normal", _kutu(Color(1, 1, 1, .55), 8)); b.add_theme_stylebox_override("hover", _kutu(Color(1, 1, 1, .9), 8))
@@ -1623,6 +1638,7 @@ func _arayuz() -> void:
 		b.pressed.connect(func(): mola_satir = i; mola.bas(i))
 		mola_dugmeler.append(b)
 	for i in Mola.SIRA: ov.add_child(mola_dugmeler[i])   # ekranda sıra (Kontrol satırı gizli)
+	ov.add_child(kp)   # devre karnesi ve canlı puan durumu düğmelerin altında: "Devam et" kaydırmadan görünür
 	mola_mesaj = Label.new(); mola_mesaj.add_theme_font_size_override("font_size", 15); mola_mesaj.add_theme_color_override("font_color", Color("#5b6466"))
 	mola_mesaj.text = "Oklar: satır ve değer  ·  Enter: seç  ·  M / Esc: maça dön"
 	ov.add_child(mola_mesaj)
@@ -1660,8 +1676,31 @@ func _kaydirmali(p: Control) -> Control:
 	_kaydiricilar.append(sc)
 	return sc
 
+func _canli_acik() -> bool: return lig_maci and not kupa_maci and M != null and not M.demo and lig.var_mi()
+func _biz_skor() -> Array: return [int(M.T[0].score), int(M.T[1].score)]   # kullanıcı hep T[0]
+func _canli_guncelle(dt: float) -> void:
+	_canli_t -= dt
+	if _canli_t > 0.0: return
+	_canli_t = 1.0
+	var ac := _canli_acik() and not menu_acik and _seremoni_t < 0.0 and _son_t < 0.0
+	var t: String = lig.canli_serit(M.minute()) if ac else ""
+	canli_serit.text = ("  " + t + "  ") if t != "" else ""
+	canli_serit.visible = t != ""
+	if t != "":   # dik telefonda ekrana sığmayan kısım "…" ile kesilir
+		var gen := canli_serit.get_theme_font("font").get_string_size(canli_serit.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 24.0
+		canli_serit.clip_text = true; canli_serit.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		canli_serit.size = Vector2(minf(gen, get_viewport().get_visible_rect().size.x - 36.0), canli_serit.size.y)
+func devre_karnesi_acik() -> bool:   # ikinci yarının ilk dakikasına kadar (devre arası sineması ve kulübe dahil)
+	return M != null and not M.demo and int(M.half) == 2 and M.minute() <= 46
 func _mola_ciz() -> void:
-	mola_baslik.text = "MOLA   ·   %s   ·   %s'" % [skor_yazi("-"), M.min_label()]
+	mola_baslik.text = ("HALF-TIME" if Dil.en else "DEVRE ARASI") + "   ·   %s" % skor_yazi("-") if devre_karnesi_acik() else "MOLA   ·   %s   ·   %s'" % [skor_yazi("-"), M.min_label()]
+	var kt: String = M.devre_metni(0) if devre_karnesi_acik() else ""
+	if _canli_acik():
+		var sk := _biz_skor()
+		var ct := lig.canli_metni(M.minute(), sk[0], sk[1])
+		if ct != "": kt += ("\n" if kt != "" else "") + ct
+	mola_karne.visible = kt != ""
+	if kt != "": mola_karne.text = kt.strip_edges()
 	for i in mola_dugmeler.size():
 		mola_dugmeler[i].text = mola.satir_metni(i, i == mola_satir)
 
@@ -1782,6 +1821,12 @@ func _dil_sor() -> void:
 		b.pressed.connect(_dil_secildi.bind(d[1]))
 		h.add_child(b)
 		if ilk == null: ilk = b
+	# öbür maçların canlı skorları (CBM 4.28 karşılığı): lig maçında skor tabelasının altında tek satır
+	canli_serit = Label.new(); canli_serit.visible = false; canli_serit.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canli_serit.add_theme_stylebox_override("normal", _kutu(Color(0.04, 0.07, 0.09, .72), 8))
+	canli_serit.add_theme_font_size_override("font_size", 14); canli_serit.add_theme_color_override("font_color", Color(1, 1, 1, .92))
+	canli_serit.set_anchors_preset(Control.PRESET_TOP_LEFT); canli_serit.position = Vector2(18, 62)
+	ui.add_child(canli_serit)
 	var imza := Label.new(); imza.text = "Bir Mr. Anduv! yapımıdır."; imza.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	imza.add_theme_font_size_override("font_size", 15); imza.add_theme_color_override("font_color", Color(1, 1, 1, .7))
 	imza.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -2023,6 +2068,7 @@ func lig_mac_basla() -> void:
 	ev["zin"] = lig.zindelik_3b()   # 0.14.0: antrenman zindeliği → oyuncularımızın başlangıç kondisyonu
 	var dep := lig.kulup_kadro(rk)   # 0.18.0: bize sattığı oyuncular rakipte oynamaz
 	lig_acik = false; lig_maci = true; _lig_bitis = 0.0
+	lig.canli_hazirla()   # öbür maçların sonuçları ve gol dakikaları (canlı skor / canlı puan durumu)
 	menu_goster(false)
 	_mac_kur(ev, dep, SURELER[sec_sure.selected], sec_zor.selected, false, int(mc[0]) != biz)
 	afis_goster("HAFTA %d  ·  %s" % [int(lig.d.hafta) + 1, "İÇ SAHA" if int(mc[0]) == biz else "DEPLASMAN"], (ev.kisa + " - " + dep.kisa) if int(mc[0]) == biz else (dep.kisa + " - " + ev.kisa), 2.4)
