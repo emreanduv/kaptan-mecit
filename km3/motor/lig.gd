@@ -87,8 +87,18 @@ static func lig_olcek(L: Dictionary) -> float:   # para ölçeği; 2. lig üst l
 # ---------- kayıt ----------
 func var_mi() -> bool: return not d.is_empty()
 
+# Kariyer yuvası geçişi tamamlanamadıysa (disk dolu, dosya yazılamıyor) çalışan dosyalar iki kariyerin karışımı olabilir:
+# hiçbiri yüklenmez ve hiçbir kayıt yazılmaz (kaydet/kupa_kaydet/mk_kaydet/sil durur), KARİYERLER ekranı açık kalır,
+# bir yuvaya dokunmak geçişi yeniden dener. Kilit, geçiş tamamlanınca kendiliğinden kalkar.
+var kariyer_kilit := false
+const KILIT_MESAJ := ["Kariyer yuvası değiştirilemedi (yer kalmamış olabilir). Yer açıp bir kariyere yeniden dokun; kayıtların korunuyor.", "Could not switch career slot (storage may be full). Free some space and tap a career again; your saves are safe."]
 func yukle() -> void:
+	kariyer_kilit = not Kariyer.onar()   # yarıda kalmış kariyer yuvası geçişi varsa önce tamamla
 	_krng.randomize()
+	if kariyer_kilit:
+		kupa = {}; mk = {}; d = {}; son_hafta = []
+		secim = true; mesaj = _hb(KILIT_MESAJ[0], KILIT_MESAJ[1])
+		return
 	kupa_yukle()
 	mk_yukle()
 	d = {}
@@ -112,11 +122,12 @@ func yukle() -> void:
 	_gel_bagla()   # 0.31.0
 
 func kaydet() -> void:
-	if d.is_empty(): return
+	if d.is_empty() or kariyer_kilit: return
 	var f := FileAccess.open(KAYIT, FileAccess.WRITE)
 	if f: f.store_string(JSON.stringify(d)); f.close()
 
 func sil() -> void:
+	if kariyer_kilit: return
 	_bellek_bosalt()
 	if FileAccess.file_exists(KUPA_KAYIT): DirAccess.remove_absolute(ProjectSettings.globalize_path(KUPA_KAYIT))
 	mk_kaydet()
@@ -136,10 +147,11 @@ func _bellek_bosalt() -> void:
 # Ana menüden Lig · Kupalar açılınca secim = true: KARİYERLER ekranı (üç yuva). Satırlar: "Kariyer n" (aktifse devam,
 # doluysa yükle, boşsa yeni kariyer) ve "Kariyeri sil n" (iki dokunuş). Ekran ve VR aynı satırları kullanır.
 var secim := false
-var _yuva_sil_onay := {}
+var _sil_bekleyen := -1; var _sil_zaman := -10.0   # tek bekleyen silme onayı (Sil 1 → Sil 2 → Sil 1 silmez)
 var _aktif_oz := {}   # KARİYERLER ekranı açıkken çalışan kariyerin özeti (açılışta bir kez)
 func secim_ac() -> void:
-	secim = true; mesaj = ""; _aktif_oz = kariyer_ozet()
+	secim = true; mesaj = _hb(KILIT_MESAJ[0], KILIT_MESAJ[1]) if kariyer_kilit else ""; _aktif_oz = kariyer_ozet()
+	_sil_bekleyen = -1   # ekran yeniden açılınca eski silme onayı geçmez
 func kariyer_ozet() -> Dictionary:   # yuva kartının özeti; kariyer yoksa boş
 	var o := {}
 	if var_mi():
@@ -185,25 +197,41 @@ func yuva_eylem_adi(n: int) -> String:
 	if yuva_ozet(n).is_empty(): return _hb("Yeni kariyer", "New career")
 	return _hb("Devam et", "Continue") if n == Kariyer.aktif() else _hb("Yükle", "Load")
 func yuva_ac(n: int) -> void:
+	_sil_bekleyen = -1
+	if kariyer_kilit or Kariyer.gecis_var():
+		# yarıda kalmış geçiş: önce onu tamamla (çalışan dosyalar karışık olabilir, park edilmez)
+		yukle()
+		if kariyer_kilit: return
 	var a := Kariyer.aktif()
 	var bos := yuva_ozet(n).is_empty()
 	if n != a:
-		Kariyer.park(a, kariyer_ozet())   # çalışan kariyer kendi yuvasına
+		# çalışan kariyer kendi yuvasına; yazılamazsa (disk dolu) hiçbir şey değişmez, kariyer kaybolmaz
+		if not Kariyer.park(a, kariyer_ozet()):
+			mesaj = _hb("Kariyer kaydedilemedi (yer kalmamış olabilir); yuva değiştirilmedi.", "Could not save the career (storage may be full); slot not changed.")
+			return
 		_bellek_bosalt()
-		Kariyer.ac(n)
+		if not Kariyer.ac(n):
+			Kariyer.ac(a)   # geri al: park edilen kariyer az önce yazıldı; bu da olmazsa geçiş işareti kalır, yukle() kilitler
 		yukle()
+		if kariyer_kilit: return
+		if Kariyer.aktif() != n:
+			mesaj = _hb("Kariyer açılamadı (yer kalmamış olabilir); önceki kariyerin yerinde.", "Could not open the career (storage may be full); your previous career is still here.")
+			return
 	secim = false; mesaj = ""; gorunum = "tablo"
-	if not bos: kip = "lig" if (var_mi() or not (kupa_var() or mk_var())) else "kupa"
+	if bos: kip = "lig"   # boş yuva: yeni lig kariyeri kurulumu (önceki kariyer kupa kipindeyse de)
+	else: kip = "lig" if (var_mi() or not (kupa_var() or mk_var())) else "kupa"
 func yuva_sil(n: int) -> void:
 	var simdi := Time.get_ticks_msec() / 1000.0
-	if simdi - float(_yuva_sil_onay.get(n, -10.0)) > 4.0:
-		_yuva_sil_onay[n] = simdi
+	if _sil_bekleyen != n or simdi - _sil_zaman > 4.0:
+		_sil_bekleyen = n; _sil_zaman = simdi
 		mesaj = _hb("Emin misin? %d. kariyer silinir (%s); silmek için bir kez daha bas.", "Are you sure? Career %d (%s) will be deleted; press again to delete.") % [n, str(yuva_ozet(n).get("kulup", ""))]
 		return
-	_yuva_sil_onay.erase(n)
+	_sil_bekleyen = -1
+	if kariyer_kilit:
+		mesaj = _hb(KILIT_MESAJ[0], KILIT_MESAJ[1]); return
 	if n == Kariyer.aktif(): sil(); _aktif_oz = {}
-	Kariyer.sil(n)
-	mesaj = _hb("%d. kariyer silindi.", "Career %d deleted.") % n
+	if Kariyer.sil(n): mesaj = _hb("%d. kariyer silindi.", "Career %d deleted.") % n
+	else: mesaj = _hb("%d. kariyer tam silinemedi; yeniden dene.", "Career %d could not be fully deleted; try again.") % n
 func _yuva_no(s: String) -> int: return int(s.get_slice(" ", s.get_slice_count(" ") - 1))
 
 # ---------- sezon ----------
@@ -3161,6 +3189,7 @@ func _grup_haberi() -> String:
 	return "Gruptan çıktın! Son 16'dasın."
 
 func kupa_kaydet() -> void:
+	if kariyer_kilit: return
 	var f := FileAccess.open(KUPA_KAYIT, FileAccess.WRITE)
 	if f: f.store_string(JSON.stringify(kupa)); f.close()
 
@@ -3385,6 +3414,7 @@ func mk_kadro() -> Array: return mk.get("kadro", [])
 func mk_guven() -> int: return clampi(int(mk.get("gv", 60)), 0, 100)
 
 func mk_kaydet() -> void:
+	if kariyer_kilit: return
 	if mk.is_empty():
 		if FileAccess.file_exists(MILLI_KAYIT): DirAccess.remove_absolute(ProjectSettings.globalize_path(MILLI_KAYIT))
 		return

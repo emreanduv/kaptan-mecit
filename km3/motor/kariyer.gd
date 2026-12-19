@@ -19,53 +19,102 @@ static func _bilgi() -> Dictionary:
 	_b = _oku()
 	return _b
 static func _oku() -> Dictionary:
-	if FileAccess.file_exists(BILGI):
-		var j = JSON.parse_string(FileAccess.get_file_as_string(BILGI))
-		if j is Dictionary:
-			if not (j.get("ozet") is Dictionary): j.ozet = {}
-			return j
+	# yuvalar.json yarıda kalmış bir yazımda kaybolduysa doğrulanmış .tmp (yeni) ya da .eski (önceki) kullanılır
+	for p in [BILGI, BILGI + ".tmp", BILGI + ".eski"]:
+		if FileAccess.file_exists(p):
+			var j = JSON.parse_string(FileAccess.get_file_as_string(p))
+			if j is Dictionary:
+				if not (j.get("ozet") is Dictionary): j.ozet = {}
+				return j
 	return {"aktif": 1, "ozet": {}}
 
-static func _yaz(b: Dictionary) -> void:
-	_b = b
+# metni hedefe güvenle yaz: önce hedef.tmp, geri oku ve doğrula; eski hedef .eski olur, .tmp yerine konur, .eski silinir.
+# Hangi adımda kesilirse kesilsin elde ya eski ya yeni tam bir kopya kalır. Başarısızsa hedef olduğu gibi kalır.
+static func _guvenli_yaz(hedef: String, metin: String) -> bool:
+	var gecici := hedef + ".tmp"; var eski := hedef + ".eski"
+	var f := FileAccess.open(gecici, FileAccess.WRITE)
+	if f == null: return false
+	f.store_string(metin); var hata := f.get_error(); f.close()
+	var gg := ProjectSettings.globalize_path(gecici); var gh := ProjectSettings.globalize_path(hedef); var ge := ProjectSettings.globalize_path(eski)
+	if hata != OK or FileAccess.get_file_as_string(gecici) != metin:
+		DirAccess.remove_absolute(gg); return false
+	var vardi := FileAccess.file_exists(hedef)
+	if vardi:
+		if FileAccess.file_exists(eski): DirAccess.remove_absolute(ge)
+		if DirAccess.rename_absolute(gh, ge) != OK: DirAccess.remove_absolute(gg); return false
+	if DirAccess.rename_absolute(gg, gh) != OK:
+		if vardi: DirAccess.rename_absolute(ge, gh)
+		return false
+	if vardi: DirAccess.remove_absolute(ge)
+	return FileAccess.get_file_as_string(hedef) == metin
+
+# bellekteki kopya yalnız diske yazım başarılı olunca değişir (bellek ve disk ayrışmaz)
+static func _yaz(b: Dictionary) -> bool:
 	DirAccess.make_dir_recursive_absolute(DIZIN)
-	var f := FileAccess.open(BILGI, FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify(b)); f.close()
+	if not _guvenli_yaz(BILGI, JSON.stringify(b)): return false
+	_b = b
+	return true
 
 static func _yuva(n: int) -> String: return DIZIN + "/" + str(n)
 
-# dosyayı metin olarak kopyala (web'de de çalışır); kaynak yoksa hedef silinir
-static func _kopya(kaynak: String, hedef: String) -> void:
-	if FileAccess.file_exists(kaynak):
-		var f := FileAccess.open(hedef, FileAccess.WRITE)
-		if f: f.store_string(FileAccess.get_file_as_string(kaynak)); f.close()
-	elif FileAccess.file_exists(hedef):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(hedef))
+# dosyayı metin olarak kopyala (web'de de çalışır); kaynak yoksa hedef silinir. _guvenli_yaz ile: disk dolu ya da
+# yazma yarıda kalırsa hedef bozulmaz, işlem false döner.
+static func _kopya(kaynak: String, hedef: String) -> bool:
+	if not FileAccess.file_exists(kaynak):
+		if FileAccess.file_exists(hedef):
+			return DirAccess.remove_absolute(ProjectSettings.globalize_path(hedef)) == OK
+		return true
+	var metin := FileAccess.get_file_as_string(kaynak)
+	if metin.is_empty() and FileAccess.get_open_error() != OK: return false
+	return _guvenli_yaz(hedef, metin)
 
 static func aktif() -> int: return clampi(int(_bilgi().get("aktif", 1)), 1, SAYI)
 static func ozet(n: int) -> Dictionary: return _bilgi().ozet.get(str(n), {})
 
-# çalışan kariyeri n. yuvaya kaydet (oz: kartın özeti; boşsa yuva boş sayılır)
-static func park(n: int, oz: Dictionary) -> void:
+# çalışan kariyeri n. yuvaya kaydet (oz: kartın özeti; boşsa yuva boş sayılır). Bir dosya bile yazılamazsa false döner;
+# çağıran yuvayı değiştirmez, çalışan dosyalar ve bellekteki kariyer olduğu gibi kalır.
+static func park(n: int, oz: Dictionary) -> bool:
 	DirAccess.make_dir_recursive_absolute(_yuva(n))
-	for a in DOSYALAR: _kopya("user://" + a, _yuva(n) + "/" + a)
-	var b := _bilgi()
+	if not DirAccess.dir_exists_absolute(_yuva(n)): return false
+	for a in DOSYALAR:
+		if not _kopya("user://" + a, _yuva(n) + "/" + a): return false
+	var b := _bilgi().duplicate(true)
 	if oz.is_empty(): b.ozet.erase(str(n))
 	else: b.ozet[str(n)] = oz
-	_yaz(b)
+	return _yaz(b)
 
-# n. yuvayı çalışan dosyalara aç (boş yuvaysa çalışan dosyalar silinir: yeni kariyer)
-static func ac(n: int) -> void:
-	for a in DOSYALAR: _kopya(_yuva(n) + "/" + a, "user://" + a)
-	var b := _bilgi(); b.aktif = n; _yaz(b)
-
-static func sil(n: int) -> void:
+# n. yuvayı çalışan dosyalara aç (boş yuvaysa çalışan dosyalar silinir: yeni kariyer). Geçiş önce yuvalar.json'a
+# "gecis" olarak yazılır, bitince silinir: uygulama yarıda kapanırsa onar() açılışta geçişi tamamlar (karışık kayıt kalmaz).
+static func ac(n: int) -> bool:
+	var b := _bilgi().duplicate(true); b.gecis = n
+	if not _yaz(b): return false
 	for a in DOSYALAR:
-		var p: String = _yuva(n) + "/" + a
-		if FileAccess.file_exists(p): DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
-	var b := _bilgi(); b.ozet.erase(str(n)); _yaz(b)
+		if not _kopya(_yuva(n) + "/" + a, "user://" + a): return false   # "gecis" diskte kalır: onar() yeniden dener
+	b = b.duplicate(true); b.aktif = n; b.erase("gecis")
+	return _yaz(b)
+
+static func gecis_var() -> bool: return _bilgi().has("gecis")
+
+# yarıda kalmış yuva geçişini tamamla (Lig.yukle başında çağrılır). Geçiş yoksa ya da tamamlandıysa true; tamamlanamadıysa
+# false: çalışan dosyalar karışık olabilir, çağıran onları yüklemez ve kaydetmez.
+static func onar() -> bool:
+	var b := _bilgi()
+	if not b.has("gecis"): return true
+	return ac(clampi(int(b.gecis), 1, SAYI))
+
+# yuvayı sil; bir dosya bile silinemezse özet kalır (kart ve Sil düğmesi görünür, yeniden denenebilir)
+static func sil(n: int) -> bool:
+	var tamam := true
+	for a in DOSYALAR:
+		for p in [_yuva(n) + "/" + a, _yuva(n) + "/" + a + ".tmp", _yuva(n) + "/" + a + ".eski"]:
+			if FileAccess.file_exists(p): DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+			if FileAccess.file_exists(p): tamam = false
+	if not tamam: return false
+	var b := _bilgi().duplicate(true); b.ozet.erase(str(n))
+	return _yaz(b)
 
 static func hepsini_sil() -> void:
 	for n in range(1, SAYI + 1): sil(n)
-	if FileAccess.file_exists(BILGI): DirAccess.remove_absolute(ProjectSettings.globalize_path(BILGI))
+	for p in [BILGI, BILGI + ".tmp", BILGI + ".eski"]:
+		if FileAccess.file_exists(p): DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 	_b = {}
