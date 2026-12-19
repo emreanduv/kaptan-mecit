@@ -257,6 +257,11 @@ func _init() -> void:
 	L = L9
 	L.secim_ac(); _bas(L, "Kariyer 1")
 	_h(Kariyer.aktif() == 1 and L.var_mi() and int(L.d.takim) == 3, "1. yuva geri gelmedi (taşıma engeli sonrası)")
+	# #79 üçüncü tur: taşıma geçerli ana dosyayı silmez; ana dosya zaten kurtarılan metinse kaynak .tmp kaldırılır
+	var anaM := FileAccess.get_file_as_string(Kariyer.BILGI)
+	ft = FileAccess.open(Kariyer.BILGI + ".tmp", FileAccess.WRITE); ft.store_string("{\"aktif\": 2, \"ozet\": {}}"); ft.close()
+	_h(not Kariyer._ana_yap(Kariyer.BILGI + ".tmp", "{\"aktif\": 2, \"ozet\": {}}") and FileAccess.get_file_as_string(Kariyer.BILGI) == anaM, "taşıma geçerli ana dosyayı değiştirdi")
+	_h(Kariyer._ana_yap(Kariyer.BILGI + ".tmp", anaM) and not FileAccess.file_exists(Kariyer.BILGI + ".tmp") and FileAccess.get_file_as_string(Kariyer.BILGI) == anaM, "taşınmış ana dosya tanınmadı")
 	# Verilerimi sil kilitliyken de: çalışan dosyalar, yuvalar ve geçiş işareti gider, kilit kalkar
 	var b5 := Kariyer._bilgi().duplicate(true); b5.gecis = 1; Kariyer._yaz(b5)
 	DirAccess.make_dir_recursive_absolute(engel2)
@@ -265,7 +270,9 @@ func _init() -> void:
 	_h(L8.kariyer_kilit and FileAccess.file_exists("user://km3-lig.json"), "Verilerimi sil denemesi için kilit kurulamadı")
 	DirAccess.make_dir_recursive_absolute(engel3)   # yuvalar.json yazılamasa da toplu silme yuvaları siler (#79 ikinci tur)
 	_h(L8.verileri_sil(), "kilitliyken Verilerimi sil başarısız")
-	_h(not FileAccess.file_exists(Kariyer.DIZIN + "/1/km3-lig.json"), "yuvalar.json yazılamazken yuva dosyası silinmedi")
+	for yn in range(1, Kariyer.SAYI + 1):
+		for da in Kariyer.DOSYALAR:
+			_h(not FileAccess.file_exists(Kariyer.DIZIN + "/%d/%s" % [yn, da]), "yuvalar.json yazılamazken %d. yuvanın %s dosyası silinmedi" % [yn, da])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(engel3))
 	_h(not L8.kariyer_kilit and not FileAccess.file_exists("user://km3-lig.json") and not FileAccess.file_exists(Kariyer.BILGI), "kilitliyken Verilerimi sil çalışan kaydı ya da işareti bıraktı")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(engel2))

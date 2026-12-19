@@ -44,8 +44,16 @@ static func _oku() -> Dictionary:
 # olmazsa ana dosyaya doğrudan yaz. Kaynak yalnız ana dosya doğrulanınca .tmp ise silinir. Ana dosya doğrulandıysa true.
 static func _ana_yap(kaynak: String, metin: String) -> bool:
 	var gb := ProjectSettings.globalize_path(BILGI)
-	if FileAccess.file_exists(BILGI): DirAccess.remove_absolute(gb)
-	if FileAccess.file_exists(BILGI): return false
+	if FileAccess.file_exists(BILGI):
+		# ana dosya yalnız gerçekten bozuksa silinir: okunamadıysa (geçici hata) ya da geçerliyse dokunulmaz (#79 üçüncü tur)
+		var mevcut := FileAccess.get_file_as_string(BILGI)
+		if FileAccess.get_open_error() != OK: return false
+		if mevcut == metin:   # taşıma önceden olmuş (doğrulama okuması aksamıştı)
+			if not kaynak.ends_with(".eski") and FileAccess.file_exists(kaynak): DirAccess.remove_absolute(ProjectSettings.globalize_path(kaynak))
+			return true
+		if JSON.parse_string(mevcut) is Dictionary: return false
+		DirAccess.remove_absolute(gb)
+		if FileAccess.file_exists(BILGI): return false
 	if not kaynak.ends_with(".eski") and DirAccess.rename_absolute(ProjectSettings.globalize_path(kaynak), gb) == OK:
 		return FileAccess.get_file_as_string(BILGI) == metin
 	var g := FileAccess.open(BILGI, FileAccess.WRITE)
