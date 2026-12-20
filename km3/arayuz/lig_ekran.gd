@@ -464,8 +464,9 @@ func _ana_eylemler() -> Control:
 	for ad in A:
 		var vurgu: bool = ad in ANA_VURGU
 		var t := lig.satir_metni(S.find(ad), false).strip_edges()
+		if lig.kip == "yol" and dikey and ad == "MAÇA ÇIK": t = _t("MAÇA ÇIK", "PLAY")
 		if ad == "Maçı simüle et": t = _t("Simüle et", "Simulate")
-		var b := _dugme(("▶︎  " if vurgu else "") + t, TURUNCU if vurgu else PANEL, Color.WHITE if vurgu else YAZI, 19 if vurgu else 17)
+		var b := _dugme(("▶︎  " if vurgu else "") + t, TURUNCU if vurgu else PANEL, YAZI, 19 if vurgu else 17)
 		b.custom_minimum_size = Vector2(0, 54)
 		if dikey: b.clip_text = true
 		if dikey: b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.size_flags_stretch_ratio = 2.0 if vurgu else 1.0
