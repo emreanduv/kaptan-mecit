@@ -246,8 +246,7 @@
     },
     {
       "ad": "Grafik ayarı: Otomatik / Düşük / Orta / Yüksek (G152)",
-      "durum": "bekliyor",
-      "son": "2026-12-28",
+      "durum": "esit",
       "km": [
         "km3/ana.gd",
         "func grafik_uygula"
