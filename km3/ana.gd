@@ -95,6 +95,7 @@ var lig_ekran: LigEkran
 var lig_acik := false
 var lig_maci := false
 var kupa_maci := false
+var yol_maci := false   # 1923 Yolu maçı (kupa_maci da açık: lig canlı skoru/şeridi gizlenir)
 var _lig_bitis := 0.0
 
 # test / ekran görüntüsü (komut satırı)
@@ -249,6 +250,10 @@ func _ready() -> void:
 	if _arg.has("ligkamp") and lig.var_mi(): lig.gorunum = "kamp"; lig.kamp_sec = int(_arg.get("ligkampsec", 1))   # 0.24.0: hazırlık kampı görünümü (--ligkampsec=k seçili yer)
 	if _arg.has("ligkampgit") and lig.var_mi(): lig.kamp_yap(int(_arg.ligkampgit)); lig.mesaj = ""   # deneme (0.24.0): kampa git (−1: yardımcı)
 	if _arg.has("ligkupa"): lig.kip = "kupa"   # deneme: kupa kipi (Tam Sürüm kilidi: --magaza=sahte)
+	if _arg.has("ligyol"):   # deneme (1923 Yolu): --ligyol yolu açar; --yoli=i ilk adayla başlatıp i maç geçilmiş sayar
+		lig.kip = "yol"
+		if _arg.has("yoli"): lig.yol_basla(lig.yol_adaylar()[0]); lig.yol.i = int(_arg.yoli); lig.yol_kaydet()
+	if _arg.has("yolmac") and lig.yol_var(): yol_mac_basla()
 	if _arg.has("milli"):
 		# deneme: Milletler Kupası, katılım listesindeki takımla; n maçımızı simüle et (milli=21:2)
 		var mp := str(_arg.milli).split(":")
@@ -2152,8 +2157,8 @@ func maci_birak() -> void:
 		# lig / kupa maçı yarıda bırakıldı: oynanmamış sayılır, lig ekranına dönülür
 		lig_maci = false
 		_gosterim_kur()
-		lig.mesaj = "Maç yarıda kaldı; kupa maçı oynanmadı." if kupa_maci else "Maç yarıda kaldı; hafta oynanmadı."
-		kupa_maci = false
+		lig.mesaj = Lig._hb("Maç yarıda kaldı; yol maçı oynanmadı.", "Match abandoned; the road match was not played.") if yol_maci else ("Maç yarıda kaldı; kupa maçı oynanmadı." if kupa_maci else "Maç yarıda kaldı; hafta oynanmadı.")
+		kupa_maci = false; yol_maci = false
 		lig_goster(true); return
 	var lg: Dictionary = veri.ligler[sec_lig.selected]
 	_mac_kur(Taktik.kadro_kur(lg.takimlar[sec_ev.selected], lg.id, "", [], [], false), Taktik.kadro_kur(lg.takimlar[sec_dep.selected], lg.id, "", [], [], false), 4, 1, true)
@@ -2288,6 +2293,7 @@ func lig_bas(i: int) -> void:
 	elif r == "menu": lig_goster(false)
 	elif r == "rapor": rapor_goster()
 	elif r == "kupa_mac": kupa_mac_basla()
+	elif r == "yol_mac": yol_mac_basla()
 	elif r == "ara": _ara_sor()
 	elif r == "tam_al" or r == "tam_geri": _tam_islem(r == "tam_al")
 	else:
@@ -2358,6 +2364,22 @@ func kupa_mac_basla() -> void:
 	ses.baslat()
 	_seremoni_baslat()
 
+# 1923 Yolu maçı (motor/yol.gd): kullanıcı T[0], tarafsız saha; zorluk yolun yerine göre (Kolay → Orta → Zor), kariyer gelişimi girmez
+func yol_mac_basla() -> void:
+	if not lig.yol_var() or lig.yol_bitti(): return
+	var ben: Array = lig.yol.ben; var rk: Array = lig.yol_rakip()
+	var dz: String = "" if sec_dz.selected <= 0 else sec_dz.metin()
+	var ev := Taktik.kadro_kur(lig.kupa_takim(ben), str(ben[0]), dz, [], [], false)
+	ev["zih"] = _zih()
+	var dep := Taktik.kadro_kur(lig.kupa_takim(rk), str(rk[0]), "", [], [], false)
+	lig_acik = false; lig_maci = true; kupa_maci = true; yol_maci = true; _lig_bitis = 0.0
+	menu_goster(false)
+	_mac_kur(ev, dep, SURELER[sec_sure.selected], Yol.zorluk(int(lig.yol.i)), false, false)
+	afis_goster(Lig._hb("1923 YOLU", "1923 ROAD") + "  ·  " + Yol.mac_adi(int(lig.yol.i)), ev.kisa + " - " + dep.kisa, 2.4)
+	kam_mod = sec_kam.selected
+	ses.baslat()
+	_seremoni_baslat()
+
 # ---------- puan ver · arkadaşına öner · bize yaz (bütün oyunlarda standart) ----------
 func kabuk() -> bool:
 	return OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('kabuk') || ''", true)) == "1"
@@ -2409,6 +2431,15 @@ func rapor_goster() -> void:
 func _lig_bitir() -> void:
 	if not lig_maci: return
 	lig_maci = false
+	if yol_maci:
+		yol_maci = false; kupa_maci = false
+		son_rapor = M.rapor_metni(0); lig.son_rapor = son_rapor
+		_son_bb_kaydet()
+		lig.mesaj = lig.yol_sonuc(M.T[0].score, M.T[1].score)
+		_gosterim_kur()
+		lig_goster(true)
+		rapor_goster()
+		return
 	if kupa_maci:
 		kupa_maci = false
 		son_rapor = M.rapor_metni(0); lig.son_rapor = son_rapor

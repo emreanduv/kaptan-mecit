@@ -19,6 +19,14 @@ Taktik: Champion Battle Manager'ın 34 dizilişi ve teknik direktör asistanı (
 
 
 
+## 1923 Yolu (19 Ara 2026, KM 1.8.0)
+- **Mod:** Lig kurulumunda ve kariyerde "1923 Yolu". Kulübünü seç (en güçlüden başlayarak ‹ › ile), dört kıtanın kulüplerine karşı 1923 maçlık yola çık. Rakip havuzu bütün kulüpler (milli takımlar hariç), güç + oyuncu ortalaması sırasıyla; rakip gücü `0,04 + 0,9·√(i/1922)` dilimine göre seçilir (±%6 tohumlu sapma), 1923. maç en güçlü kulübe karşı final. Zorluk: 1–38 Kolay, 39–760 Orta, 761–1923 Zor.
+- **Kural:** galibiyet ilerletir; yenilgi aynı maçı yeniden oynatır (yolda elenme yok); beraberlikte penaltılar. Maç oynanır ya da simüle edilir; son maçlar şeridi ve "Geçilen / Oynanan / Galibiyet" özeti.
+- **38 kuralı:** ilk 38 maç ücretsiz; 39. maçtan önce bölüm sonunda kibar Tam Sürüm ekranı (`Lig.yol_sinir`, ortak formül `38·max(1, ⌈i/38⌉)`). Web'de mağaza bağlantıları, MrAnduvOS'ta kilitsiz (TamSurum).
+- **Kod:** `motor/yol.gd` (havuz, rakip, zorluk, sonuç), `motor/lig.gd` "1923 Yolu" bölümü, `ana.gd` `yol_mac_basla`, `arayuz/lig_ekran.gd` `_yol_panel`, `vr/vr.gd` `_yol_ciz`. Kayıt `user://km3-yol.json`; "Verilerimi sil" yolu da siler.
+- **Deneme:** `dene/yol_dene.gd` (regresyon tabanında). Ekran: `-- --dil=tr --ligyol --yoli=37 --lig --ekran=x.png`; maç: `--ligyol --yolmac`.
+- CBM karşılığı `araclar/ortak-ozellikler.json`'da "bekliyor" (son 26 Ara 2026).
+
 ## Tribün atmosferi ve köşe bayrakları (16 Ara 2026)
 - **Köşe bayrakları:** dört köşede 1,6 m direk, sarı-kırmızı dama kumaş rüzgârda dalgalanır (`Stadyum._korner_bayraklari`).
 - **Koreografi:** seremonide ev sahibi tribünleri takım renklerinde kartlar kaldırır (tribün boyunca dalga hâlinde, iki renkli kuşaklar); seremoni bitince 6 sn sonra kartlar iner. Misafir tribünü kendi renginde kalır. Seyirci gölgelendiricisinde `kore`.
