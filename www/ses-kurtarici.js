@@ -1,31 +1,13 @@
 /*
- * ses-kurtarici.js — Mr. Anduv! oyun ve uygulamaları için ortak ses koruyucu (v6, 19 Aralık 2026)
+ * ses-kurtarici.js — Mr. Anduv! oyun ve uygulamaları için ortak ses koruyucu (v8, 22 Aralık 2026)
  *
- * v6 (Emre, 19 Aralık 2026, Malazgirt: "yeni güncelleme gelince arka fonda çalan müzik çalmamaya başladı"):
- *  - Dış müziği kendiliğinden sezme artık varsayılan değil ('el'). Yerel kabuğun "dışarıda ses çalıyor" bildirimi
- *    oyunun kendi sesini de dış ses sanabiliyor, müzik bir daha gelmiyordu. Spotify dinlemek isteyen
- *    Ayarlar › Müzik › Kapalı der (ortak ses-ayar.js, G150). 'oto' seçen eski oyuncunun ayarı korunur.
- *  - disMuzikAyar('el' | 'oto' | 'acik'). iOS kabuğu yalnız secondaryAudioShouldBeSilencedHint'e bakar.
- *
- * v5 (Emre, 18 Aralık 2026, Kervan Yolu: "çıktım girdim gene ses yok"):
- *  - iOS dönüşte motoru "running" gösterip saatini de ilerletirken sessiz bırakabiliyor; saat
- *    denetimi bunu yakalamıyordu. Artık sayfa 1 sn'den uzun gizli kaldıysa, oyun yenidenKur()
- *    bildirdiyse, dönüşteki İLK DOKUNUŞTA motor sıfırdan kurulur (dokunuş içinde kurulan motor
- *    iOS'ta hemen çalar). Yeniden kurma yalnız dokunuşta yapılır, dönüşte üst üste kurulmaz.
- *    yenidenKur() bildirmeyen oyunlarda o dokunuşta motor kapatılıp yeniden açılır.
- *  - new Audio() ile yaratılan, sayfaya eklenmeyen çalarlar (Mr. Anduv! FM gibi) da kayda
- *    alınır: arka planda durdurulur, dönüşte sürdürülür. Ekran kilitliyken çalması gereken
- *    uygulama (sesli meal, anlatım) window.SES_ARKA_PLAN = true der, onlara dokunulmaz.
- *
- * v4 (Emre, 14 Aralık 2026: "arka planda Spotify, YouTube açıkken oyunlarımızı kullanabilsinler"):
- *  - Kendi müziği çalan oyuncunun müziği kesilmez. Yerel kabuk (iOS isOtherAudioPlaying /
- *    secondaryAudioShouldBeSilencedHint, Android AudioManager.isMusicActive) dışarıda ses
- *    çaldığını window.sesKurtarDisSes(true) ile bildirir; ayar "Her zaman" ise de öyle.
- *  - Dış müzik varken: navigator.audioSession.type = 'ambient' (karışır, Spotify durmaz),
- *    uyandırma için <audio> dürtmesi çalınmaz (o da Spotify'ı durdururdu), oyunlara
- *    'mranduv-dismuzik' olayı gider: oyun kendi MÜZİĞİNİ susturur, efekt ve konuşma sürer.
- *  - Oyunlar: SesKurtarici.disMuzik() (true/false) ve SesKurtarici.disMuzikAyar('oto'|'acik').
- *    Ayar cihazda 'mranduv_dismuzik' anahtarında.
+ * v8 = v3 davranışı (G156). v4–v7 (16–21 Aralık: dış müzik sezme, ses oturumu türü değiştirme, zombi motor
+ * kurma) Malazgirt'te müzik açıkken oyunu iPhone'da saniyede 58 kareden 20'ye düşürdü; v3'e dönülünce
+ * (Malazgirt 2.5.10) oyun yeniden akıcı oldu. Eski API'ler (disMuzik, disMuzikAyar, sesKurtarDisSes, tani)
+ * oyunlar kırılmasın diye durur ama hiçbir şey yapmaz. Spotify dinleyen oyuncu Ayarlar › Müzik: Kapalı der;
+ * iOS oturumu zaten başka uygulamalarla karışır (mixWithOthers), Spotify durmaz.
+ * Bu dosyaya oyun sırasında çalışan yeni bir ses mantığı eklenmeden önce iPhone'da müzik açıkken ağır
+ * bölümde kare hızı ölçülür (evren kitabı / Gelişim Defteri G156).
  *
  * Sorun: Başka uygulamaya/bildirime/kilit ekranına geçip dönünce telefon, sayfanın
  * ses motorunu (AudioContext) "suspended" ya da iOS'ta "interrupted" bırakıyor;
@@ -68,35 +50,8 @@
     W[name] = Wrapped;
   });
 
-  // v5: new Audio() ile yaratılan çalarlar (sayfada olmayanlar da) kayda
-  var medias = [];
-  (function () {
-    var OA = W.Audio;
-    if (!OA || OA.__sesKurtarici) return;
-    var WA = function (src) { var m = arguments.length ? new OA(src) : new OA(); medias.push(m); return m; };
-    WA.prototype = OA.prototype;
-    try { Object.setPrototypeOf(WA, OA); } catch (e) {}
-    WA.__sesKurtarici = true;
-    W.Audio = WA;
-  })();
-  var gizliT = 0, zombi = false;
-
-  // v4: dış müzik (Spotify, YouTube…) varsa karış, yoksa oyun sesi her zamanki gibi
-  var disSes = false, ayar = 'el';
-  try { ayar = localStorage.getItem('mranduv_dismuzik') || 'el'; } catch (e) {}
-  // v6: 'el' (varsayılan) = sezme yok, müzik Ayarlar'dan kapanır; 'oto' = dış müzik sezilirse susar; 'acik' = hep sus
-  function disMuzik() { return ayar === 'acik' || (ayar === 'oto' && disSes); }
-  // Karışma kipi: dışarıda ses var ya da oyuncu müziği kapatmış (Spotify dinliyor) → oturum karışır, dürtme sesi çalınmaz
-  function karis() { try { return disMuzik() || disSes || !!(W.SesAyar && !W.SesAyar.muzik()); } catch (e) { return disMuzik(); } }
-  function oturumTuru() {
-    try { if (navigator.audioSession) navigator.audioSession.type = karis() ? 'ambient' : 'playback'; } catch (e) {}
-  }
-  function duyur() {
-    oturumTuru();
-    try { W.dispatchEvent(new CustomEvent('mranduv-dismuzik', { detail: { acik: disMuzik() } })); } catch (e) {}
-  }
-  oturumTuru();
-  W.addEventListener('mranduv-sesayar', oturumTuru);   // v6: Ayarlar › Müzik değişince
+  // iOS 17+: oyun sesi, diğer seslerle karışabilir
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
 
   // 2) Sessiz dürtme sesi (iOS'ta askıda kalan oturumu yeniden başlatır)
   function makeKick() {
@@ -132,30 +87,23 @@
     }, 500);
   }
 
-  function wake(dokunus) {
+  function wake() {
     if (document.hidden) return;
-    if ((broken || zombi) && rebuildFns.length && dokunus === true) {
-      broken = false; zombi = false;
+    if (broken && rebuildFns.length) {
+      broken = false;
       alive().forEach(function (c) { try { c.close(); } catch (e) {} });
       rebuildFns.forEach(function (fn) { try { fn(); } catch (e) {} });
     }
-    oturumTuru();
-    if (!kick && !karis()) makeKick();
-    if (kick && !karis()) { try { kick.currentTime = 0; var p = kick.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
-    // v5: yeniden kurma bildirmeyen oyunlarda da dönüşteki ilk dokunuşta "running" görünen motor
-    // kapatılıp açılır (iOS sessiz motor); ikisi de dokunuşun içinde, art arda çağrılır.
-    var dongu = zombi && dokunus === true;
-    if (dongu) zombi = false;
+    if (!kick) makeKick();
+    if (kick) { try { kick.currentTime = 0; var p = kick.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
     allContexts().forEach(function (c) {
-      if (dongu && c.state === 'running') { try { c.suspend().catch(function () {}); c.resume().catch(function () { broken = true; }); } catch (e) {} }
-      else if (c.state !== 'running') { try { c.resume().catch(function () { broken = true; }); } catch (e) {} }
+      if (c.state !== 'running') { try { c.resume().catch(function () { broken = true; }); } catch (e) {} }
       try { // boş bir ses parçası çalarak motoru dürt
         var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
         s.buffer = b; s.connect(c.destination); s.start(0);
       } catch (e) {}
     });
-    // Dış müzik varken duran <audio> müziği sürdürülmez: Spotify'ı durdururdu
-    var pm = disMuzik() ? [] : pausedMedia; if (!disMuzik()) pausedMedia = [];
+    var pm = pausedMedia; pausedMedia = [];
     pm.forEach(function (m) { try { var p = m.play(); if (p && p.catch) p.catch(function () { pausedMedia.push(m); }); } catch (e) {} });
     checkLater();
   }
@@ -165,40 +113,34 @@
   function sleep() {
     allContexts().forEach(function (c) { if (c.state === 'running') { try { c.suspend().catch(function () {}); } catch (e) {} } });
     try {
-      var hepsi = Array.prototype.slice.call(document.querySelectorAll('audio,video'));
-      // Ekran kilitliyken de çalması gereken uygulamalar (Yaşam Rehberi sesli meal, Nutuk Salonu anlatım)
-      // window.SES_ARKA_PLAN = true der: sayfada olmayan çalarlarına dokunulmaz.
-      if (!W.SES_ARKA_PLAN) medias.forEach(function (m) { if (hepsi.indexOf(m) < 0) hepsi.push(m); });
-      hepsi.forEach(function (m) {
-        if (!m.paused && m !== kick && pausedMedia.indexOf(m) < 0) { m.pause(); pausedMedia.push(m); }
+      document.querySelectorAll('audio,video').forEach(function (m) {
+        if (!m.paused && m !== kick) { m.pause(); pausedMedia.push(m); }
       });
     } catch (e) {}
   }
-  function gizlendi() { if (!gizliT) gizliT = Date.now(); sleep(); }
-  function dondu() { if (gizliT && Date.now() - gizliT > 1000) zombi = true; gizliT = 0; later(); }
 
   // 3) Her dokunuşta: ses kapalı ya da bozuksa aç (tarayıcı yalnız dokunuşla izin verir)
   ['pointerdown', 'touchstart', 'touchend', 'mousedown', 'keydown'].forEach(function (ev) {
     document.addEventListener(ev, function () {
-      var needs = broken || zombi || pausedMedia.length ||
+      var needs = broken || pausedMedia.length ||
         allContexts().some(function (c) { return c.state !== 'running'; });
-      if (needs) wake(true);
+      if (needs) wake();
     }, { capture: true, passive: true });
   });
 
   // 4) Arka plana gidiş / dönüş
-  document.addEventListener('visibilitychange', function () { document.hidden ? gizlendi() : dondu(); });
-  W.addEventListener('pagehide', gizlendi);
-  W.addEventListener('pageshow', dondu);
+  document.addEventListener('visibilitychange', function () { document.hidden ? sleep() : later(); });
+  W.addEventListener('pagehide', sleep);
+  W.addEventListener('pageshow', later);
   W.addEventListener('focus', later);
 
   // 5) Capacitor yerel olayları
-  document.addEventListener('pause', gizlendi, false);
-  document.addEventListener('resume', dondu, false);
+  document.addEventListener('pause', sleep, false);
+  document.addEventListener('resume', later, false);
   function hookCapacitor() {
     try {
       var App = W.Capacitor && W.Capacitor.Plugins && W.Capacitor.Plugins.App;
-      if (App && App.addListener) { App.addListener('appStateChange', function (s) { s.isActive ? dondu() : gizlendi(); }); return true; }
+      if (App && App.addListener) { App.addListener('appStateChange', function (s) { s.isActive ? later() : sleep(); }); return true; }
     } catch (e) {}
     return false;
   }
@@ -207,19 +149,15 @@
   W.SesKurtarici = {
     yenidenKur: function (fn) { if (typeof fn === 'function') rebuildFns.push(fn); },
     uyandir: later,
-    disMuzik: disMuzik,
-    disMuzikAyar: function (v) {
-      if (v === undefined) return ayar;
-      ayar = v === 'acik' ? 'acik' : v === 'oto' ? 'oto' : 'el';
-      try { localStorage.setItem('mranduv_dismuzik', ayar); } catch (e) {}
-      duyur();
-    },
     durum: function () { return allContexts().map(function (c) { return c.state; }); },
-    zombi: function () { return zombi; }
+    // v8: eski API'ler etkisiz (G140 geri alındı, G156)
+    disMuzik: function () { return false; },
+    disMuzikAyar: function () { return 'el'; },
+    zombi: function () { return false; },
+    tani: function () { return { durum: allContexts().map(function (c) { return c.state; }) }; }
   };
+  W.sesKurtarDisSes = function () {};
   // iOS AppDelegate ve Android MainActivity dönüşte bunu çağırır
   W.sesKurtar = later;
   W.sesKurtarDurum = W.SesKurtarici.durum;
-  // Yerel kabuk dışarıda müzik çalıp çalmadığını bildirir (iOS SesKoruyucu, Android MainActivity)
-  W.sesKurtarDisSes = function (var_) { var y = !!var_; if (y !== disSes) { disSes = y; duyur(); } };
 })();
