@@ -1,6 +1,6 @@
 # KM ↔ CBM eşleme raporu
 
-20.12.2026 13:47 (İstanbul) · durum: **SARI**
+21.12.2026 15:55 (İstanbul) · durum: **SARI**
 
 Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak kümenin iki tarafa da yansıyıp yansımadığını denetler. Kaynak: `araclar/esleme-denetimi.py`, iş akışı `esleme-denetimi.yml` (her gün, her main/champion-4 gönderiminde).
 
@@ -12,7 +12,7 @@ Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak k
     - G66 scout merkezi ve SD'ye otomatik (KM ⏳ · CBM ✓)
     - G69 sürpriz transfer (KM ⏳ · CBM ✓)
     - G151 1923 Yolu (1923 maçlık meydan okuma) (KM ✓ · CBM ⏳)
-- ! Ortak özellik "1923 Yolu: 1923 maçlık meydan okuma (ilk 38 ücretsiz)" henüz CBM'te yok · son tarih 2026-12-26 · KM: dört kıtanın kulüplerine karşı güçlenen 1923 maçlık yol; yenilgi aynı maçı tekrarlatır, beraberlikte penaltı, 1923. maç en güçlü kulübe karşı final. CBM karşılığı: menajer olarak aynı yol, aynı rakip sıralaması ve 38 kuralı.
+- ! Ortak özellik "1923 Yolu: 1923 maçlık meydan okuma (ilk 38 ücretsiz)" artık iki tarafta da var → ortak-ozellikler.json'da durumunu "esit" yap.
 
 ## Tamam
 
@@ -26,4 +26,4 @@ Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak k
 - ✓ Reklam panoları (32) iki tarafta aynı.
 - ✓ KM: Türkçe yazı ve iOS işaretleri doğru.
 - ✓ CBM: Türkçe yazı ve iOS işaretleri doğru.
-- ✓ Ortak özelliklerden 19/20 tanesi iki tarafta da var.
+- ✓ Ortak özelliklerden 20/20 tanesi iki tarafta da var.
