@@ -21,6 +21,7 @@ public class MainActivity extends BridgeActivity {
                 // Dönüş anında okunur (oyunun kendi sesi henüz uyanmadan; sonra okunsa kendi müziğimizi dış müzik sanar)
                 // Önce dış müzik durumu, aynı çağrıda sonra kurtarma: kurtarma oyun müziğini dış müzikten habersiz uyandırmasın.
                 // Eski bir dönüşün gecikmiş çağrısı (n != sesNesil) yeni dönüşün sonucunu ezmesin diye atlanır.
+                final String js = "window.sesKurtar&&window.sesKurtar()";
                 final Runnable r = () -> { if (n == sesNesil) w.evaluateJavascript(js, null); };
                 w.onResume();
                 w.resumeTimers();
