@@ -3,8 +3,8 @@
 extends RefCounted
 class_name Mola
 
-const SATIRLAR := ["DEVAM ET", "Çıkan", "Giren", "DEĞİŞİKLİĞİ YAP", "Asistan değişiklikleri", "Kamera", "Takım konuşması", "Nasıl oynanır", "MAÇI BIRAK", "Kontrol", "Spiker", "İzleme", "Müzik", "Ses efektleri"]
-const SIRA := [0, 1, 2, 3, 4, 5, 11, 10, 12, 13, 6, 7, 8]   # 12 Müzik, 13 Ses efektleri (G150, Emre 19 Ara 2026: Spotify dinleyen müziği kapatır)
+const SATIRLAR := ["DEVAM ET", "Çıkan", "Giren", "DEĞİŞİKLİĞİ YAP", "Asistan değişiklikleri", "Kamera", "Takım konuşması", "Nasıl oynanır", "MAÇI BIRAK", "Kontrol", "Spiker", "İzleme", "Müzik", "Ses efektleri", "Grafik"]
+const SIRA := [0, 1, 2, 3, 4, 5, 11, 10, 12, 13, 14, 6, 7, 8]   # 14 Grafik (G152, Emre 21 Ara 2026: Otomatik / Düşük / Orta / Yüksek); 12 Müzik, 13 Ses efektleri (G150, Emre 19 Ara 2026: Spotify dinleyen müziği kapatır)
 # ekrandaki sıra; 9 (Kontrol) gizli: Emre, 11 Kas 2026 — futbolda dokunmatik daha iyi, klasik kumanda yok
 # takım konuşması (Champion Battle Manager 4.6'daki gibi): ilk yarının başında maç önü, devre arası / ikinci yarının başında devre arası
 const KONUSMA := {"once": ["Sakin olun, oyununuzu oynayın", "Size güveniyorum", "Hırslı olun, her topa basın"],
@@ -91,6 +91,7 @@ func deger(i: int) -> String:
 		11: return IZLEME[ana.izle_kip]
 		12: return ("On" if ana.muzik_acik else "Off") if Dil.en else ("Açık" if ana.muzik_acik else "Kapalı")
 		13: return ("On" if ana.ses.acik else "Off") if Dil.en else ("Açık" if ana.ses.acik else "Kapalı")
+		14: return ana.grafik_ad()
 		9: return "oyun kolu" if ana.vr else ("Klasik kumanda" if ana.klasik else "Dokunmatik çubuk")
 		6:
 			var an := konus_an()
@@ -101,7 +102,7 @@ func deger(i: int) -> String:
 func satir_metni(i: int, secili: bool) -> String:
 	var d := deger(i)
 	var ad: String = ("Koltuk" if ana.vr else "Kamera") if i == 5 else SATIRLAR[i]
-	if i in [1, 2, 4, 5, 9, 10, 11, 12, 13] or (i == 6 and konus_an() != ""): return ("‹  " if secili else "") + ad + ":  " + d + ("  ›" if secili else "")
+	if i in [1, 2, 4, 5, 9, 10, 11, 12, 13, 14] or (i == 6 and konus_an() != ""): return ("‹  " if secili else "") + ad + ":  " + d + ("  ›" if secili else "")
 	return ("»  " if secili else "") + SATIRLAR[i] + (("   ·   " + d) if d != "" else "")
 
 func kay(i: int, d: int) -> void:
@@ -131,6 +132,7 @@ func kay(i: int, d: int) -> void:
 			ana.ses.acik = not ana.ses.acik
 			var c := ConfigFile.new(); c.load(AYAR); c.set_value("ses", "efekt", ana.ses.acik); c.save(AYAR)
 			ana.ses_ayar_web()
+		14: ana.grafik_ayarla(d)
 
 func bas(i: int) -> void:
 	var M = ana.M
@@ -153,7 +155,7 @@ func bas(i: int) -> void:
 			ana.mola_bilgi(t); konus_sec = 0
 		7: ana.yardim_goster(not ana.yardim_acik)
 		8: ana.maci_birak()
-		9, 10, 11, 12, 13: kay(i, 1)
+		9, 10, 11, 12, 13, 14: kay(i, 1)
 
 # ---------- rehber: ilk maçlarda, yeri gelince bir kez gösterilen ipuçları ----------
 const AYAR := "user://km3-ayar.cfg"

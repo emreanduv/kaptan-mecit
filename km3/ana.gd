@@ -153,6 +153,7 @@ func _ready() -> void:
 		# telefon ekranı 3 kat yoğun: 3B sahneyi düşük çözünürlükte çiz, arayüz keskin kalsın
 		get_viewport().scaling_3d_scale = .65
 		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
+	_hafif_ilk = hafif; grafik_uygula()
 	get_tree().root.size_changed.connect(_yerlesim)
 	_yerlesim()
 	kam_mod = int(_arg.get("kamera", "0"))
@@ -638,6 +639,7 @@ func _ortam() -> void:
 	var dl := DirectionalLight3D.new()
 	dl.rotation_degrees = Vector3(-50, 208, 0); dl.light_color = Color("#e8eeff"); dl.light_energy = .55
 	add_child(dl); _dolgu = dl
+	_hafif_isik(0)
 
 # Maç saati: 0 gece (projektörler), 1 gün batımı, 2 gündüz. Aynı stadyum, farklı gök ve ışık (FIFA'daki saat seçimi gibi).
 var _gok: ProceduralSkyMaterial
@@ -665,6 +667,17 @@ func saat_uygula(i: int) -> void:
 			_env.ambient_light_color = Color("#8ea4c4"); _env.ambient_light_energy = .55
 			gunes.light_color = Color("#fff4e2"); gunes.light_energy = 1.35; gunes.rotation_degrees = Vector3(-58, 28, 0)
 			_dolgu.light_color = Color("#e8eeff"); _dolgu.light_energy = .55
+	_hafif_isik(i)
+
+# Telefon / Quest (hafif çizim): parıltı (glow) ve kontrast/doygunluk ayarı kapalı, gerçek gölge yok; bunların yerine ışık
+# biraz güçlendirilir ki çim ve çizgiler masaüstündeki kadar aydınlık görünsün (Emre, 20 Ara 2026: "görüntü biraz karanlık").
+# Gece ve gün batımında fark en çok; gündüzde az. iPhone (web_ios) WebGL çıkışı ayrıca bir tık daha koyu düşer.
+func _hafif_isik(i: int) -> void:
+	if not hafif or _env == null: return
+	var k: float = [1.45, 1.3, 1.12][clampi(i, 0, 2)]
+	if mobil_web and OS.has_feature("web_ios"): k *= 1.12
+	_env.ambient_light_energy *= k; gunes.light_energy *= k; _dolgu.light_energy *= k
+	_env.tonemap_exposure = 1.05 * (1.0 + (k - 1.0) * .5)
 
 # ---------- maç kurulumu ----------
 func _mac_kur(ev: Dictionary, dep: Dictionary, sure: int, zor: int, gosterim: bool, deplasman := false) -> void:
@@ -2483,3 +2496,48 @@ var l=g.getExtension('WEBGL_lose_context');if(l)l.loseContext();return t?1:0;
 }catch(e){return 0;}})()"""
 	var r = JavaScriptBridge.eval(js, true)
 	return int(r) == 1
+
+# G152 (Emre, 21 Ara 2026): Ayarlar › Grafik: Otomatik / Düşük / Orta / Yüksek (molada "Grafik" satırı). Web'de ortak ayar
+# (grafik-ayar.js, localStorage mranduv_grafik): piksel oranı sınırını sayfa çekirdeği koyar, burada 3B çözünürlük, MSAA ve gölge.
+# Otomatik cihaza bakar (telefon / zayıf ekran kartı hafif başlar). Yerelde seçim km3-ayar.cfg'de. Quest kendi ayarını kullanır.
+const GRAFIK := ["oto", "dusuk", "orta", "yuksek"]
+var grafik_sec := "oto"
+var _hafif_ilk := false
+func _grafik_seviye() -> String:
+	if grafik_sec != "oto": return grafik_sec
+	if OS.has_feature("web"):
+		var r = JavaScriptBridge.eval("(function(){try{return window.GrafikAyar?GrafikAyar.seviye():''}catch(e){return ''}})()", true)
+		if str(r) in ["dusuk", "orta", "yuksek"]: return str(r)
+	return "orta" if _hafif_ilk else "yuksek"
+func grafik_ad() -> String:
+	var ad := {"oto": ["Otomatik", "Auto"], "dusuk": ["Düşük", "Low"], "orta": ["Orta", "Medium"], "yuksek": ["Yüksek", "High"]}
+	var i := 1 if Dil.en else 0
+	var t: String = ad[grafik_sec][i]
+	if grafik_sec == "oto": t += " (" + str(ad[_grafik_seviye()][i]) + ")"
+	return t
+func grafik_ayarla(d: int) -> void:
+	grafik_sec = GRAFIK[posmod(GRAFIK.find(grafik_sec) + d, GRAFIK.size())]
+	var c := ConfigFile.new(); c.load(Mola.AYAR); c.set_value("grafik", "secim", grafik_sec); c.save(Mola.AYAR)
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("(function(v){try{if(window.GrafikAyar)GrafikAyar.ayarla(v);else localStorage.setItem('mranduv_grafik',v)}catch(e){}})('%s')" % grafik_sec)
+	grafik_uygula(false)
+func grafik_uygula(oku := true) -> void:
+	if oku:
+		var c := ConfigFile.new()
+		if c.load(Mola.AYAR) == OK: grafik_sec = str(c.get_value("grafik", "secim", grafik_sec))
+		if OS.has_feature("web"):   # başka bir Mr. Anduv! sayfasında seçilmiş ortak ayar öncelikli
+			var r = JavaScriptBridge.eval("(function(){try{return window.GrafikAyar?GrafikAyar.secim():(localStorage.getItem('mranduv_grafik')||'')}catch(e){return ''}})()", true)
+			if str(r) in GRAFIK: grafik_sec = str(r)
+	if vr: return
+	var vp := get_viewport()
+	match _grafik_seviye():
+		"dusuk":
+			vp.scaling_3d_scale = .55; vp.msaa_3d = Viewport.MSAA_DISABLED
+			if gunes: gunes.shadow_enabled = false
+		"orta":
+			vp.scaling_3d_scale = .65 if _hafif_ilk else 1.0; vp.msaa_3d = Viewport.MSAA_DISABLED
+			if gunes: gunes.shadow_enabled = not _hafif_ilk
+		"yuksek":
+			vp.scaling_3d_scale = 1.0
+			if not OS.has_feature("web") or _web_gpu_tam(): vp.msaa_3d = Viewport.MSAA_2X
+			if gunes: gunes.shadow_enabled = true
