@@ -60,15 +60,19 @@ for b in sorted(kb):
         kritik.append(f'CBM kaynağı {b} betiğini çağırıyor ama dosya ne public/ ne www/ içinde var.')
 
 # 4) Ortak çekirdek dosyalar iki tarafta aynı mı (birebir kopya kuralı)?
-for ad in ('ses-kurtarici.js', 'titresim.js', 'bildirim-ortak.js', 'vitrin.js'):
+for ad in ('ses-kurtarici.js', 'titresim.js', 'bildirim-ortak.js', 'vitrin.js', 'ses-ayar.js', 'grafik-ayar.js'):  # ses-ayar G150, grafik-ayar G152 (22 Ara 2026)
     km = [p for p in (os.path.join(A.km, 'www', ad), os.path.join(A.km, 'www', 'klasik', ad)) if os.path.exists(p)]
     cb = [p for p in (os.path.join(A.cbm_www, ad), os.path.join(A.cbm_src, 'public', ad)) if os.path.exists(p)]
     if not km or not cb:
-        (kritik if ad not in ('bildirim-ortak.js', 'vitrin.js') or not cb else uyari).append(f'{ad}: ' + ('KM\'de yok' if not km else 'CBM\'de yok') + ' (ortak çekirdek, iki tarafta da olmalı).')
+        (kritik if ad not in ('bildirim-ortak.js', 'vitrin.js', 'grafik-ayar.js') or not cb else uyari).append(f'{ad}: ' + ('KM\'de yok' if not km else 'CBM\'de yok') + ' (ortak çekirdek, iki tarafta da olmalı).')
         continue
     o = {p: ozet(p) for p in km + cb}
-    if len(set(o.values())) > 1: uyari.append(f'{ad} iki tarafta farklı sürüm: ' + ', '.join(f'{os.path.relpath(p, A.km) if p.startswith(A.km) else p}={h}' for p, h in o.items()) + ' → kaynaktaki son sürüm (vitrin.js: emreanduv-tamga-yolu ortak/, ötekiler: kervan-yolu) ikisine de kopyalanmalı.')
+    if len(set(o.values())) > 1: uyari.append(f'{ad} iki tarafta farklı sürüm: ' + ', '.join(f'{os.path.relpath(p, A.km) if p.startswith(A.km) else p}={h}' for p, h in o.items()) + ' → kaynaktaki son sürüm (vitrin.js, ses-ayar.js, grafik-ayar.js: emreanduv-tamga-yolu ortak/; ötekiler: kervan-yolu) ikisine de kopyalanmalı.')
     else: tamam.append(f'{ad} iki tarafta birebir aynı.')
+    # G155 (21 Ara 2026): Ayarlar satırını tazeleyen ortak çekirdek yazı değişmediyse dokunmaz; yoksa kendi gözcüsünü tetikleyip boşta döner.
+    if ad in ('ses-ayar.js', 'grafik-ayar.js', 'bildirim-ortak.js'):
+        korumasiz = [os.path.relpath(p, A.km) if p.startswith(A.km) else p for p in km + cb if 'x.d.textContent =' in (oku(p) or '')]
+        if korumasiz: uyari.append(f'{ad}: Ayarlar yazısı korumasız yazılıyor (G155 gözcü döngüsü): ' + ', '.join(korumasiz) + ' → emreanduv-tamga-yolu ortak/gozcu-duzelt.py.')
 
 # 5) Reklam panoları: tek kaynak km3/veri/takimlar.json → "panolar"; CBM aynı metin + renk + 7 sn dönüş.
 try: panolar = [tuple(x) for x in json.load(open(os.path.join(A.km, 'km3', 'veri', 'takimlar.json'), encoding='utf-8'))['panolar']]

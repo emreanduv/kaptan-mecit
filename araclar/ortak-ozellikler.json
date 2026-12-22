@@ -232,8 +232,7 @@
     },
     {
       "ad": "1923 Yolu: 1923 maçlık meydan okuma (ilk 38 ücretsiz)",
-      "durum": "bekliyor",
-      "son": "2026-12-26",
+      "durum": "esit",
       "km": [
         "km3/motor/yol.gd",
         "const TOPLAM := 1923"
@@ -242,7 +241,33 @@
         "src/core/yol1923.js",
         "TOPLAM\\s*=\\s*1923"
       ],
-      "not": "KM: dört kıtanın kulüplerine karşı güçlenen 1923 maçlık yol; yenilgi aynı maçı tekrarlatır, beraberlikte penaltı, 1923. maç en güçlü kulübe karşı final. CBM karşılığı: menajer olarak aynı yol, aynı rakip sıralaması ve 38 kuralı."
+      "not": "KM 1.8.0: dört kıtanın kulüplerine karşı güçlenen 1923 maçlık yol; yenilgi aynı maçı tekrarlatır, beraberlikte penaltı, 1923. maç en güçlü kulübe karşı final. CBM 4.29.0 (legend-heads #26, 21 Ara 2026): ana menüde aynı yol, aynı rakip formülü ve tohumu, 38 kuralı; zorluk ev/deplasmanla, maç izlenir ya da simüle edilir."
+    },
+    {
+      "ad": "Grafik ayarı: Otomatik / Düşük / Orta / Yüksek (G152)",
+      "durum": "esit",
+      "km": [
+        "km3/ana.gd",
+        "func grafik_uygula"
+      ],
+      "cbm": [
+        "src/ui/ayarlar.js",
+        "data-act=\"grafik\""
+      ],
+      "not": "Emre, 21 Ara 2026. KM3: molada Grafik satırı (3B çözünürlük, MSAA, gölge; web'de ortak grafik-ayar.js ile eşit). CBM: Ayarlar'da Grafik satırı (legend-heads claude/grafik-ayari-cbm). İki taraf aynı onayla birleşince esit yapılır."
+    },
+    {
+      "ad": "Akıcılık: ortak çekirdekler Ayarlar yazısını boşuna yazmaz (G155)",
+      "durum": "esit",
+      "km": [
+        "www/ses-ayar.js",
+        "textContent !== v\\) el\\.textContent = v"
+      ],
+      "cbm": [
+        "public/ses-ayar.js",
+        "textContent !== v\\) el\\.textContent = v"
+      ],
+      "not": "KM 2ef5bf9 (21 Ara 2026); CBM 4.29.1 (legend-heads cbm4-kaynak claude/cbm-g155-gozcu, kaptan-mecit champion-beta claude/cbm-4-29-1-gozcu, 22 Ara 2026). Gözcü döngüsü kapanır (Malazgirt 58 → 20 kare/sn dersi)."
     }
   ]
 }

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="tr">
-<head><script src="ses-kurtarici.js?v=6"></script><script src="ses-ayar.js"></script><script src="titresim.js"></script><script src="paket.js"></script><script src="dil-en.js"></script><script src="dil.js"></script>
+<head><script src="ses-kurtarici.js?v=6"></script><script src="ses-ayar.js"></script><script src="grafik-ayar.js"></script><script src="titresim.js"></script><script src="paket.js"></script><script src="dil-en.js"></script><script src="dil.js"></script>
 <meta charset="utf-8"><script src="esitle.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#160b33">
@@ -1256,6 +1256,7 @@ function howAc(geri){
 function ayarAc(geri){
   $('setIc').innerHTML=`<div class="eyebrow">Legend Heads · v${SURUM}</div><h2 class="title sm">Ayarlar</h2>
   <div class="row"><button class="btn ghost" type="button" id="aDil">🌐 Dil: Türkçe</button></div>
+  ${window.GrafikAyar?`<div class="row"><button class="btn ghost" type="button" id="aGrf">🖼 ${GrafikAyar.etiket()}</button></div>`:''}
   <div class="row"><button class="btn ghost" type="button" id="aKum">🎮 Klasik kumanda: ${window.__lhKumanda?.acik()?'Açık':'Kapalı'}</button></div>
   <div class="row"><button class="btn ghost" type="button" id="aSnd">${SAVE.muted?'Ses: kapalı':'Ses: açık'}</button><button class="btn ghost" type="button" id="aHow">Nasıl Oynanır</button>${PK.mobil()?'<button class="btn" type="button" id="aPuan">★ Puan ver</button>':''}<button class="btn ghost" type="button" id="aPay">Arkadaşına öner</button></div>
   <div class="kutu" id="aKutu"><h3>Görüş ve öneri</h3><p>Bir hata mı buldun, bir fikrin mi var? Bize yaz: e-posta sürüm bilgisiyle hazır açılır, sen gönderirsin.</p>
@@ -1267,6 +1268,7 @@ function ayarAc(geri){
   $('aDil').addEventListener('click',()=>{sfx('tap',true);window.DIL&&DIL.degistir();});
   $('aKum').addEventListener('click',()=>{sfx('tap',true);const a=window.__lhKumanda?.degistir();$('aKum').textContent='🎮 Klasik kumanda: '+(a?'Açık':'Kapalı');if(a)rhGoster('kumanda');});
   $('aSnd').addEventListener('click',()=>{toggleMute();sfx('tap',true);$('aSnd').textContent=SAVE.muted?'Ses: kapalı':'Ses: açık';});
+  if($('aGrf'))$('aGrf').addEventListener('click',()=>{sfx('tap',true);$('aGrf').textContent='🖼 '+GrafikAyar.dongu();});   // G152: Otomatik / Düşük / Orta / Yüksek
   $('aHow').addEventListener('click',()=>{sfx('tap',true);howAc(()=>ayarAc(geri));});
   if($('aPuan'))$('aPuan').addEventListener('click',()=>{sfx('tap',true);PK.puanVer();});
   $('aPay').addEventListener('click',()=>{sfx('tap',true);PK.paylas();});
@@ -1275,7 +1277,7 @@ function ayarAc(geri){
     $('aKutu').innerHTML=`<h3>Emin misin?</h3><p>Açılan maçlar, yıldızlar, ses ayarı ve rehber ilerlemen bu cihazdan silinecek. Bu işlem geri alınamaz.</p>
      <div class="row"><button class="pill" type="button" id="sNo">Vazgeç</button><button class="btn" type="button" id="sYes">Evet, sil</button></div>`;
     $('sNo').addEventListener('click',()=>{sfx('tap',true);ayarAc(geri);});
-    $('sYes').addEventListener('click',async()=>{await PK.verileriSil();rhSifirla();SAVE={stars:Array(55).fill(0),muted:false};syncMute();selOpp=null;paused=false;goTitle();tost('Verilerin bu cihazdan silindi.');});});
+    $('sYes').addEventListener('click',async()=>{await PK.verileriSil();rhSifirla();try{window.GrafikAyar&&GrafikAyar.ayarla('oto');}catch(e){}SAVE={stars:Array(55).fill(0),muted:false};syncMute();selOpp=null;paused=false;goTitle();tost('Verilerin bu cihazdan silindi.');});});
   $('aOk').addEventListener('click',()=>{sfx('tap',true);show(geri);});
   show('setOv');$('setOv').scrollTop=0;
 }

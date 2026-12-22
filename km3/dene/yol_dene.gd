@@ -58,12 +58,19 @@ func _init() -> void:
 	if L.bas(0) != "tam_al" and L.satirlar()[0] == "TAM SÜRÜM": pass
 	TamSurum.alindi = true
 	if L.yol_kilit(): hata += 1; print("HATA satın alınca kilit kalktı mı")
+	L._birak_onay = Time.get_ticks_msec() / 1000.0
+	L.bas(L.satirlar().find("Yolu bırak"))
+	if not L.yol_var(): hata += 1; print("HATA başka modun onayı yolu sildi")
+	else:
+		L.bas(L.satirlar().find("Yolu bırak"))
+		if L.yol_var() or FileAccess.file_exists(Yol.KAYIT): hata += 1; print("HATA ikinci basış yolu silmedi")
 	TamSurum.alindi = false; TamSurum.magaza = ""
 	# menü satırları ve metinler
 	L.yol = {}; L.kip = "lig"
 	if not L.satirlar().has("1923 Yolu"): hata += 1; print("HATA lig kurulumunda 1923 Yolu yok")
 	L.kip = "yol"
 	for k in L.satirlar().size(): print("  ", L.satir_metni(k, k == 0))
+	L.yol_basla(L.yol_adaylar()[0])
 	L.verileri_sil()
 	if FileAccess.file_exists(Yol.KAYIT): hata += 1; print("HATA verilerimi sil yolu silmedi")
 	print("YOL DENEMESİ: ", "TAMAM" if hata == 0 else "HATA %d" % hata)

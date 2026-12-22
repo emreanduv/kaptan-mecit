@@ -846,6 +846,7 @@ func kay(i: int, yon: int) -> void:
 # döndürür: "mac" (maça çık), "menu" (ana menüye dön) ya da ""
 func bas(i: int) -> String:
 	var s: String = satirlar()[i]
+	if s != "Yolu bırak": _yol_onay_son_ms = -1
 	if secim:
 		if s == "Ana menü": secim = false; return "menu"
 		if s.begins_with("Kariyeri sil "): yuva_sil(_yuva_no(s))
@@ -5871,6 +5872,7 @@ func _kadro_tamamla() -> void:
 # kip "yol": kulübünü seç, 1923 maçlık yolda sırayla rakipleri yen. Durum: yol = {ben, i (geçilen maç), son: [[i, rakip, gb, gr, pb, pr, geçti]], oyn, gal, sinir38}
 var yol := {}
 var kur_yol_takim := 0
+var _yol_onay_son_ms := -1
 func yol_var() -> bool: return not yol.is_empty()
 func yol_bitti() -> bool: return yol_var() and int(yol.i) >= Yol.TOPLAM
 func yol_kaydet() -> void:
@@ -5956,9 +5958,9 @@ func yol_bas(s: String, i: int) -> String:
 		"Ana menü": return "menu"
 		"Yeni yol": yol = {}; yol_kaydet(); mesaj = ""
 		"Yolu bırak":
-			var simdi := Time.get_ticks_msec() / 1000.0
-			if simdi - _birak_onay > 4.0: _birak_onay = simdi; mesaj = _hb("Emin misin? Yol silinir; bir kez daha bas", "Are you sure? The road is deleted; press once more")
-			else: _birak_onay = 0.0; yol = {}; yol_kaydet(); mesaj = ""
+			var simdi := Time.get_ticks_msec()
+			if simdi > _yol_onay_son_ms: _yol_onay_son_ms = simdi + 4000; mesaj = _hb("Emin misin? Yol silinir; bir kez daha bas", "Are you sure? The road is deleted; press once more")
+			else: _yol_onay_son_ms = -1; yol = {}; yol_kaydet(); mesaj = ""
 	return ""
 # panel ve VR için kısa özet satırları
 func yol_ozet() -> String:
