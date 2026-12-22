@@ -255,6 +255,19 @@
         "data-act=\"grafik\""
       ],
       "not": "Emre, 21 Ara 2026. KM3: molada Grafik satırı (3B çözünürlük, MSAA, gölge; web'de ortak grafik-ayar.js ile eşit). CBM: Ayarlar'da Grafik satırı (legend-heads claude/grafik-ayari-cbm). İki taraf aynı onayla birleşince esit yapılır."
+    },
+    {
+      "ad": "Akıcılık: ortak çekirdekler Ayarlar yazısını boşuna yazmaz (G155)",
+      "durum": "esit",
+      "km": [
+        "www/ses-ayar.js",
+        "textContent !== v\\) el\\.textContent = v"
+      ],
+      "cbm": [
+        "public/ses-ayar.js",
+        "textContent !== v\\) el\\.textContent = v"
+      ],
+      "not": "KM 2ef5bf9 (21 Ara 2026); CBM 4.29.1 (legend-heads cbm4-kaynak claude/cbm-g155-gozcu, kaptan-mecit champion-beta claude/cbm-4-29-1-gozcu, 22 Ara 2026). Gözcü döngüsü kapanır (Malazgirt 58 → 20 kare/sn dersi)."
     }
   ]
 }
