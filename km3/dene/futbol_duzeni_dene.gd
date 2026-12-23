@@ -59,8 +59,15 @@ func _init() -> void:
 	_h(L.kulup_raporu().any(func(x): return str(x[1]) == "Medya baskısı"), "kulüp raporunda medya")
 	# itirazı zorla dene (bu sezon kırmızı gelmediyse)
 	if not itiraz_ok:
+		L.d.kartg = (L.d.kartg as Array).filter(func(g): return int(g[0]) != int(L.d.hafta))   # bu haftanın gerçek kırmızısı (rastgele) zorlanan denemeyi bozmasın
 		L.d.ceza["X. Test"] = 2; L.d.kartg.append([int(L.d.hafta), "X. Test", "K", 2])
-		_h(L.itiraz_adaylari() == ["X. Test"], "itiraz adayı"); L.itiraz_et(); _h(L.ceza_kalan("X. Test") in [1, 2], "itiraz")
+		_h(L.itiraz_adaylari() == ["X. Test"], "itiraz adayı"); L.itiraz_et()
+		# itiraz gerçekten işlendi mi: kayıt düşüldü, sonuç federasyon akışında, ceza sonuca göre (kabul 1, ret 2)
+		var son: Array = (L.d.fd as Array)[-1]
+		_h((L.d.get("itiraz", []) as Array).has("X. Test|%d|%d" % [int(L.d.sezon), int(L.d.hafta)]), "itiraz kaydı yok")
+		_h(str(son[1]) == "itiraz" and str(son[2][0]) == "X. Test", "itiraz federasyon akışında yok")
+		if str(son[1]) == "itiraz": _h(L.ceza_kalan("X. Test") == (1 if bool(son[2][1]) else 2), "itiraz sonucu cezaya yansımadı")
+		_h(not L.itiraz_adaylari().has("X. Test"), "itiraz edilen oyuncu yine aday")
 	# kural kalıcılığı ve etkileri
 	var gi: String = str((L.d.kural_oy as Dictionary).keys()[0])
 	print("karar: ", L.d.kural_oy, " kurallar: ", L.kurallar_metni())

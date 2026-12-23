@@ -1,0 +1,164 @@
+{
+ "kok": "../../..",
+ "cikti": "store/km/tanitim/cikti",
+ "tema": {
+  "arka": "radial-gradient(ellipse at 50% 0%,#1d3b6b 0%,#0e1f3d 55%,#060c1a 100%)",
+  "baslik": "#ffffff",
+  "metin": "#ffd9b8",
+  "imza": "#9fb3d6",
+  "cerceve": "#f07a2a",
+  "golge": "#3a1a05",
+  "baslikYazi": "Barlow Condensed",
+  "metinYazi": "Barlow Condensed",
+  "baslikKalin": 800
+ },
+ "yazi": [
+  [
+   "Barlow Condensed",
+   800,
+   "store/km/tanitim/yazi/barlow-condensed-latin-800-normal.woff2"
+  ],
+  [
+   "Barlow Condensed",
+   800,
+   "store/km/tanitim/yazi/barlow-condensed-latin-ext-800-normal.woff2"
+  ],
+  [
+   "Barlow Condensed",
+   600,
+   "store/km/tanitim/yazi/barlow-condensed-latin-500-normal.woff2"
+  ],
+  [
+   "Barlow Condensed",
+   600,
+   "store/km/tanitim/yazi/barlow-condensed-latin-ext-500-normal.woff2"
+  ]
+ ],
+ "kareler": [
+  {
+   "ad": "1-yakin",
+   "tr": [
+    "Kaptan Mecit: 3D Futbol",
+    "11'e 11 maç, gerçek stadyum havası"
+   ],
+   "en": [
+    "Kaptan Mecit: 3D Soccer",
+    "11-a-side matches in a real stadium"
+   ],
+   "ham": {
+    "iphone-6.9-yatay": {
+     "tr": "store/km/tanitim/ham/iphone-tr-1-yakin.jpg",
+     "en": "store/km/tanitim/ham/iphone-en-1-yakin.jpg"
+    },
+    "ipad-13-yatay": {
+     "tr": "store/km/tanitim/ham/ipad-tr-1-yakin.jpg",
+     "en": "store/km/tanitim/ham/ipad-en-1-yakin.jpg"
+    },
+    "play-yatay": {
+     "tr": "store/km/tanitim/ham/iphone-tr-1-yakin.jpg",
+     "en": "store/km/tanitim/ham/iphone-en-1-yakin.jpg"
+    }
+   }
+  },
+  {
+   "ad": "2-gol",
+   "tr": [
+    "Golü sen at",
+    "Pas, şut, çalım; dokunmatikle tam kontrol"
+   ],
+   "en": [
+    "Score it yourself",
+    "Pass, shoot, dribble with full touch control"
+   ],
+   "ham": {
+    "iphone-6.9-yatay": {
+     "tr": "store/km/tanitim/ham/iphone-tr-2-gol.jpg",
+     "en": "store/km/tanitim/ham/iphone-en-2-gol.jpg"
+    },
+    "ipad-13-yatay": {
+     "tr": "store/km/tanitim/ham/ipad-tr-2-gol.jpg",
+     "en": "store/km/tanitim/ham/ipad-en-2-gol.jpg"
+    },
+    "play-yatay": {
+     "tr": "store/km/tanitim/ham/iphone-tr-2-gol.jpg",
+     "en": "store/km/tanitim/ham/iphone-en-2-gol.jpg"
+    }
+   }
+  },
+  {
+   "ad": "3-gece",
+   "tr": [
+    "Dolu tribünler, dev stadyum",
+    "Kulübünün stadında 11'e 11 maç"
+   ],
+   "en": [
+    "Packed stands, big stadium",
+    "11-a-side at your club's ground"
+   ],
+   "ham": {
+    "iphone-6.9-yatay": {
+     "tr": "store/km/tanitim/ham/iphone-tr-6-gece.jpg",
+     "en": "store/km/tanitim/ham/iphone-en-6-gece.jpg"
+    },
+    "ipad-13-yatay": {
+     "tr": "store/km/tanitim/ham/ipad-tr-6-gece.jpg",
+     "en": "store/km/tanitim/ham/ipad-en-6-gece.jpg"
+    },
+    "play-yatay": {
+     "tr": "store/km/tanitim/ham/iphone-tr-6-gece.jpg",
+     "en": "store/km/tanitim/ham/iphone-en-6-gece.jpg"
+    }
+   }
+  },
+  {
+   "ad": "4-mac",
+   "tr": [
+    "Maçı yayın kamerasından oyna",
+    "Kamera açısını Ayarlar'dan seç"
+   ],
+   "en": [
+    "Play from the broadcast camera",
+    "Pick your camera angle in Settings"
+   ],
+   "ham": {
+    "iphone-6.9-yatay": {
+     "tr": "store/km/tanitim/ham/iphone-tr-3-mac.jpg",
+     "en": "store/km/tanitim/ham/iphone-en-3-mac.jpg"
+    },
+    "ipad-13-yatay": {
+     "tr": "store/km/tanitim/ham/iphone-tr-3-mac.jpg",
+     "en": "store/km/tanitim/ham/iphone-en-3-mac.jpg"
+    },
+    "play-yatay": {
+     "tr": "store/km/tanitim/ham/iphone-tr-3-mac.jpg",
+     "en": "store/km/tanitim/ham/iphone-en-3-mac.jpg"
+    }
+   }
+  },
+  {
+   "ad": "5-lig",
+   "tr": [
+    "Lig ve kupalar",
+    "Kulübünü seç, sezonu şampiyon bitir"
+   ],
+   "en": [
+    "Leagues and cups",
+    "Pick your club and win the season"
+   ],
+   "ham": {
+    "iphone-6.9-yatay": {
+     "tr": "store/km/tanitim/ham/iphone-tr-5-lig.jpg",
+     "en": "store/km/tanitim/ham/iphone-en-5-lig.jpg"
+    },
+    "ipad-13-yatay": {
+     "tr": "store/km/tanitim/ham/ipad-tr-5-lig.jpg",
+     "en": "store/km/tanitim/ham/ipad-en-5-lig.jpg"
+    },
+    "play-yatay": {
+     "tr": "store/km/tanitim/ham/iphone-tr-5-lig.jpg",
+     "en": "store/km/tanitim/ham/iphone-en-5-lig.jpg"
+    }
+   }
+  }
+ ]
+}

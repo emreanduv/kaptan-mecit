@@ -4,7 +4,7 @@ extends Node3D
 const PW := 68.0
 const PL := 105.0
 const ADIM := 1.0 / 60.0
-const KAMERALAR := ["Yayın", "Tele", "Dinamik", "Saha kenarı", "Yakın", "Taktik", "Menajer"]
+const KAMERALAR := ["Yayın", "Tele", "Dinamik", "Saha kenarı", "Yakın", "Taktik", "Menajer", "2B saha"]   # 7: FM2010 2B saha (CBM 4.29.9 karşılığı)
 const SURELER := [2, 4, 6, 8]
 const ZORLUK := ["Kolay", "Orta", "Zor"]
 
@@ -153,7 +153,7 @@ func _ready() -> void:
 		# telefon ekranı 3 kat yoğun: 3B sahneyi düşük çözünürlükte çiz, arayüz keskin kalsın
 		get_viewport().scaling_3d_scale = .65
 		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
-	_hafif_ilk = hafif; grafik_uygula()
+	_hafif_ilk = hafif; grafik_uygula(); olcek_uygula()
 	get_tree().root.size_changed.connect(_yerlesim)
 	_yerlesim()
 	kam_mod = int(_arg.get("kamera", "0"))
@@ -197,8 +197,10 @@ func _ready() -> void:
 		else: lig._is_kovul("hafta")
 	if _arg.has("ligprim") and lig.var_mi():   # deneme: sıradaki maç için galibiyet primi, ör. --ligprim=2 (0.16.0)
 		lig.d.prim = int(_arg.ligprim); lig.prim_degistir(0)
-	# ilk açılış: dil sorusu (CBM izleme modunda, VR'de — orada menüde Dil / Language satırı var — ve denemelerde sorulmaz)
-	if not vr and not _arg.has("dil") and not _arg.has("dilsorma") and not _dis_mi() and not Dil.secildi():
+	# açılışta dil sorusu: her açılışta, güncellemeden sonra da (CBM 4.29.5 karşılığı, Emre'nin TestFlight bildirimi 23 Ara 2026);
+	# web'de yalnız aynı oturumdaki yeniden yüklenmede ve adreste ?dil= varsa atlanır. CBM izleme modunda, VR'de (orada menüde
+	# Dil / Language satırı var) ve denemelerde sorulmaz.
+	if not vr and not _arg.has("dil") and not _arg.has("dilsorma") and not _dis_mi() and _dil_sor_gerek():
 		_dil_sor.call_deferred()
 	if _arg.has("molaac"): menu_goster.call_deferred(true)
 	if _arg.has("saat"): sec_saat.select(int(_arg.saat)); saat_uygula(int(_arg.saat))
@@ -1445,8 +1447,8 @@ func _unhandled_input(e: InputEvent) -> void:
 				return
 	if e is InputEventKey and e.pressed and mola_panel.visible:
 		match e.physical_keycode:
-			KEY_UP, KEY_W: mola_satir = Mola.SIRA[posmod(Mola.SIRA.find(mola_satir) - 1, Mola.SIRA.size())]; return
-			KEY_DOWN, KEY_S: mola_satir = Mola.SIRA[posmod(Mola.SIRA.find(mola_satir) + 1, Mola.SIRA.size())]; return
+			KEY_UP, KEY_W: var sr := _mola_sira(); mola_satir = sr[posmod(sr.find(mola_satir) - 1, sr.size())]; return
+			KEY_DOWN, KEY_S: var sr := _mola_sira(); mola_satir = sr[posmod(sr.find(mola_satir) + 1, sr.size())]; return
 			KEY_LEFT, KEY_A: mola.kay(mola_satir, -1); return
 			KEY_RIGHT, KEY_D: mola.kay(mola_satir, 1); return
 			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: mola.bas(mola_satir); return
@@ -1568,6 +1570,7 @@ func _kamera_guncelle(dt: float) -> void:
 	if _pozdene_oy != null:   # deneme kamerası: oyuncunun yanından, omuz yüksekliğinde
 		var w := W(_pozdene_oy.x, _pozdene_oy.y)
 		kam.position = w + Vector3(4.2, 1.6, -3.0); kam.fov = 40.0; kam.look_at(w + Vector3(0, .5, 0)); return
+	if _seremoni_t >= 0.0 or _devre_t >= 0.0 or _son_t >= 0.0: _ikib_kapat()
 	if _seremoni_t >= 0.0: _seremoni_kamera(); return
 	if _devre_t >= 0.0: _devre_kamera(); return
 	if _son_t >= 0.0: _son_kamera(); return
@@ -1577,6 +1580,8 @@ func _kamera_guncelle(dt: float) -> void:
 	var ileri_y := 1.0 if M.goal_y_of(0) == 0.0 else -1.0     # ev sahibinin hücum yönü (dünya Z'de ters)
 	var poz: Vector3; var bak: Vector3; var fov: float
 	var mod := 4 if tekrar.aktif else kam_mod     # tekrar: yakın yayın kamerası
+	if mod == 7 and vr == null: _kamera_2b(); return
+	_ikib_kapat()
 	match mod:
 		0:  # yayın: yan tribün üstü, topu yatayda izler
 			# FIFA 2000 ölçüsü: biraz daha yakın, oyuncular telefonda daha büyük; top hızlanınca (uzun pas, şut) hafifçe açılır
@@ -1658,6 +1663,65 @@ func _kamera_guncelle(dt: float) -> void:
 		var g := _sarsinti * _sarsinti * .012
 		kam.rotate_object_local(Vector3.RIGHT, randf_range(-g, g)); kam.rotate_object_local(Vector3.UP, randf_range(-g, g))
 		_sarsinti *= exp(-dt * 7.0)
+
+# ---------- 2B saha (FM2010 2B maç görünümü; CBM 4.29.9 src/mac/egik.js render2B karşılığı) ----------
+# Saha tam tepeden, dik açılı (ortografik) görünür: yatay ekranda saha yatay, dik ekranda dikey. 3B oyuncular tepeden
+# küçük kaldığı için her oyuncunun üstüne forma renginde numaralı daire çizilir; topu süren sarı halkalı ve adı yazılı,
+# hakemler tepeden 3B görünür. Bütün saha hep görünür, kamera kıpırdamaz (FM2010'daki gibi).
+var _ikib: Control
+func _ikib_kapat() -> void:
+	if kam.projection != Camera3D.PROJECTION_PERSPECTIVE: kam.projection = Camera3D.PROJECTION_PERSPECTIVE; kam.position = Vector3.ZERO; _kam_hedef = Vector3.ZERO
+	if _ikib: _ikib.visible = false
+func _kamera_2b() -> void:
+	var en_boy := get_viewport().get_visible_rect().size.aspect()
+	var dik := en_boy < 1.0
+	var pay := 1.12 if (dis and M == dis) else 1.0     # CBM'de üstteki bilgi şeridi sahayı örtmesin
+	kam.projection = Camera3D.PROJECTION_ORTHOGONAL     # boy ekranın dikeyini metre olarak verir
+	kam.size = (maxf(PL + 10.0, (PW + 8.0) / en_boy) if dik else maxf(PW + 8.0, (PL + 10.0) / en_boy)) * pay
+	var yukari := Vector3(0, 0, -1) if dik else Vector3(-1, 0, 0)     # yatayda karşı taç çizgisi yukarıda (yayın tarafı altta)
+	var mrk := Vector3(0, 140, 0) - yukari * (kam.size * (pay - 1.0) * .5)
+	kam.global_transform = Transform3D(Basis.looking_at(Vector3.DOWN, yukari), mrk)
+	if _ikib == null:
+		_ikib = Control.new(); _ikib.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ikib.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_ikib.draw.connect(_ikib_ciz)
+		ui.add_child(_ikib); ui.move_child(_ikib, 0)    # bütün arayüzün altında
+	_ikib.visible = true; _ikib.queue_redraw()
+func _ikib_ciz() -> void:
+	if M == null: return
+	var vp := get_viewport().get_visible_rect().size
+	var m := vp.y / kam.size     # ekranda bir metrenin piksel karşılığı
+	var r := clampf(m * 1.5, 8.0, 15.0)
+	var yazi := ThemeDB.fallback_font
+	var fs := int(clampf(r * 1.15, 10.0, 17.0))
+	var b = M.ball
+	for p in M.P:
+		var e := kam.unproject_position(W(p.x, p.y))
+		var kit: Dictionary = M.T[p.team].kit
+		var gk: bool = p.role == "G"
+		var c1 := Color(("#f3d35a" if p.team == 0 else "#3ec46d") if gk else str(kit.c1))
+		var c2 := Color(str(kit.c2)) if Mac.renk_farki(str(kit.c1), str(kit.c2)) > 110 else (Color.BLACK if c1.get_luminance() > .55 else Color.WHITE)
+		var sahip: bool = b.owner == p
+		_ikib.draw_circle(e + Vector2(1.5, 2.0), r, Color(0, 0, 0, .35))
+		if sahip: _ikib.draw_circle(e, r + 3.5, Color("#ffd23a"))
+		_ikib.draw_circle(e, r, c1)
+		_ikib.draw_arc(e, r, 0, TAU, 28, c2, 2.0, true)
+		var no := str(p.no)
+		var yc := Color.BLACK if c1.get_luminance() > .55 else Color.WHITE
+		var ol := yazi.get_string_size(no, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		_ikib.draw_string(yazi, e + Vector2(-ol.x * .5, fs * .36), no, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, yc)
+		if sahip and str(p.n) != "":
+			var ad := str(p.n).get_slice(" ", str(p.n).get_slice_count(" ") - 1)
+			var ao := yazi.get_string_size(ad, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+			var kp := e + Vector2(-ao.x * .5 - 5, -r - 22)
+			_ikib.draw_rect(Rect2(kp, Vector2(ao.x + 10, 18)), Color(0.04, 0.07, 0.09, .85))
+			_ikib.draw_string(yazi, kp + Vector2(5, 14), ad, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+	# top: beyaz, siyah kenarlı; havadaysa gölgesi yerde, kendisi biraz büyük
+	var tg := _gorunen_top()
+	var te := kam.unproject_position(W(tg.x, tg.y))
+	var tr := clampf(m * .55, 4.0, 7.0) * (1.0 + clampf(tg.z / 6.0, 0.0, .6))
+	if tg.z > .4: _ikib.draw_circle(te + Vector2(2, 3), tr * .8, Color(0, 0, 0, .35))
+	_ikib.draw_circle(te, tr + 1.2, Color.BLACK); _ikib.draw_circle(te, tr, Color.WHITE)
 
 func _kamera(i: int) -> void:
 	kam_mod = i
@@ -1887,6 +1951,7 @@ func _arayuz() -> void:
 		b.pressed.connect(func(): mola_satir = i; mola.bas(i))
 		mola_dugmeler.append(b)
 	for i in Mola.SIRA: ov.add_child(mola_dugmeler[i])   # ekranda sıra (Kontrol satırı gizli)
+	mola_dugmeler[15].visible = olcek_goster()   # Ekran ölçeği yalnız PC'de
 	ov.add_child(_mola_oy)   # oyuncu tablosu (G149) ve devre karnesi / canlı puan durumu düğmelerin altında: "Devam et" kaydırmadan görünür
 	ov.add_child(kp)   # devre karnesi ve canlı puan durumu düğmelerin altında: "Devam et" kaydırmadan görünür
 	mola_mesaj = Label.new(); mola_mesaj.add_theme_font_size_override("font_size", 15); mola_mesaj.add_theme_color_override("font_color", Color("#5b6466"))
@@ -2069,8 +2134,16 @@ func _yerlesim() -> void:
 func _dil_yaz() -> void:
 	if dil_dugme: dil_dugme.text = "Dil / Language: " + Dil.ad()
 
-# İlk açılışta dil sorusu (Mr. Anduv! standardı 9: ilk ekranda sorulur, atlanmaz; Türkçe öne seçili).
+# Açılışta dil sorusu (Mr. Anduv! standardı 9: ilk ekranda sorulur, atlanmaz; ilk açılışta Türkçe öne seçili, sonra kayıtlı dil).
 var _dil_perde: Control = null
+const DIL_OTURUM_JS := "(function(){try{return sessionStorage.getItem('km3_dil_soruldu')||''}catch(e){return ''}})()"
+func _dil_sor_gerek() -> bool:
+	if OS.has_feature("web"):
+		var q = JavaScriptBridge.eval("new URLSearchParams(location.search).get('dil') || ''", true)
+		if q is String and q != "": return false
+		var o = JavaScriptBridge.eval(DIL_OTURUM_JS, true)
+		if o is String and o == "1": return false
+	return true
 func _dil_sor() -> void:
 	_dil_perde = ColorRect.new()
 	(_dil_perde as ColorRect).color = Color(0.02, 0.04, 0.05, .78)
@@ -2103,16 +2176,17 @@ func _dil_sor() -> void:
 		b.add_theme_stylebox_override("focus", odak)
 		b.pressed.connect(_dil_secildi.bind(d[1]))
 		h.add_child(b)
-		if ilk == null: ilk = b
+		if ilk == null or (Dil.secildi() and d[1] == Dil.en): ilk = b
 	var imza := Label.new(); imza.text = "Bir Mr. Anduv! yapımıdır."; imza.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	imza.add_theme_font_size_override("font_size", 15); imza.add_theme_color_override("font_color", Color(1, 1, 1, .7))
 	imza.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	v.add_child(imza)
 	ui.add_child(_dil_perde)
-	if ilk: ilk.grab_focus.call_deferred()    # Türkçe öne seçili: Enter / Boşluk / A ile onaylanır
+	if ilk: ilk.grab_focus.call_deferred()    # ilk açılışta Türkçe, sonra kayıtlı dil öne seçili: Enter / Boşluk / A ile onaylanır
 
 func _dil_secildi(ingilizce: bool) -> void:
-	Dil.ayarla(ingilizce)    # kaydedilir; bir dahaki açılışta sorulmaz, Ayarlar'daki Dil / Language düğmesiyle değişir
+	Dil.ayarla(ingilizce)    # kaydedilir (bir dahaki açılışta öne seçili gelir); Ayarlar'daki Dil / Language düğmesiyle de değişir
+	if OS.has_feature("web"): JavaScriptBridge.eval("try{sessionStorage.setItem('km3_dil_soruldu','1')}catch(e){}", true)
 	_dil_yaz()
 	for s in [sec_lig, sec_ev, sec_dep, sec_dz, sec_sure, sec_zor, sec_kam, sec_zih]:
 		if s: s.select(s.selected)
@@ -2509,6 +2583,37 @@ func _grafik_seviye() -> String:
 		var r = JavaScriptBridge.eval("(function(){try{return window.GrafikAyar?GrafikAyar.seviye():''}catch(e){return ''}})()", true)
 		if str(r) in ["dusuk", "orta", "yuksek"]: return str(r)
 	return "orta" if _hafif_ilk else "yuksek"
+# ---------- Ekran ölçeği (PC; CBM 4.29.10 src/ui/ayarlar.js karşılığı) ----------
+# Büyük ekranda yazılar küçük kalmasın: oyun seçilen çözünürlükteymiş gibi ölçeklenir (FM'deki 800×600 gibi). Otomatik,
+# projenin taban ölçüsü 1280×720 (şimdiki görünüm). Arayüz canvas_items ile ölçeklenir, 3B sahne ekranın kendi çözünürlüğünde
+# çizilir. Telefonda ve VR'da gösterilmez.
+const OLCEK := ["oto", "1600x900", "1366x768", "1280x720", "1024x768", "800x600"]
+var olcek_sec := "oto"
+func olcek_goster() -> bool:
+	if vr != null or _arg.has("mobil"): return false
+	if OS.has_feature("web"): return not mobil_web
+	return OS.has_feature("pc")
+func _mola_sira() -> Array:
+	var sr: Array = Mola.SIRA.duplicate()
+	if not olcek_goster(): sr.erase(15)
+	return sr
+func olcek_ad() -> String:
+	if olcek_sec == "oto": return ("Auto" if Dil.en else "Otomatik") + " (1280×720)"
+	return olcek_sec.replace("x", "×")
+func olcek_ayarla(d: int) -> void:
+	olcek_sec = OLCEK[posmod(OLCEK.find(olcek_sec) + d, OLCEK.size())]
+	var c := ConfigFile.new(); c.load(Mola.AYAR); c.set_value("ekran", "olcek", olcek_sec); c.save(Mola.AYAR)
+	olcek_uygula(false)
+func olcek_uygula(oku := true) -> void:
+	if oku:
+		var c := ConfigFile.new()
+		if c.load(Mola.AYAR) == OK: olcek_sec = str(c.get_value("ekran", "olcek", olcek_sec))
+		if not olcek_sec in OLCEK: olcek_sec = "oto"
+	if not olcek_goster(): return
+	var t := "1280x720" if olcek_sec == "oto" else olcek_sec
+	get_window().content_scale_size = Vector2i(int(t.get_slice("x", 0)), int(t.get_slice("x", 1)))
+	_yerlesim()
+
 func grafik_ad() -> String:
 	var ad := {"oto": ["Otomatik", "Auto"], "dusuk": ["Düşük", "Low"], "orta": ["Orta", "Medium"], "yuksek": ["Yüksek", "High"]}
 	var i := 1 if Dil.en else 0
