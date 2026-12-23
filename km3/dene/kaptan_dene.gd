@@ -58,8 +58,17 @@ func _init() -> void:
 		while not L2.bitti(): L2.haftayi_simule()
 		if not L2.d.has("sz"): L2.d.sz = {}
 		L2.d.sz[yeni] = 5; L2.d.erase("szo")   # 0.30.0: kaptanın sözleşmesi sürüyor (sözleşmesi biten ayrılabilir)
+		var yrd: String = L2.kaptan()[1]
 		L2.sonraki_sezon()
-		if L2.kaptan()[0] != yeni: hata += 1; print("HATA yeni sezon kaptan ", L2.kaptan())
+		# bant yeni sezona taşınır; kaptan jübile yaptıysa (yaşlanma, haftalık kadro verisine göre değişir) bant yardımcıya geçer
+		var kap_t: Array = L2.d.get("kap", [])
+		if kap_t.size() != 2 or str(kap_t[0]) != yeni: hata += 1; print("HATA bant yeni sezona taşınmadı ", kap_t)
+		var I2 := L2._ilk11_adlar()
+		if not I2.has(yeni):
+			if not L2.serbestler().any(func(x): return str(x.n) == yeni): hata += 1; print("HATA kaptan ilk 11'de değil ama ayrılmadı ", yeni)
+			if I2.has(yrd): yeni = yrd
+			else: yeni = L2.kaptan()[0]
+		if L2.kaptan()[0] != yeni: hata += 1; print("HATA yeni sezon kaptan ", L2.kaptan(), " beklenen ", yeni)
 		L2.haftayi_simule()
 		var hb := ""
 		for x in L2.haber_haftalari()[0][1]:

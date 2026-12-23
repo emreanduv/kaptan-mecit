@@ -4466,7 +4466,9 @@ func _sat(x: Dictionary, bedel: float, dur: String) -> void:
 	if not d.has("tg"): d.tg = []
 	d.tg.append({"n": x.n, "m": x.m, "y": x.y, "ca": x.ca, "no": x.no, "k": int(x.k), "kid": str(takim(int(x.k)).id), "b": x.b, "h": int(d.hafta), "s": int(d.sezon)})
 	d.kasa = snappedf(kasa() + float(x.b), .001); _mal_ekle("ts", float(x.b))
+	var g0 := float(d.guc[biz()])
 	_transfer_guc(int(x.k))
+	d.guc[biz()] = minf(float(d.guc[biz()]), g0)   # oyuncu satmak bizi güçlendirmez (asistanın diziliş tercihi ham puanı artırabiliyordu; satan kulüplerdeki kuralın aynısı, 23 Ara 2026)
 
 func teklif_kabul() -> bool:
 	var x := teklif()

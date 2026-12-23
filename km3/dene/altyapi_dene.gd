@@ -52,12 +52,15 @@ func _init() -> void:
 		_h(k3.oy.any(func(o): return str(o.n) == ikinci), "3B kadroda yok")
 		_h(L.altyapi_etki() > 0.5, "güç etkisi yok: %f" % L.altyapi_etki())
 		_h(L.kulup_raporu().any(func(x): return str(x[1]) == "Altyapı" and "A takımda" in str(x[2])), "kulüp raporu satırı")
-		L.altyapi_a_takim()[0].ca = 60.0; L.altyapi_a_takim()[0].pot = 150.0
+		# zayıf genç: takımın en zayıf oyuncusunun da altında (alt liglerde ilk 11'de 52 yetenekli oyuncu olabiliyor; kadro verisi haftalık değişir)
+		var en_az := 60.0
+		for o in L.takim(L.biz()).oy: en_az = minf(en_az, float(o.get("ca", 60.0)))
+		L.altyapi_a_takim()[0].ca = maxf(1.0, en_az - 15.0); L.altyapi_a_takim()[0].pot = 150.0
 		_h(L.altyapi_durum(ikinci) != "İlk 11", "zayıf genç ilk 11'de")
 		_h(absf(L.altyapi_etki()) < .001, "zayıf gencin etkisi %f" % L.altyapi_etki())
 		# gelişim: bir hafta
 		var aday: Dictionary = L.altyapi_adaylar()[0]
-		var ca_a := float(aday.ca); var ca_t := 60.0
+		var ca_a := float(aday.ca); var ca_t := float(L.altyapi_a_takim()[0].ca)
 		L.kullanici_sonuc(1, 0, [], [{"n": ikinci, "not_": 7.0, "a": 0}])
 		var ga := float(L.altyapi_a_takim()[0].ca) - ca_t
 		var gb := float(L.altyapi_adaylar()[0].ca) - ca_a
