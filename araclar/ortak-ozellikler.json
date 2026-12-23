@@ -322,6 +322,20 @@
         "FM2010 2B saha"
       ],
       "not": "CBM 4.29.9 Klasik görünümde varsayılan. KM3'e üstten dik (ortografik) kamera olarak girecek; CBM Modern görünümü de KM3'ten aldığı için oradan da açılır."
+    },
+    {
+      "ad": "PC ekran ölçeği (800×600 … Otomatik)",
+      "durum": "bekliyor",
+      "son": "2026-12-30",
+      "km": [
+        "km3/arayuz/mola.gd",
+        "Ekran ölçeği"
+      ],
+      "cbm": [
+        "src/ui/ayarlar.js",
+        "Ekran ölçeği"
+      ],
+      "not": "CBM 4.29.10'da. KM3 masaüstü/Steam sürümünde Ayarlar'a aynı satır (Godot content_scale_factor); telefonda gizli."
     }
   ]
 }
