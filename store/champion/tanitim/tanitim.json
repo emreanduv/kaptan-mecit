@@ -1,0 +1,190 @@
+{
+ "kok": "../../..",
+ "cikti": "store/champion/tanitim/cikti",
+ "tema": {
+  "arka": "radial-gradient(ellipse at 50% 0%,#2f6b45 0%,#183a2a 50%,#0c1d16 100%)",
+  "baslik": "#fff7e6",
+  "metin": "#d9ecd9",
+  "imza": "#a9cdb0",
+  "cerceve": "#e8dcc0",
+  "golge": "#0a2216",
+  "baslikYazi": "Barlow Condensed",
+  "metinYazi": "Barlow Condensed",
+  "baslikKalin": 800,
+  "boy": 112
+ },
+ "yazi": [
+  [
+   "Barlow Condensed",
+   800,
+   "store/champion/tanitim/yazi/barlow-condensed-latin-800-normal.woff2"
+  ],
+  [
+   "Barlow Condensed",
+   800,
+   "store/champion/tanitim/yazi/barlow-condensed-latin-ext-800-normal.woff2"
+  ],
+  [
+   "Barlow Condensed",
+   600,
+   "store/champion/tanitim/yazi/barlow-condensed-latin-500-normal.woff2"
+  ],
+  [
+   "Barlow Condensed",
+   600,
+   "store/champion/tanitim/yazi/barlow-condensed-latin-ext-500-normal.woff2"
+  ]
+ ],
+ "kareler": [
+  {
+   "ad": "01-mac",
+   "tr": [
+    "Maçını teknik alandan yönet",
+    "Canlı izle, değişikliği sen yap"
+   ],
+   "en": [
+    "Run the match from the touchline",
+    "Watch it live, make the substitutions"
+   ],
+   "ham": {
+    "iphone-6.9": {
+     "tr": "store/champion/tanitim/ham/iphone-tr-mac.png",
+     "en": "store/champion/tanitim/ham/iphone-en-mac.png"
+    },
+    "ipad-13": {
+     "tr": "store/champion/tanitim/ham/ipad-tr-mac.png",
+     "en": "store/champion/tanitim/ham/ipad-en-mac.png"
+    },
+    "play": {
+     "tr": "store/champion/tanitim/ham/play-tr-mac.png",
+     "en": "store/champion/tanitim/ham/play-en-mac.png"
+    }
+   }
+  },
+  {
+   "ad": "02-taktik",
+   "tr": [
+    "Dizilişini ve oyun anlayışını kur",
+    "Savunma, pres ve zihniyet senin elinde"
+   ],
+   "en": [
+    "Set your formation and style",
+    "Defence, pressing and mentality are yours"
+   ],
+   "ham": {
+    "iphone-6.9": {
+     "tr": "store/champion/tanitim/ham/iphone-tr-taktik.png",
+     "en": "store/champion/tanitim/ham/iphone-en-taktik.png"
+    },
+    "ipad-13": {
+     "tr": "store/champion/tanitim/ham/ipad-tr-taktik.png",
+     "en": "store/champion/tanitim/ham/ipad-en-taktik.png"
+    },
+    "play": {
+     "tr": "store/champion/tanitim/ham/play-tr-taktik.png",
+     "en": "store/champion/tanitim/ham/play-en-taktik.png"
+    }
+   }
+  },
+  {
+   "ad": "03-lig",
+   "tr": [
+    "28 lig, gerçek fikstür",
+    "Anadolu'dan Amazon'a gün gün kariyer"
+   ],
+   "en": [
+    "28 leagues, real fixtures",
+    "A day-by-day career across the world"
+   ],
+   "ham": {
+    "iphone-6.9": {
+     "tr": "store/champion/tanitim/ham/iphone-tr-lig.png",
+     "en": "store/champion/tanitim/ham/iphone-en-lig.png"
+    },
+    "ipad-13": {
+     "tr": "store/champion/tanitim/ham/ipad-tr-lig.png",
+     "en": "store/champion/tanitim/ham/ipad-en-lig.png"
+    },
+    "play": {
+     "tr": "store/champion/tanitim/ham/play-tr-lig.png",
+     "en": "store/champion/tanitim/ham/play-en-lig.png"
+    }
+   }
+  },
+  {
+   "ad": "04-sd",
+   "tr": [
+    "Sportif direktörle çalış",
+    "Transfer, sözleşme ve bütçe yönergeleri"
+   ],
+   "en": [
+    "Work with your director of football",
+    "Transfer, contract and budget directives"
+   ],
+   "ham": {
+    "iphone-6.9": {
+     "tr": "store/champion/tanitim/ham/iphone-tr-sd.png",
+     "en": "store/champion/tanitim/ham/iphone-en-sd.png"
+    },
+    "ipad-13": {
+     "tr": "store/champion/tanitim/ham/ipad-tr-sd.png",
+     "en": "store/champion/tanitim/ham/ipad-en-sd.png"
+    },
+    "play": {
+     "tr": "store/champion/tanitim/ham/play-tr-sd.png",
+     "en": "store/champion/tanitim/ham/play-en-sd.png"
+    }
+   }
+  },
+  {
+   "ad": "05-macsonu",
+   "tr": [
+    "Her maçın ayrıntılı raporu",
+    "Topla oynama, gol beklentisi, oyuncu notları"
+   ],
+   "en": [
+    "A full report after every match",
+    "Possession, expected goals, player ratings"
+   ],
+   "ham": {
+    "iphone-6.9": {
+     "tr": "store/champion/tanitim/ham/iphone-tr-macsonu.png",
+     "en": "store/champion/tanitim/ham/iphone-en-macsonu.png"
+    },
+    "ipad-13": {
+     "tr": "store/champion/tanitim/ham/ipad-tr-macsonu.png",
+     "en": "store/champion/tanitim/ham/ipad-en-macsonu.png"
+    },
+    "play": {
+     "tr": "store/champion/tanitim/ham/play-tr-macsonu.png",
+     "en": "store/champion/tanitim/ham/play-en-macsonu.png"
+    }
+   }
+  },
+  {
+   "ad": "06-genel",
+   "tr": [
+    "Kulübünün başına geç",
+    "Serbest Sezon, Challenge ve 1923 Yolu"
+   ],
+   "en": [
+    "Take charge of your club",
+    "Free Season, Challenge and the 1923 Road"
+   ],
+   "ham": {
+    "iphone-6.9": {
+     "tr": "store/champion/tanitim/ham/iphone-tr-genel.png",
+     "en": "store/champion/tanitim/ham/iphone-en-genel.png"
+    },
+    "ipad-13": {
+     "tr": "store/champion/tanitim/ham/ipad-tr-genel.png",
+     "en": "store/champion/tanitim/ham/ipad-en-genel.png"
+    },
+    "play": {
+     "tr": "store/champion/tanitim/ham/play-tr-genel.png",
+     "en": "store/champion/tanitim/ham/play-en-genel.png"
+    }
+   }
+  }
+ ]
+}
