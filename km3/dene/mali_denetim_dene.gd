@@ -84,7 +84,12 @@ func _init() -> void:
 	_h(L.transfer_raporu().any(func(r): return "transfer yasağımız" in str(r[1])), "transfer görünümünde yasak notu yok")
 	var g_yasak := L.guven()
 	_h(L.md_guven() <= -6.0, "yasakta güven cezası")
+	# bu haftanın oyuncusunu maç kadrosuna alacak alıcı çıkmayabilir (kadro verisine ve sezon sonucuna bağlı): yaz dönemi içinde birkaç hafta denenir
+	var dn := 0
 	L._teklif_uret(true)
+	while L.teklif().is_empty() and L.transfer_donemi() == 1 and dn < 4:
+		L.d.prim = 0; L.haftayi_simule(); L._teklif_uret(true); dn += 1
+	_h(L.md_yasak() and L.transfer_hak() == 0, "denerken yasak kalktı")
 	_h(not L.teklif().is_empty() and L.teklif_kabul(), "yasakta satış yapılamadı")
 	_h("transfer yasağı" in _rapor(L, "Denetim cezası"), "rapor yasak")
 	while L.transfer_donemi() != 2 and not L.bitti(): L.haftayi_simule()
