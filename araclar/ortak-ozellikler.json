@@ -227,7 +227,7 @@
       ],
       "cbm": [
         "src/ui/ayarlar.js",
-        "sesAyar"
+        "SA\\.muzik\\(\\)"
       ]
     },
     {
@@ -252,7 +252,7 @@
       ],
       "cbm": [
         "src/ui/ayarlar.js",
-        "data-act=\"grafik\""
+        "sat\\('grafik'"
       ],
       "not": "Emre, 21 Ara 2026. KM3: molada Grafik satırı (3B çözünürlük, MSAA, gölge; web'de ortak grafik-ayar.js ile eşit). CBM: Ayarlar'da Grafik satırı (legend-heads claude/grafik-ayari-cbm). İki taraf aynı onayla birleşince esit yapılır."
     },
