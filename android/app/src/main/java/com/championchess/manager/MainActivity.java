@@ -8,6 +8,16 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(android.os.Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // Android'in sistem yazı boyutu web görünümüne yansımasın (24 Ara 2026, Emre'nin tableti: büyük sistem yazısı
+        // üst şeridi ve sayfayı ekrandan taşırıyor, sayfa sola kayıyordu). Yazı boyutu oyunun kendi Ekran ölçeği ve temasıyla ayarlanır.
+        try {
+            if (getBridge() != null && getBridge().getWebView() != null) {
+                android.webkit.WebSettings s = getBridge().getWebView().getSettings();
+                s.setTextZoom(100);
+                s.setUseWideViewPort(true);
+                s.setLoadWithOverviewMode(false);
+            }
+        } catch (Exception e) { }
     }
     // SES KORUYUCU (Mr. Anduv! standardı, 22 Kas 2026): uygulamaya dönünce web sesini uyandır
     private int sesNesil = 0;
