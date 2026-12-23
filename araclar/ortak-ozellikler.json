@@ -308,6 +308,20 @@
         "."
       ],
       "not": "CBM 4.29.3 / 4.29.4 (23 Ara 2026): menajer ekranlarının düzeni. KM'de oyuncu profili ekranı yok, lig ekranı kendi düzeninde; maç motoru ve veri değişmedi."
+    },
+    {
+      "ad": "FM2010 2B saha (bütün maç üstten, numaralı oyuncular)",
+      "durum": "bekliyor",
+      "son": "2026-12-30",
+      "km": [
+        "km3/ana.gd",
+        "2B saha"
+      ],
+      "cbm": [
+        "src/mac/egik.js",
+        "FM2010 2B saha"
+      ],
+      "not": "CBM 4.29.9 Klasik görünümde varsayılan. KM3'e üstten dik (ortografik) kamera olarak girecek; CBM Modern görünümü de KM3'ten aldığı için oradan da açılır."
     }
   ]
 }
