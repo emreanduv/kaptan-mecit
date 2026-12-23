@@ -33,7 +33,7 @@
   // kupalar
   ['KUPALAR','CUPS'],['🏆 Kupalar','🏆 Cups'],['Bir kıta kupası ya da Kıtalar Arası Kupa seç, kulübünle tek maçlık elemelerde finale yürü. Berabere biterse uzatma ve penaltılar var. Maçı oynayabilir ya da simüle edebilirsin.','Pick a continental cup or the Intercontinental Cup and march to the final in single-match knockouts. Extra time and penalties if level. Play the match or simulate it.'],['Kıta kupaları · Kıtalar Arası Kupa','Continental cups · Intercontinental Cup'],['Kupanı ve kulübünü seç','Pick your cup and club'],['KUPA','CUP'],
   ['Yıldızlar Kupası','Stars Cup'],['Kondor Kupası','Condor Cup'],['Kuzey Yıldızı Kupası','North Star Cup'],['İpek Yolu Kupası','Silk Road Cup'],['Savana Kupası','Savanna Cup'],['Kıtalar Arası Kupa','Intercontinental Cup'],
-  ['ŞAMPİYONLAR LİGİ','LEAGUE OF CHAMPIONS'],['KONDOR KUPASI','CONDOR CUP'],['KUZEY YILDIZI KUPASI','NORTH STAR CUP'],['İPEK YOLU KUPASI','SILK ROAD CUP'],['SAVANA KUPASI','SAVANNA CUP'],['KITALAR ARASI KUPA','INTERCONTINENTAL CUP'],
+  ['KONDOR KUPASI','CONDOR CUP'],['KUZEY YILDIZI KUPASI','NORTH STAR CUP'],['İPEK YOLU KUPASI','SILK ROAD CUP'],['SAVANA KUPASI','SAVANNA CUP'],['KITALAR ARASI KUPA','INTERCONTINENTAL CUP'],
   ['Güney Amerika','South America'],['Kuzey Amerika','North America'],['Dünya','World'],
   ['tek maçlık eleme, berabere biterse uzatma ve penaltılar','single-match knockout, extra time and penalties if level'],['kıta kupalarının en güçlü kulüpleri','the strongest clubs of the continental cups'],
   ['KUPAYA BAŞLA','START THE CUP'],['MAÇI SİMÜLE ET','SIMULATE MATCH'],['KUPAYI BIRAK','QUIT THE CUP'],['YENİ KUPA','NEW CUP'],['EMİN MİSİN? KUPA SİLİNİR · BİR DAHA BAS','SURE? THE CUP WILL BE DELETED · TAP AGAIN'],
