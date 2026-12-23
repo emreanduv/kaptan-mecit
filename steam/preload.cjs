@@ -7,4 +7,5 @@ contextBridge.exposeInMainWorld('cbmMasaustu', {
   cikis: () => ipcRenderer.invoke('cbm:cikis'),
   basarim: ad => ipcRenderer.invoke('cbm:basarim', ad),
   steam: () => ipcRenderer.invoke('cbm:steam'),
+  olcek: (w, h) => ipcRenderer.invoke('cbm:olcek', w, h),   // Ekran ölçeği: 0,0 = otomatik
 });
