@@ -59,6 +59,7 @@ func _init() -> void:
 	_h(L.kulup_raporu().any(func(x): return str(x[1]) == "Medya baskısı"), "kulüp raporunda medya")
 	# itirazı zorla dene (bu sezon kırmızı gelmediyse)
 	if not itiraz_ok:
+		L.d.kartg = (L.d.kartg as Array).filter(func(g): return int(g[0]) != int(L.d.hafta))   # bu haftanın gerçek kırmızısı (rastgele) zorlanan denemeyi bozmasın
 		L.d.ceza["X. Test"] = 2; L.d.kartg.append([int(L.d.hafta), "X. Test", "K", 2])
 		_h(L.itiraz_adaylari() == ["X. Test"], "itiraz adayı"); L.itiraz_et(); _h(L.ceza_kalan("X. Test") in [1, 2], "itiraz")
 	# kural kalıcılığı ve etkileri
