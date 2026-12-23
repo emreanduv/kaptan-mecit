@@ -268,6 +268,46 @@
         "textContent !== v\\) el\\.textContent = v"
       ],
       "not": "KM 2ef5bf9 (21 Ara 2026); CBM 4.29.1 (legend-heads cbm4-kaynak claude/cbm-g155-gozcu, kaptan-mecit champion-beta claude/cbm-4-29-1-gozcu, 22 Ara 2026). Gözcü döngüsü kapanır (Malazgirt 58 → 20 kare/sn dersi)."
+    },
+    {
+      "ad": "Dil sorusu her açılışta (güncellemeden sonra da)",
+      "durum": "esit",
+      "km": [
+        "km3/ana.gd",
+        "func _dil_sor_gerek"
+      ],
+      "cbm": [
+        "src/main.js",
+        "cbm4\\.oturum"
+      ],
+      "not": "Emre'nin CBM TestFlight bildirimi (CBM 4.29.5, legend-heads #31, 23 Ara 2026). KM karşılığı claude/km-dil-her-acilis: her açılışta sorulur, kayıtlı dil öne seçili; web'de aynı oturumdaki yeniden yüklenme ve ?dil= atlatır. Deneme km3/dene/dil_her_acilis_dene.gd."
+    },
+    {
+      "ad": "10 kayıt yuvası (FM gibi)",
+      "durum": "bekliyor",
+      "son": "2026-12-30",
+      "km": [
+        "km3/motor/kariyer.gd",
+        "const SAYI := 10"
+      ],
+      "cbm": [
+        "src/ui/kayitlarEkran.js",
+        "YUVA_SAYI"
+      ],
+      "not": "Emre: 'kayıtlar sınırsız birikiyor, 10 slot olsun' (CBM 4.29.6, legend-heads #32, 23 Ara 2026). KM'de 3 kariyer yuvası var (G148); 10'a çıkması KARİYERLER ekranının telefonda kaydırılması ve VR satırlarıyla birlikte yapılır (Issue)."
+    },
+    {
+      "ad": "Oyuncu profili özelliklerle açılır (FM2010) · telefonda FM2010 düzeni",
+      "durum": "uymaz",
+      "km": [
+        "",
+        ""
+      ],
+      "cbm": [
+        "src/ui/ekranlar.js",
+        "."
+      ],
+      "not": "CBM 4.29.3 / 4.29.4 (23 Ara 2026): menajer ekranlarının düzeni. KM'de oyuncu profili ekranı yok, lig ekranı kendi düzeninde; maç motoru ve veri değişmedi."
     }
   ]
 }
