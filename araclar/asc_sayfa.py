@@ -47,6 +47,7 @@ if info:
     for l in ils:
         out.setdefault('ad',{})[l['attributes']['locale']]=l['attributes'].get('name')
         at={'subtitle':dil(l['attributes']['locale'])['subtitle']}
+        if dil(l['attributes']['locale']).get('name'): at['name']=dil(l['attributes']['locale'])['name']   # mağaza adı da metin.json'dan (tek isim)
         if gz and not l['attributes'].get('privacyPolicyUrl'): at['privacyPolicyUrl']=gz
         r=api('PATCH',f'v1/appInfoLocalizations/{l["id"]}',{'data':{'type':'appInfoLocalizations','id':l['id'],'attributes':at}})
         if r is not None: ok('alt başlık '+l['attributes']['locale'])
