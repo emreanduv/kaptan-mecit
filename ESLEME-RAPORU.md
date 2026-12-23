@@ -1,13 +1,8 @@
 # KM ↔ CBM eşleme raporu
 
-23.12.2026 14:50 (İstanbul) · durum: **KIRMIZI**
+23.12.2026 14:54 (İstanbul) · durum: **SARI**
 
 Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak kümenin iki tarafa da yansıyıp yansımadığını denetler. Kaynak: `araclar/esleme-denetimi.py`, iş akışı `esleme-denetimi.yml` (her gün, her main/champion-4 gönderiminde).
-
-## Kritik (düzeltilmeden yayın yok)
-
-- ✗ Ortak özellik "Ayarlar: Müzik / Ses efektleri aç-kapa (G150)" CBM'te yok → karşı tarafa derç edilmeden yayın yok.
-- ✗ Ortak özellik "Grafik ayarı: Otomatik / Düşük / Orta / Yüksek (G152)" CBM'te yok → karşı tarafa derç edilmeden yayın yok.
 
 ## Uyarı
 
@@ -28,4 +23,4 @@ Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak k
 - ✓ Reklam panoları (32) iki tarafta aynı.
 - ✓ KM: Türkçe yazı ve iOS işaretleri doğru.
 - ✓ CBM: Türkçe yazı ve iOS işaretleri doğru.
-- ✓ Ortak özelliklerden 20/22 tanesi iki tarafta da var.
+- ✓ Ortak özelliklerden 22/22 tanesi iki tarafta da var.
