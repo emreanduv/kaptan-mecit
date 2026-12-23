@@ -197,8 +197,10 @@ func _ready() -> void:
 		else: lig._is_kovul("hafta")
 	if _arg.has("ligprim") and lig.var_mi():   # deneme: sıradaki maç için galibiyet primi, ör. --ligprim=2 (0.16.0)
 		lig.d.prim = int(_arg.ligprim); lig.prim_degistir(0)
-	# ilk açılış: dil sorusu (CBM izleme modunda, VR'de — orada menüde Dil / Language satırı var — ve denemelerde sorulmaz)
-	if not vr and not _arg.has("dil") and not _arg.has("dilsorma") and not _dis_mi() and not Dil.secildi():
+	# açılışta dil sorusu: her açılışta, güncellemeden sonra da (CBM 4.29.5 karşılığı, Emre'nin TestFlight bildirimi 23 Ara 2026);
+	# web'de yalnız aynı oturumdaki yeniden yüklenmede ve adreste ?dil= varsa atlanır. CBM izleme modunda, VR'de (orada menüde
+	# Dil / Language satırı var) ve denemelerde sorulmaz.
+	if not vr and not _arg.has("dil") and not _arg.has("dilsorma") and not _dis_mi() and _dil_sor_gerek():
 		_dil_sor.call_deferred()
 	if _arg.has("molaac"): menu_goster.call_deferred(true)
 	if _arg.has("saat"): sec_saat.select(int(_arg.saat)); saat_uygula(int(_arg.saat))
@@ -2069,8 +2071,16 @@ func _yerlesim() -> void:
 func _dil_yaz() -> void:
 	if dil_dugme: dil_dugme.text = "Dil / Language: " + Dil.ad()
 
-# İlk açılışta dil sorusu (Mr. Anduv! standardı 9: ilk ekranda sorulur, atlanmaz; Türkçe öne seçili).
+# Açılışta dil sorusu (Mr. Anduv! standardı 9: ilk ekranda sorulur, atlanmaz; ilk açılışta Türkçe öne seçili, sonra kayıtlı dil).
 var _dil_perde: Control = null
+const DIL_OTURUM_JS := "(function(){try{return sessionStorage.getItem('km3_dil_soruldu')||''}catch(e){return ''}})()"
+func _dil_sor_gerek() -> bool:
+	if OS.has_feature("web"):
+		var q = JavaScriptBridge.eval("new URLSearchParams(location.search).get('dil') || ''", true)
+		if q is String and q != "": return false
+		var o = JavaScriptBridge.eval(DIL_OTURUM_JS, true)
+		if o is String and o == "1": return false
+	return true
 func _dil_sor() -> void:
 	_dil_perde = ColorRect.new()
 	(_dil_perde as ColorRect).color = Color(0.02, 0.04, 0.05, .78)
@@ -2103,16 +2113,17 @@ func _dil_sor() -> void:
 		b.add_theme_stylebox_override("focus", odak)
 		b.pressed.connect(_dil_secildi.bind(d[1]))
 		h.add_child(b)
-		if ilk == null: ilk = b
+		if ilk == null or (Dil.secildi() and d[1] == Dil.en): ilk = b
 	var imza := Label.new(); imza.text = "Bir Mr. Anduv! yapımıdır."; imza.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	imza.add_theme_font_size_override("font_size", 15); imza.add_theme_color_override("font_color", Color(1, 1, 1, .7))
 	imza.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	v.add_child(imza)
 	ui.add_child(_dil_perde)
-	if ilk: ilk.grab_focus.call_deferred()    # Türkçe öne seçili: Enter / Boşluk / A ile onaylanır
+	if ilk: ilk.grab_focus.call_deferred()    # ilk açılışta Türkçe, sonra kayıtlı dil öne seçili: Enter / Boşluk / A ile onaylanır
 
 func _dil_secildi(ingilizce: bool) -> void:
-	Dil.ayarla(ingilizce)    # kaydedilir; bir dahaki açılışta sorulmaz, Ayarlar'daki Dil / Language düğmesiyle değişir
+	Dil.ayarla(ingilizce)    # kaydedilir (bir dahaki açılışta öne seçili gelir); Ayarlar'daki Dil / Language düğmesiyle de değişir
+	if OS.has_feature("web"): JavaScriptBridge.eval("try{sessionStorage.setItem('km3_dil_soruldu','1')}catch(e){}", true)
 	_dil_yaz()
 	for s in [sec_lig, sec_ev, sec_dep, sec_dz, sec_sure, sec_zor, sec_kam, sec_zih]:
 		if s: s.select(s.selected)

@@ -66,3 +66,5 @@ kadro_dinamik_dene.gd
 fm_mac_dene.gd
 # 19 Ara 2026 (KM 1.8.0): 1923 Yolu (motor/yol.gd).
 yol_dene.gd
+# 23 Ara 2026: dil sorusu her açılışta (CBM 4.29.5 karşılığı).
+dil_her_acilis_dene.gd
