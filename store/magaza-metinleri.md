@@ -22,7 +22,7 @@ Futbol oyunu: 3B stadyum, 28 lig, kupalar, düzenleme modu, haftalık kadrolar
 3B ve retro futbol, 28 lig
 
 **Anahtar kelimeler (App Store, en fazla 100 karakter)**
-futbol,futbol oyunu,maç,lig,kupa,kariyer,retro,3d,stadyum,kadro,editör,penaltı,süper lig,kafa,çalım
+futbol,futbol oyunu,maç,lig,kupa,kariyer,retro,3d,stadyum,kadro,editör,penaltı,kafa,çalım
 
 **Uzun açıklama**
 Kaptan Mecit, telefonda gerçek maç hissi veren bir futbol oyunu: üç boyutlu stadyumda 11'e 11 oyna ya da yukarıdan bakışlı retro Klasik görünümü seç. Dört kıtada 28 lig, kıta kupaları ve Kıtalar Arası Kupa, lig kariyeri ve her hafta güncellenen kadrolar.
