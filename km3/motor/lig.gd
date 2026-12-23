@@ -4321,10 +4321,7 @@ func _transfer_guc(k := -1) -> void:   # transferden sonra: satan kulübün ve b
 		var tam := float(Taktik.kadro_kur(takim(s), lid).get("guc", d.guc[s]))   # oyuncu satan kulüp güçlenmez (asistanın diziliş tercihi yüzünden ham puan artabiliyor)
 		d.guc[s] = snappedf(float(kd.get("guc", tam)) if not al.is_empty() else minf(tam, float(kd.get("guc", tam))), .01); d.golcu[s] = _golcu_listesi(kd)
 	var bk := Taktik.kadro_kur(takim(biz()), lid, "", giden_adlar(), transfer_ek())   # bizim taban gücümüz (gençlerin katkısı altyapi_etki'de)
-	var bg := float(bk.get("guc", d.guc[biz()]))
-	if not giden_adlar().is_empty():   # oyuncu satmak bizi de güçlendirmez (asistanın diziliş tercihi ham puanı artırabiliyordu; satan kulüplerdeki kuralın aynısı, 23 Ara 2026)
-		bg = minf(bg, float(Taktik.kadro_kur(takim(biz()), lid, "", [], transfer_ek()).get("guc", bg)))
-	d.guc[biz()] = snappedf(bg, .01)
+	d.guc[biz()] = snappedf(float(bk.get("guc", d.guc[biz()])), .01)
 	d.golcu[biz()] = _golcu_listesi(_kadro(true))
 
 func _transfer_devret(tr: Array, tg: Array = []) -> void:   # yeni sezon: transfer edilenler kadroda kalır, satılanlar alıcıda
@@ -4469,7 +4466,9 @@ func _sat(x: Dictionary, bedel: float, dur: String) -> void:
 	if not d.has("tg"): d.tg = []
 	d.tg.append({"n": x.n, "m": x.m, "y": x.y, "ca": x.ca, "no": x.no, "k": int(x.k), "kid": str(takim(int(x.k)).id), "b": x.b, "h": int(d.hafta), "s": int(d.sezon)})
 	d.kasa = snappedf(kasa() + float(x.b), .001); _mal_ekle("ts", float(x.b))
+	var g0 := float(d.guc[biz()])
 	_transfer_guc(int(x.k))
+	d.guc[biz()] = minf(float(d.guc[biz()]), g0)   # oyuncu satmak bizi güçlendirmez (asistanın diziliş tercihi ham puanı artırabiliyordu; satan kulüplerdeki kuralın aynısı, 23 Ara 2026)
 
 func teklif_kabul() -> bool:
 	var x := teklif()
