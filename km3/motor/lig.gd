@@ -4321,7 +4321,10 @@ func _transfer_guc(k := -1) -> void:   # transferden sonra: satan kulübün ve b
 		var tam := float(Taktik.kadro_kur(takim(s), lid).get("guc", d.guc[s]))   # oyuncu satan kulüp güçlenmez (asistanın diziliş tercihi yüzünden ham puan artabiliyor)
 		d.guc[s] = snappedf(float(kd.get("guc", tam)) if not al.is_empty() else minf(tam, float(kd.get("guc", tam))), .01); d.golcu[s] = _golcu_listesi(kd)
 	var bk := Taktik.kadro_kur(takim(biz()), lid, "", giden_adlar(), transfer_ek())   # bizim taban gücümüz (gençlerin katkısı altyapi_etki'de)
-	d.guc[biz()] = snappedf(float(bk.get("guc", d.guc[biz()])), .01)
+	var bg := float(bk.get("guc", d.guc[biz()]))
+	if not giden_adlar().is_empty():   # oyuncu satmak bizi de güçlendirmez (asistanın diziliş tercihi ham puanı artırabiliyordu; satan kulüplerdeki kuralın aynısı, 23 Ara 2026)
+		bg = minf(bg, float(Taktik.kadro_kur(takim(biz()), lid, "", [], transfer_ek()).get("guc", bg)))
+	d.guc[biz()] = snappedf(bg, .01)
 	d.golcu[biz()] = _golcu_listesi(_kadro(true))
 
 func _transfer_devret(tr: Array, tg: Array = []) -> void:   # yeni sezon: transfer edilenler kadroda kalır, satılanlar alıcıda
