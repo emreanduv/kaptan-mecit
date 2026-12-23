@@ -21,7 +21,7 @@ iap = var and var['data'] and var['data'][0]
 if not iap:
     r = api('POST', 'v2/inAppPurchases', {'data': {'type': 'inAppPurchases', 'attributes': {
         'name': 'Tam Sürüm', 'productId': URUN, 'inAppPurchaseType': 'NON_CONSUMABLE', 'familySharable': False,
-        'reviewNote': 'One-time Full Version unlock. The first half of the first season is free; the Full Version unlocks the rest of the season, later seasons and Challenge Mode. To find it: Main menu > "Full Version" button, or Settings > Full Version > Buy. "Restore purchase" is in the same window and in Settings.'},
+        'reviewNote': 'One-time Full Version unlock. The first 38 matches are free; the Full Version unlocks every match after that, later seasons and Challenge Mode. To find it: Main menu > "Full Version" button, or Settings > Full Version > Buy. "Restore purchase" is in the same window and in Settings.'},
         'relationships': {'app': {'data': {'type': 'apps', 'id': AID}}}}})
     iap = r and r['data']
 out['urun'] = iap and [iap['id'], iap['attributes'].get('state')]
