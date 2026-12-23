@@ -15,7 +15,6 @@ def api(m,p,b=None):
 KM=BUNDLE=='com.anduv.kaptanmecit'
 M=json.load(open('store/km/metin.json' if KM else 'store/champion/metin.json'))
 def dil(loc): return M['tr'] if loc.startswith('tr') else M['en']
-SIRA=['4-mac','8-macsonu','3-taktik','2-genel','6-sd','5-lig','7-posta','1-menu']
 APP=api('GET',f'v1/apps?filter[bundleId]={BUNDLE}')['data'][0]; AID=APP['id']; AD=APP['attributes']['name']
 vs=api('GET',f'v1/apps/{AID}/appStoreVersions?filter[platform]=IOS&limit=10')['data']
 v=next((x for x in vs if x['attributes']['appStoreState'] in ('PREPARE_FOR_SUBMISSION','DEVELOPER_REJECTED','REJECTED','METADATA_REJECTED')),None)
@@ -77,10 +76,10 @@ if EKRAN:
                 r=api('POST','v1/appScreenshotSets',{'data':{'type':'appScreenshotSets','attributes':{'screenshotDisplayType':disp},'relationships':{'appStoreVersionLocalization':{'data':{'type':'appStoreVersionLocalizations','id':l['id']}}}}})
                 if not r: continue
                 SID=r['data']['id']
-            if KM:
-                import glob
-                n=yukle(SID,sorted(glob.glob(f"store/km/ekran/{on}-{'tr' if l['attributes']['locale'].startswith('tr') else 'en'}-*.jpg")))
-            else: n=yukle(SID,[f'store/champion/ekran/{on}-{k}.png' for k in SIRA])
+            import glob
+            dl='tr' if l['attributes']['locale'].startswith('tr') else 'en'
+            if KM: n=yukle(SID,sorted(glob.glob(f"store/km/ekran/{on}-{dl}-*.jpg")))
+            else: n=yukle(SID,sorted(glob.glob(f"store/champion/ekran/{on}-{dl}-*.png")))   # açıklamalı set (P19), dile göre
             ok(f'{l["attributes"]["locale"]} {on}: {n} görsel')
         time.sleep(1)
     # işlenme durumu
