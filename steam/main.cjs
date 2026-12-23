@@ -32,8 +32,18 @@ function ac() {
   });
   const yaz = () => { if (!win || win.isDestroyed()) return; const b = win.getNormalBounds(); try { fs.writeFileSync(pencereDosya(), JSON.stringify({ x: b.x, y: b.y, w: b.width, h: b.height, tam: win.isFullScreen(), buyuk: win.isMaximized() })); } catch {} };
   win.on('close', yaz);
+  win.on('resize', olcekUygula); win.webContents.on('did-finish-load', olcekUygula);
 }
 
+/* Ekran ölçeği (Ayarlar → 🖥 Ekran ölçeği): arayüz seçilen çözünürlükteymiş gibi büyür (800×600 en büyük). Pencere boyu değişince yeniden hesaplanır. */
+let olcek = [0, 0];
+function olcekUygula() {
+  if (!win || win.isDestroyed()) return;
+  const [w, h] = olcek, [cw, ch] = win.getContentSize();
+  const z = w ? Math.max(1, Math.min(3, Math.min(cw / w, ch / h))) : 1;
+  win.webContents.setZoomFactor(z);
+}
+ipcMain.handle('cbm:olcek', (_e, w, h) => { olcek = [+w || 0, +h || 0]; olcekUygula(); return win?.webContents.getZoomFactor(); });
 ipcMain.handle('cbm:tamEkran', (_e, v) => { if (win) win.setFullScreen(v == null ? !win.isFullScreen() : !!v); return win?.isFullScreen(); });
 ipcMain.handle('cbm:cikis', () => app.quit());
 ipcMain.handle('cbm:basarim', (_e, ad) => STEAM.basarim(ad));
