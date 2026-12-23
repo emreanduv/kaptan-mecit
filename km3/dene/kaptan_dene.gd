@@ -67,7 +67,7 @@ func _init() -> void:
 		if not I2.has(yeni):
 			if not L2.serbestler().any(func(x): return str(x.n) == yeni): hata += 1; print("HATA kaptan ilk 11'de değil ama ayrılmadı ", yeni)
 			if I2.has(yrd): yeni = yrd
-			else: yeni = L2.kaptan()[0]
+			else: yeni = L2._kaptan_oner()   # ikisi de ayrıldıysa beklenen, kaptan()'dan bağımsız hesaplanır (aynı fonksiyonla kıyas sahte yeşil olurdu)
 		if L2.kaptan()[0] != yeni: hata += 1; print("HATA yeni sezon kaptan ", L2.kaptan(), " beklenen ", yeni)
 		L2.haftayi_simule()
 		var hb := ""
