@@ -1369,7 +1369,7 @@ func yayin_sira_odemesi(s: int) -> float:   # sezon sonu sıralama ödemesi (s. 
 	var n: int = (d.takimlar as Array).size()
 	var pay := 1.0 if kural("yayin") else float(n - s + 1) / (float(n + 1) / 2.0)
 	return maas_butcesi() * .6 * YAYIN_PAY[2] * pay
-func yayin_kaynak() -> String: return "premierleague.com (50/25/25)" if _tk_lig() == "en" else _hb("tahmin (Premier League modeli)", "estimate (Premier League model)")
+func yayin_kaynak() -> String: return _hb("resmî lig dağıtımı (50/25/25)", "official league split (50/25/25)") if _tk_lig() == "en" else _hb("tahmin (İngiltere ligi modeli)", "estimate (English league model)")
 func bilet_geliri() -> float: return maas_butcesi() * .4 / maxf(1.0, hafta_sayisi() / 2.0) * (.55 + taraftar() / 133.0)   # nabız 60 → ≈1
 func _maliye_isle() -> void:   # haftanın sonunda (hafta_bitir; skorlar yazıldıktan sonra, hafta ilerlemeden)
 	var w := int(d.hafta); var k0 := kasa(); var k := k0
@@ -4120,7 +4120,7 @@ func kulup_kadro(i: int) -> Dictionary:   # öteki kulüplerin kadrosu (bize sat
 # Manager verisiyle aynı (tr, en, es, it, de, fr, nl, be, pt, br, sa); listede olmayan ligler: "tahmin" (1 Temmuz – 1 Eylül, 2 Ocak – 1 Şubat).
 # Kariyer sezon öncesinde başladığı için ilk haftadan önce yaz dönemi her ligde açıktır.
 const TAKVIM := {   # lig: [başlangıç, bitiş, devre arası başı, devre arası sonu, kaynak]
-	"tr": ["08-14", "05-23", "12-21", "01-15", "TFF 2026-27"], "en": ["08-22", "05-30", "", "", "premierleague.com 2026/27"],
+	"tr": ["08-14", "05-23", "12-21", "01-15", "resmî fikstür 2026-27"], "en": ["08-22", "05-30", "", "", "resmî fikstür 2026/27"],
 	"es": ["08-16", "05-23", "", "", "tahmin"], "it": ["08-23", "05-30", "", "", "tahmin"], "de": ["08-28", "05-22", "12-21", "01-08", "tahmin"],
 	"fr": ["08-21", "05-22", "12-21", "01-02", "tahmin"], "pt": ["08-09", "05-16", "", "", "tahmin"], "nl": ["08-08", "05-16", "12-21", "01-10", "tahmin"],
 	"be": ["07-24", "05-16", "", "", "tahmin"], "at": ["07-31", "05-23", "12-14", "02-06", "tahmin"], "gr": ["08-22", "05-16", "", "", "tahmin"],
@@ -4197,7 +4197,9 @@ func ara_bas_hafta() -> int:   # ara dönemin açık olduğu ilk hafta (yoksa -1
 	for w in hafta_sayisi():
 		if donem_h(w) == 2: return w
 	return -1
-func takvim_kaynak() -> String: return str(TAKVIM.get(_tk_lig(), ["", "", "", "", "tahmin"])[4])
+func takvim_kaynak() -> String:
+	var k := str(TAKVIM.get(_tk_lig(), ["", "", "", "", "tahmin"])[4])
+	return _hb(k, k.replace("resmî fikstür", "official fixtures").replace("tahmin", "estimate"))
 
 func transfer_donemi() -> int:   # 0 kapalı, 1 yaz, 2 ara transfer (G63: gerçek kayıt dönemleri)
 	if not var_mi() or bitti(): return 0
