@@ -1,4 +1,4 @@
-# 2B saha kamerası ve Ekran ölçeği (24 Ara 2026; PR #131 ChatGPT incelemesi): godot --headless --path km3 -s dene/kamera_2b_olcek_dene.gd
+# 2B saha kamerası ve Ekran ölçeği (24 Ara 2026; PR #131 ChatGPT incelemesi): XDG_DATA_HOME=$(mktemp -d) godot --headless --path km3 -s dene/kamera_2b_olcek_dene.gd
 # 2B tepeden kamerada ileri yön sıfır değil (W/S ve dikey çubuk çalışır), 3B'de eskisi gibi; numara rengi formaya göre okunur
 # (#f36c21 turuncuda siyah); Verilerimi sil açık oturumdaki Ekran ölçeğini Otomatik'e döndürür.
 extends SceneTree
@@ -31,10 +31,14 @@ func _initialize() -> void:
 	# numara rengi
 	_h(a._kontrast(Color("#f36c21"), Color.BLACK) > a._kontrast(Color("#f36c21"), Color.WHITE), "turuncuda beyaz seçilir")
 	_h(a._kontrast(Color("#0b2a5b"), Color.WHITE) >= 4.5, "lacivertte beyaz okunmuyor")
-	# Verilerimi sil → ölçek Otomatik
-	a.olcek_sec = "800x600"
-	a.mola.veri_sil(); a.mola.veri_sil()
-	_h(a.olcek_sec == "oto", "Verilerimi sil ölçeği sıfırlamadı: " + str(a.olcek_sec))
+	# Verilerimi sil → ölçek Otomatik. Silme gerçek user:// kayıtlarını siler: yalnız ayrı veri klasöründe
+	# (XDG_DATA_HOME, km3-regresyon.sh böyle çalıştırır) denenir, oyuncunun kendi kariyerine dokunulmaz.
+	if OS.get_environment("XDG_DATA_HOME") != "":
+		a.olcek_sec = "800x600"
+		a.mola.veri_sil(); a.mola.veri_sil()
+		_h(a.olcek_sec == "oto", "Verilerimi sil ölçeği sıfırlamadı: " + str(a.olcek_sec))
+	else:
+		print("not: XDG_DATA_HOME yok, Verilerimi sil denemesi atlandı (gerçek kayıtlar korunur)")
 	a.queue_free()
 	await _bekle(3)
 	print("kamera_2b_olcek_dene: ", "TAMAM" if hata == 0 else "%d HATA" % hata)

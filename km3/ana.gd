@@ -1709,7 +1709,7 @@ func _ikib_ciz() -> void:
 	var fs := int(clampf(r * 1.15, 10.0, 17.0))
 	var b = M.ball
 	for p in M.P:
-		if p.inj: continue     # sahada değil (CBM: çıkan / atılan oyuncu son yerinde kalmasın)
+		if p.inj and M is DisMac: continue     # CBM: inj = sahadan çıkan / atılan (son yerinde kalmasın); KM3 maçında sakat oyuncu sahada kalabilir
 		var e := kam.unproject_position(W(p.x, p.y))
 		var kit: Dictionary = M.T[p.team].kit
 		var gk: bool = p.role == "G"
