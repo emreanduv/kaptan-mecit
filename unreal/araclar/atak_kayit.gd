@@ -17,6 +17,7 @@ var n := 0
 var iz: PackedFloat32Array
 var boy := 0
 var hazir := false
+var kuruldu := false
 
 func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -35,6 +36,11 @@ func _process(_dt: float) -> bool:
 	n += 1
 	if n < 5: return false
 	if not hazir:
+		if arg.kip == "ciz" and not kuruldu:      # pencereli açılışta gösterim maçı rastgele takımla kurulabiliyor: kayıttaki maçı kur
+			kuruldu = true; n = 0
+			var lg: String = ana.veri.ligler[0].id
+			ana._mac_kur(Taktik.kadro_kur(ana._takim(0, 0), lg, "", [], [], false), Taktik.kadro_kur(ana._takim(0, 1), lg, "", [], [], false), 4, 1, true)
+			return false
 		hazir = true
 		_kisi_bul(ana.dunya, kisiler)
 		ana.ui.visible = false
@@ -158,6 +164,7 @@ func _ciz_hazirla() -> bool:
 	if int(o.kisi) != kisiler.size():
 		push_error("ATAK kisi sayisi tutmuyor %d %d" % [int(o.kisi), kisiler.size()]); quit(1); return true
 	ana.set_process(false); ana.isaret.visible = false
+	print("CIZIM kit ", ana.M.T[0].kit, ana.M.T[1].kit)
 	ck = int(arg.get("ilk", "0"))
 	_uygula(ck)
 	return false
