@@ -7,7 +7,9 @@
 #include "Engine/Font.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/GameUserSettings.h"
 #include "GameFramework/PlayerController.h"
+#include "Engine/Engine.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -41,6 +43,10 @@ void AKmOyun::BeginPlay()
 	UE_LOG(LogKm, Display, TEXT("KMOYUN hazır: biz %d onlar %d kaleci %d top %d klip %d tohum %d"), Biz.Num(), Onlar.Num(), Kaleci != nullptr, TopAktor != nullptr, bVeri, Tohum);
 	if (USoundWave* S = LoadObject<USoundWave>(nullptr, TEXT("/Game/KM/Ses/ugultu.ugultu"))) { S->bLooping = true; Ugultu = UGameplayStatics::SpawnSound2D(this, S, .5f); }
 	if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->SetInputMode(FInputModeGameOnly()); PC->bShowMouseCursor = false; }
+#if !WITH_EDITOR
+	int32 Gen = 0; if (!FParse::Value(FCommandLine::Get(), TEXT("ResX="), Gen))      // pencere: 1600x900, dikey eşitleme açık
+		if (UGameUserSettings* A = GEngine ? GEngine->GetGameUserSettings() : nullptr) { A->SetScreenResolution(FIntPoint(1600, 900)); A->SetFullscreenMode(EWindowMode::Windowed); A->SetVSyncEnabled(true); A->ApplyResolutionSettings(false); A->ApplyNonResolutionSettings(); }
+#endif
 	Grafik();
 	if (!Biz.Num() || !Onlar.Num() || !Kaleci || !TopAktor || !bVeri) { UE_LOG(LogKm, Error, TEXT("KMOYUN sahne eksik")); SetActorTickEnabled(false); return; }
 	AtakKur(); Asama = EKmAsama::Karsilama; AsamaT = 0;

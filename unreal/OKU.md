@@ -33,6 +33,6 @@ Aynı stat ve oyuncularla 10 ataklık küçük bir oyun: 3'e 3 + kaleci, atak ba
 - Tuşlar: WASD/yön koş, Shift depar, Boşluk basılı tut–bırak şut (yönle köşe), E pas, C kamera, G görüntü kalitesi, R baştan, Esc çıkış.
   Oyun kolu: sol çubuk, RT depar, B şut, A pas, Y kamera.
 - Hareketler `km3/veri/hareket.json`dan, sesler `km3/ses/klip`ten gelir; duruşu C++ hesaplar. Tribün sesi Gregor Quendel (CC BY 4.0), açılış ekranında yazar.
-- Hız (M2 Pro, 1080p): paketlenmiş uygulamada hızlı kip ortanca 11,9 ms (84 kare/sn). Editör ikilisiyle ekran dışı: hızlı kip ortanca 18,4 ms (54 kare/sn), `G` ile kaliteli kip 32,6 ms (31 kare/sn).
+- Hız (M2 Pro), paketlenmiş uygulamada hızlı kip: 1600×900 (varsayılan pencere) ortanca 15,0 ms (67 kare/sn), 1080p 18,8 ms (53). 1080p editör ikilisiyle ekran dışı: hızlı kip ortanca 18,4 ms (54 kare/sn), `G` ile kaliteli kip 32,6 ms (31 kare/sn).
   Lumen ikisinde de kapalı; açıkken kaliteli kip 69 ms idi.
 - Yapılmadı: oyun koluyla deneme, telefon, Windows/Linux, Dell. Maç motorunun (KM3) kuralları taşınmadı; bu yalnız his denemesidir.

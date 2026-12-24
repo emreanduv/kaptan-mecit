@@ -33,7 +33,6 @@ case "$is" in
     # mağazadaki oyundan ayrı kimlik; yerel deneme olduğu için korumalı alan yok
     printf '\n[/Script/MacTargetPlatform.XcodeProjectSettings]\nBundleIdentifier=com.anduv.kaptanmecit.unrealdeneme\nPremadeMacEntitlements=(FilePath="")\nShippingSpecificMacEntitlements=(FilePath="")\n' >> "$C/proje/Config/DefaultEngine.ini"
     printf '\n[/Script/UnrealEd.ProjectPackagingSettings]\n+MapsToCook=(FilePath="/Game/KM/Oyun")\n+DirectoriesToAlwaysCook=(Path="/Game/KM/Ses")\n+DirectoriesToAlwaysStageAsUFS=(Path="KM/Veri")\n' >> "$C/proje/Config/DefaultGame.ini"
-    printf '[/Script/Engine.GameUserSettings]\nResolutionSizeX=1920\nResolutionSizeY=1080\nLastUserConfirmedResolutionSizeX=1920\nLastUserConfirmedResolutionSizeY=1080\nFullscreenMode=2\nLastConfirmedFullscreenMode=2\nPreferredFullscreenMode=1\nbUseVSync=True\nVersion=5\n' > "$C/proje/Config/DefaultGameUserSettings.ini"
     "$UK/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$P" -platform=Mac -clientconfig=Development -build -cook -stage -package -pak -iostore -compressed -archive -archivedirectory="$C/paket" -map=/Game/KM/Oyun -nop4 -utf8output -unattended > "$C/paket.log" 2>&1 || { grep -m15 -iE 'error' "$C/paket.log"; exit 1; }
     find "$C/paket" -name '*.app' -maxdepth 3 ;;
   *) sed -n 2,8p "$0"; exit 2 ;;
