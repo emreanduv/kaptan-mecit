@@ -70,3 +70,5 @@ yol_dene.gd
 dil_her_acilis_dene.gd
 # 24 Ara 2026: Genel bakış sağlık ekibi kartı (CBM 4.29.7 karşılığı).
 saglik_karti_dene.gd
+# 24 Ara 2026: 2B kamera ileri yönü, numara kontrastı, Verilerimi sil → Ekran ölçeği (PR #131 incelemesi).
+kamera_2b_olcek_dene.gd
