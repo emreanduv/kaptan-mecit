@@ -1172,6 +1172,17 @@ func sakatlik_metni() -> String:
 	for ad in sakatlar(): c.append("%s (%s, %s)" % [ad, sakatlik_adi(int(d.sak[ad][1])).to_lower(), _mac_metni(sakat_kalan(ad))])
 	return _hb("Sakat: ", "Injured: ") + ", ".join(c)
 
+# Genel bakış "Sağlık ekibi" kartı (CBM 4.29.7 karşılığı): [[ad, sakatlık türü, "N maç"], ...] dönüşü en uzun olan üstte
+func saglik_satirlari() -> Array:
+	var r: Array = []
+	if not var_mi(): return r
+	for ad in sakatlar(): r.append([str(ad), sakatlik_adi(int(d.sak[ad][1])), _mac_metni(sakat_kalan(ad)), sakat_kalan(ad)])
+	r.sort_custom(func(x, y): return int(x[3]) > int(y[3]) or (int(x[3]) == int(y[3]) and str(x[0]) < str(y[0])))
+	return r.map(func(x): return [x[0], x[1], x[2]])
+func saglik_ozet() -> String:
+	var n := sakatlar().size() if var_mi() else 0
+	return _hb("herkes sağlam", "all fit") if n == 0 else (_hb("%d sakat", "%d injured") % n)
+
 # haberler: w (1'den) haftasının sakatlık satırları; w == 0 sezon başı
 func sakatlik_haberleri(w: int) -> Array:
 	var r: Array = []

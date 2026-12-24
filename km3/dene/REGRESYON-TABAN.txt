@@ -68,3 +68,5 @@ fm_mac_dene.gd
 yol_dene.gd
 # 23 Ara 2026: dil sorusu her açılışta (CBM 4.29.5 karşılığı).
 dil_her_acilis_dene.gd
+# 24 Ara 2026: Genel bakış sağlık ekibi kartı (CBM 4.29.7 karşılığı).
+saglik_karti_dene.gd

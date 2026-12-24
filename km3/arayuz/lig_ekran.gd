@@ -498,12 +498,25 @@ func _genel_panel() -> Control:
 		var hp := _kart(_t("BU HAFTA", "THIS WEEK"))
 		for ad in H: hp.get_child(0).add_child(_ic(_kayan(ad)))
 		sol.add_child(hp)
+	if not lig.bitti(): sol.add_child(_saglik_panel())   # CBM 4.29.7 karşılığı: sağlık ekibi tek bakışta
 	if lig.bitti(): pass
 	else: sol.add_child(_yonetim_panel())
 	if not lig.son_hafta.is_empty(): sol.add_child(_son_hafta_panel())
 	var tp := _tablo_panel(); tp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bx.add_child(tp)
 	return bx
+
+func _saglik_panel() -> Control:
+	var kp := _kart(_t("SAĞLIK EKİBİ  ·  ", "MEDICAL TEAM  ·  ") + lig.saglik_ozet().to_upper())
+	var v: VBoxContainer = kp.get_child(0)
+	var R := lig.saglik_satirlari()
+	if R.is_empty():
+		v.add_child(_ic(_etiket(_t("Sakat oyuncu yok.", "No injured players."), 15, SOLUK)))
+	for x in R:
+		var l := _etiket("%s  ·  %s  ·  %s" % [x[0], x[1], x[2]], 15, KIRMIZI)
+		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED     # oyuncu adı çevrilmez; metin dile göre Lig'de kurulur
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(_ic(l))
+	return kp
 
 func _mac_karti() -> Control:
 	var S := lig.satirlar()
