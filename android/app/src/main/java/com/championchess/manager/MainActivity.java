@@ -7,6 +7,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(android.os.Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        geriTusuKur();
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         // Android'in sistem yazı boyutu web görünümüne yansımasın (24 Ara 2026, Emre'nin tableti: büyük sistem yazısı
         // üst şeridi ve sayfayı ekrandan taşırıyor, sayfa sola kayıyordu). Yazı boyutu oyunun kendi Ekran ölçeği ve temasıyla ayarlanır.
@@ -38,6 +39,22 @@ public class MainActivity extends BridgeActivity {
                 w.postDelayed(r, 250);
                 w.postDelayed(r, 1000);
             }
+        } catch (Exception e) { }
+    }
+
+    // GERİ TUŞU (Mr. Anduv! standardı G158, Testers Community Ara 2026): geri tuşu oyunu birden kapatmaz.
+    // Oyun window.mrGeri() ile karar verir (menüde geri, oyunda mola, ana ekranda "Çıkılsın mı?"); 'cik' ya da işlev yoksa kapanır.
+    private void geriTusuKur() {
+        try {
+            final android.webkit.WebView w = getBridge().getWebView();
+            w.addJavascriptInterface(new Object() {
+                @android.webkit.JavascriptInterface public void cik() { runOnUiThread(() -> finish()); }
+            }, "MrAndroid");
+            getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+                @Override public void handleOnBackPressed() {
+                    w.evaluateJavascript("(window.mrGeri?window.mrGeri():'cik')", (r) -> { if (r == null || r.contains("cik")) finish(); });
+                }
+            });
         } catch (Exception e) { }
     }
 }
