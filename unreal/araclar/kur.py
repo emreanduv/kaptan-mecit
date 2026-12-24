@@ -70,7 +70,7 @@ KB = ('KB', 'CameraVectorWS')
 M = {}
 M['cim'] = malzeme('M_Cim', UVKOD + CIM + cizgi + '''puruz=lerp(.78,.9,as); parlak=.22; float e=.012; float2 q=w*70;
 float hx=k.g(q+float2(.5,0))-k.g(q-float2(.5,0)), hy=k.g(q+float2(0,.5))-k.g(q-float2(0,.5)); normal=normalize(float3(-hx*.55*Y,-hy*.55*Y+(s>.5?.10:-.10),1)); return c;''', [DUNYA, KB, SAHA], skal=[('Y', 1.0)], cikti=(('puruz', 1), ('parlak', 1), ('normal', 3)))
-M['obek'] = malzeme('M_CimObek', UVKOD + CIM + cizgi + 'float t=UV.y; c*=lerp(.42,1.5,t); c*=.8+.4*k.h(floor(UV.xx*420)+floor(w*2)); puruz=.62; parlak=.3; alt=c*float3(1.2,1.5,.5)*.6; return c;', [DUNYA, KB, SAHA, ('UV', 'TextureCoordinate')], cikti=(('puruz', 1), ('parlak', 1), ('alt', 3)),
+M['obek'] = malzeme('M_CimObek', UVKOD + 'float Y=0;' + CIM + cizgi + 'float t=UV.y; c*=lerp(.42,1.5,t); c*=.8+.4*k.h(floor(UV.xx*420)+floor(w*2)); puruz=.62; parlak=.3; alt=c*float3(1.2,1.5,.5)*.6; return c;', [DUNYA, KB, SAHA, ('UV', 'TextureCoordinate')], cikti=(('puruz', 1), ('parlak', 1), ('alt', 3)),
     ozellik={'shading_model': unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE, 'two_sided': True, 'used_with_instanced_static_meshes': True, 'used_with_nanite': True})
 IS = {'used_with_skeletal_mesh': True, 'two_sided': True}
 PS = ('P', 'PreSkinnedPosition')
@@ -92,8 +92,10 @@ for(int i=0;i<6;i++){float d=abs(dot(n,normalize(V[i]))); if(d>e){i2=e;e=d;} els
 # taraftar: her kişi kendi fazında kıpırdar; COS golden sonra yükselir
 mpc_y = '/Game/KM/M/MPC_Tribun'
 if el.does_asset_exist(mpc_y): el.delete_asset(mpc_y)
-WPO = 'float t=View.GameTime; float z=saturate(PL.z/60); float s=sin(t*(1.1+R)+R*40)*1.6*z; float zip=pow(abs(sin(t*(4.2+R*2.2)+R*31)),1.5)*COS*(16+16*frac(R*7)); return float3(s,s*.6*frac(R*13),zip);'
-def taraftar_mal(ad, kod): return malzeme(ad, 'puruz=.85; float q=frac(R*91.7); ' + kod, [('R', 'PerInstanceRandom'), ('PL', 'LocalPosition')], [('Renk', lin('a90432'))], [('COS', .12)], ozellik={'used_with_instanced_static_meshes': True, 'two_sided': True}, wpo=WPO)
+MPC = at.create_asset('MPC_Tribun', '/Game/KM/M', unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
+cs = unreal.CollectionScalarParameter(); cs.set_editor_property('parameter_name', 'Gol'); cs.set_editor_property('default_value', 0.0); MPC.set_editor_property('scalar_parameters', [cs]); el.save_loaded_asset(MPC)
+WPO = 'float t=View.GameTime; float z=saturate(PL.z/60); float s=sin(t*(1.1+R)+R*40)*1.6*z; float zip=pow(abs(sin(t*(4.2+R*2.2)+R*31)),1.5)*saturate(.06+GOL*COS)*(16+18*frac(R*7)); return float3(s,s*.6*frac(R*13),zip);'
+def taraftar_mal(ad, kod): return malzeme(ad, 'puruz=.85; float q=frac(R*91.7); ' + kod, [('R', 'PerInstanceRandom'), ('PL', 'LocalPosition'), ('GOL', 'CollectionParameter', {'collection': MPC, 'parameter_name': 'Gol'})], [('Renk', lin('a90432'))], [('COS', .12)], ozellik={'used_with_instanced_static_meshes': True, 'two_sided': True}, wpo=WPO)
 M['t_forma'] = taraftar_mal('M_TForma', 'return Renk.rgb*(.65+.5*q);')
 M['t_ten'] = taraftar_mal('M_TTen', 'const float3 a[4]={float3(.76,.52,.36),float3(.62,.38,.22),float3(.46,.26,.14),float3(.24,.12,.07)}; return a[(int)(q*3.99)]*.85;')
 M['t_sac'] = taraftar_mal('M_TSac', 'const float3 a[4]={float3(.015,.012,.01),float3(.045,.026,.015),float3(.02,.016,.014),float3(.22,.2,.18)}; return q>.93?Renk.rgb:a[(int)(q*3.99)];')
@@ -134,7 +136,9 @@ def statik(ad, golge=True):
     for i, s in enumerate(m.static_materials):
         n = str(s.material_slot_name); c.set_material(i, slot_mal(n)); SLOT.setdefault(ad, []).append(n)
     if ad in ('panolar', 'ufak'): log('%s %s' % (ad, SLOT[ad][:6]))
-    c.set_cast_shadow(golge); return a
+    c.set_cast_shadow(golge)
+    if ad in ('ag', 'panolar', 'projektor'): ns = m.get_editor_property('nanite_settings'); ns.set_editor_property('enabled', False); m.set_editor_property('nanite_settings', ns); el.save_loaded_asset(m)      # ince ip ve yazı Nanite'te kayboluyor
+    return a
 for ad in J['nesneler']: statik(ad, ad not in ('projektor', 'panolar'))
 # zemin
 z = aktor(unreal.StaticMeshActor, 'saha'); z.static_mesh_component.set_static_mesh(el.load_asset('/Engine/BasicShapes/Plane')); z.set_actor_scale3d(unreal.Vector(88, 127, 1)); z.static_mesh_component.set_material(0, M['cim']); z.static_mesh_component.set_cast_shadow(False)
@@ -149,9 +153,8 @@ tar_mi = []; say = 0
 for g, L in J['taraftar'].items():
     r, yan, poz = g.split('_'); m = bul('taraftar_' + poz)
     c = cogul('taraftar_' + g, m, [unreal.Transform(vec(p[:3]), unreal.Rotator(yaw=-p[3]), unreal.Vector(1, 1, 1)) for p in L]); say += len(L); c.set_cast_shadow(False)
-    cos = .95 if yan == 'e' else .05
     for i, s in enumerate(m.static_materials):
-        t = {'forma': 't_forma', 'ten': 't_ten', 'sac': 't_sac', 'pantolon': 't_pan'}[str(s.material_slot_name)]; c.set_material(i, ornek(t, RT[r], COS=.12 if yan == 'e' else .06))
+        t = {'forma': 't_forma', 'ten': 't_ten', 'sac': 't_sac', 'pantolon': 't_pan'}[str(s.material_slot_name)]; c.set_material(i, ornek(t, RT[r], COS=1.0 if yan == 'e' else 0.0))
 log('taraftar %d' % say)
 
 # ---------- ışık: dört köşe projektörü (yıldız gölge) + iki uzun kenar dolgusu ----------
@@ -164,12 +167,12 @@ for x in (-1, 1):
     for z in (-34, 0, 34): spot('kenar_%d_%d' % (x, z), (x * 50, 27, z), (-x * 2, 0, z), 210, 38, 62, z == 0, 220)
     for z in (-1, 1): spot('tribun_%d%d' % (x, z), (x * 10, 30, z * 20), (x * 70, 10, z * 40), 60, 50, 80, False, 200)
 for z in (-1, 1): spot('kale_arkasi_%d' % z, (0, 30, z * 10), (0, 10, z * 90), 60, 50, 80, False, 200)
-g = aktor(unreal.SkyLight, 'gok').light_component; g.set_mobility(unreal.ComponentMobility.MOVABLE); g.set_editor_property('source_type', unreal.SkyLightSourceType.SLS_SPECIFIED_CUBEMAP); cm = el.load_asset('/Engine/EngineResources/GrayTextureCube') or el.load_asset('/Engine/EngineResources/GrayLightTextureCube'); g.set_editor_property('cubemap', cm); g.set_light_color(unreal.LinearColor(.32, .45, .75)); g.set_intensity(26.0)
-s = aktor(unreal.ExponentialHeightFog, 'sis', (0, 0, 0)).component; s.set_editor_property('fog_density', .006); s.set_editor_property('fog_height_falloff', .08); s.set_volumetric_fog(True); s.set_volumetric_fog_extinction_scale(.55); s.set_volumetric_fog_distance(26000); s.set_editor_property('fog_inscattering_luminance', unreal.LinearColor(1.2, 1.8, 3.2)); s.set_volumetric_fog_scattering_distribution(.45)
+g = aktor(unreal.SkyLight, 'gok').light_component; g.set_mobility(unreal.ComponentMobility.MOVABLE); g.set_editor_property('source_type', unreal.SkyLightSourceType.SLS_SPECIFIED_CUBEMAP); g.set_light_color(unreal.LinearColor(.32, .45, .75)); g.set_intensity(26.0)
+s = aktor(unreal.ExponentialHeightFog, 'sis', (0, 0, 0)).component; s.set_editor_property('fog_density', .0032); s.set_editor_property('fog_height_falloff', .08); s.set_volumetric_fog(True); s.set_volumetric_fog_extinction_scale(.55); s.set_volumetric_fog_distance(26000); s.set_editor_property('fog_inscattering_luminance', unreal.LinearColor(.25, .4, .8)); s.set_volumetric_fog_scattering_distribution(.45)
 pp = aktor(unreal.PostProcessVolume, 'goruntu'); pp.set_editor_property('unbound', True); st = pp.settings
 def ayar(**k):
     for a, v in k.items(): st.set_editor_property('override_' + a, True); st.set_editor_property(a, v)
-ayar(auto_exposure_method=unreal.AutoExposureMethod.AEM_MANUAL, auto_exposure_apply_physical_camera_exposure=False, auto_exposure_bias=-8.2, bloom_intensity=.45, vignette_intensity=.28, motion_blur_amount=.5, film_slope=.86, film_toe=.52, color_saturation=unreal.Vector4(1.06, 1.06, 1.06, 1), color_contrast=unreal.Vector4(1.04, 1.04, 1.04, 1),
+ayar(auto_exposure_method=unreal.AutoExposureMethod.AEM_MANUAL, auto_exposure_apply_physical_camera_exposure=False, auto_exposure_bias=-8.2, bloom_intensity=.45, vignette_intensity=.28, motion_blur_amount=.5, film_slope=.92, film_toe=.52, color_saturation=unreal.Vector4(1.06, 1.06, 1.06, 1), color_contrast=unreal.Vector4(1.04, 1.04, 1.04, 1),
      lumen_scene_lighting_quality=1.0, lumen_final_gather_quality=2.0, lens_flare_intensity=.12, ambient_occlusion_intensity=.6, local_exposure_shadow_contrast_scale=.85)
 pp.set_editor_property('settings', st)
 log('ışık')
@@ -191,7 +194,7 @@ for ki, p in enumerate(J['kisiler']):
     c.set_editor_property('bounds_scale', 1.6); R = p['renk']
     for i, s in enumerate(m.materials):
         n = str(s.material_slot_name)
-        if n in ('forma', 'serit', 'sort', 'tozluk'): q = ornek('kumas', R[n][:6], T=float(ki % 9) * 3.7, KIR=2.6 if n != 'tozluk' else .8)
+        if n in ('forma', 'serit', 'sort', 'tozluk'): q = ornek('kumas', R[n][:6], T=float(ki % 9) * 3.7, KIR=1.1 if n != 'tozluk' else .8)
         elif n == 'ten': q = ornek('ten', R[n][:6])
         elif n == 'sac': q = ornek('sac', R[n][:6])
         elif n in ('krampon', 'eldiven'): q = ornek('duz', R[n][:6], Puruz=.4)
@@ -206,6 +209,13 @@ for ki, p in enumerate(J['kisiler']):
         yaz(k[0], [q[0] * 100 for q in P], 2); yaz(k[1], [q[2] * 100 for q in P], 2); yaz(k[2], [q[1] * 100 for q in P], 2)
         for i, v in ((3, r0.roll), (4, r0.pitch), (5, r0.yaw), (6, p['boy']), (7, p['boy']), (8, p['boy'])): k[i].set_default(v)
         if not p['donus_sabit']: log('DÖNÜŞ DEĞİŞKEN ' + p['ad'])
+t = sq.add_track(unreal.MovieSceneMaterialParameterCollectionTrack); t.set_editor_property('mpc', MPC); se = t.add_section(); se.set_range(0, N); GK = J['gol_kare']
+res = sq.get_tick_resolution().numerator / HZ
+for f, v in ((0, .02), (GK - 180, .08), (GK - 6, .25), (GK + 12, 1.0), (N, .9)): se.add_scalar_parameter_key('Gol', FN(int(f * res)), v)
+# kale önü (kameranın yaklaştığı yer): tek tek çim yaprakları
+gz = 1 if J['top'][GK][2] > 0 else -1; import random; rr = random.Random(1923)
+ob = cogul('cim_yaprak', bul('cim_obek'), [unreal.Transform(vec((-33.75 + i * .5, 0, gz * (56.25 - j * .5))), unreal.Rotator(yaw=90 * rr.randrange(4)), unreal.Vector(1, 1, rr.uniform(.85, 1.1))) for i in range(136) for j in range(52)])
+ob.set_material(0, M['obek']); ob.set_cast_shadow(False)
 log('oyuncular')
 tp = statik('top'); tp.root_component.set_mobility(unreal.ComponentMobility.MOVABLE); b = sq.add_possessable(tp); _, _, k = kanallar(b, unreal.MovieScene3DTransformTrack); TT = J['top']; R = [quat(q[3:7]).rotator() for q in TT]
 for i, d in enumerate(([q[0] * 100 for q in TT], [q[2] * 100 for q in TT], [q[1] * 100 for q in TT], ac([r.roll for r in R]), [r.pitch for r in R], ac([r.yaw for r in R]))): yaz(k[i], d)
@@ -234,7 +244,21 @@ def izle(ad, yer, fov, yumus=.12, f=2.8):   # topu izleyen kamera
     for q in TT:
         t = vec((q[0], max(q[1], .6), q[2])); h = t if h is None else h + (t - h) * yumus; H.append(h); PZ.append(vec(yer(q)) if callable(yer) else vec(yer))
     kamera_ekle(yeni_sq(ad), 'kam_' + ad, PZ, [unreal.MathLibrary.find_look_at_rotation(a, b) for a, b in zip(PZ, H)], [fov] * N, [(b - a).length() for a, b in zip(PZ, H)], f)
-gz = 1 if TT[J['gol_kare']][2] > 0 else -1
-izle('Kale', (5.5, 1.5, gz * 55.8), 38); izle('Kenar', (30, 1.6, gz * 38), 26, f=2.0)
+izle('Kale', (2.7, 1.75, gz * 54.1), 52, .2, 4.0)
+def oyuncu_izle(ad, kisi, yer, fov, f=2.0):
+    P = kisi['konum']; h = None; H = []
+    for q in P: t = vec((q[0], 1.15, q[2])); h = t if h is None else h + (t - h) * .15; H.append(h)
+    y = vec(yer); kamera_ekle(yeni_sq(ad), 'kam_' + ad, [y] * N, [unreal.MathLibrary.find_look_at_rotation(y, b) for b in H], [fov] * N, [(b - y).length() for b in H], f)
+golcu = min((p for p in J['kisiler'] if p['takim'] >= 0), key=lambda p: math.dist((p['konum'][GK][0], p['konum'][GK][2]), (TT[GK][0], TT[GK][2])) if p['no'] != 1 and p['takim'] == J['golcu_takim'] else 1e9)
+son = golcu['konum'][min(N - 1, GK + 240)]; oyuncu_izle('Golcu', golcu, (son[0] * .92, 1.25, son[2] - gz * 8.5), 24)
+uz = [k / (N - 1) for k in range(N)]; PZ = [vec((52 - 30 * u, 26 - 4 * u, -gz * (58 - 60 * u))) for u in [min(1, k / 420) for k in range(N)]]
+kamera_ekle(yeni_sq('Genel'), 'kam_genel', PZ, [unreal.MathLibrary.find_look_at_rotation(a, vec((-8, 2, gz * 22))) for a in PZ], [58] * N)
+les.save_current_level()
+# Canli: kendi kendine oynayan kopya. Çekim sahnesinde (Mac) oynatıcı olmaz: ikinci sekans aynı oyuncuları kendi saatiyle sürer, konumlar ortalanır.
 aut = aktor(unreal.LevelSequenceActor, 'oynat'); aut.set_sequence(el.load_asset('/Game/KM/Yayin')); ps = aut.get_editor_property('playback_settings'); ps.set_editor_property('auto_play', True); lc = ps.get_editor_property('loop_count'); lc.value = -1; ps.set_editor_property('loop_count', lc); aut.set_editor_property('playback_settings', ps)
-les.save_current_level(); el.save_directory('/Game/KM', only_if_is_dirty=True); log('TAMAM')
+unreal.EditorLoadingAndSavingUtils.save_map(unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world(), '/Game/KM/Canli')
+el.save_directory('/Game/KM', only_if_is_dirty=True)
+les.load_level('/Game/KM/Mac'); ea = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+for a in ea.get_all_level_actors():
+    if isinstance(a, unreal.LevelSequenceActor): ea.destroy_actor(a)
+les.save_current_level(); log('TAMAM')

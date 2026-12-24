@@ -186,7 +186,7 @@ for e in sj:
     if 'yazi' in e:
         v, ix = yazi(e['yazi'], e['boyut'] * e['piksel'] * .95)
         if len(ix):
-            w, n = uygula(e['t'], v, np.tile([0., 0, 1], (len(v), 1))); ekle('panolar', 'yaziisik_' + e['renk'][:6], w + n * .004, n, ix)
+            w, n = uygula(e['t'], v, np.tile([0., 0, 1], (len(v), 1))); ekle('panolar', 'yaziisik_' + e['renk'][:6], w + n * .05, n, ix)   # yazı panonun ışıklı yüzünün önünde
         continue
     if 'mesh' not in e or e['tur'] == 'MultiMeshInstance3D': continue
     kod = m.get('shader', '')
@@ -201,7 +201,9 @@ for e in sj:
         if m.get('renk') == 'e9eee5ff' and len(v) > 1000: continue                       # çizgiler çim malzemesinde
         if m.get('kose_renk') and s['c']:
             c = f32(s['c']).reshape(-1, 4)[ix[:, 0]]; h = ['%02x%02x%02x' % tuple(int(round(x * 255)) for x in q[:3]) for q in c]; h = np.array(h)
-            for r in np.unique(h): ekle('tribun', 'duz_%s_90' % r, v, n, ix[h == r])
+            for r in np.unique(h):
+                if r == '14181b': continue      # ara kat yüzü, 20. sıranın dikeyiyle aynı düzlemde (titreme)
+                ekle('tribun', 'duz_%s_90' % r, v, n, ix[h == r])
         elif 'renk1' in kod: ekle('ufak', 'bayrak', v, n, ix)
         elif len(v) == 960: ekle('cati', malad(m), v, n, ix)
         else: ekle('kulube' if 'Kulube' in yol else ('panolar' if m.get('isik') else 'ufak'), malad(m), v, n, ix)
@@ -242,7 +244,7 @@ def kutu(c, ic, b, mal, ob):
     M = np.array([[cs, 0, sn], [0, 1, 0], [-sn, 0, cs]]); ekle(ob, mal, np.array(V8) @ M.T + np.array(c), np.array(Nn) @ M.T, np.array(I))
 d0 = SIRA[14][0]; cy = SIRA[-1][1] + 7
 for x, z, a, b in halka(hx0 + d0 + .4, hz0 + d0 + .4, R0 + d0 + .4, 3.4): kutu((x, cy - .25, z), (a, b), (1.6, .35, .5), 'isik_fff6e0_40.0', 'projektor')
-for x, z, a, b in halka(hx0 + SIRA[20][0] - .05, hz0 + SIRA[20][0] - .05, R0 + SIRA[20][0], 4.0): kutu((x, (SIRA[19][1] + SIRA[20][1]) / 2, z), (a, b), (2.2, .9, .05), 'isik_ffd98a_1.6', 'projektor')
+for x, z, a, b in halka(hx0 + SIRA[20][0] - .3, hz0 + SIRA[20][0] - .3, R0 + SIRA[20][0] - .3, 4.0): kutu((x, (SIRA[19][1] + SIRA[20][1]) / 2, z), (a, b), (2.2, .9, .05), 'isik_ffd98a_1.6', 'projektor')
 for ob, M in grup.items():
     g = Glb(); P = []
     for m, L in M.items():
@@ -304,6 +306,6 @@ im = bpy.data.images.new('saha', PX, PY, alpha=False); im.colorspace_settings.na
 px = np.zeros((PY, PX, 4), np.float32); px[..., 0] = c; px[..., 1] = np.clip(asn, 0, 1); px[..., 3] = 1
 im.pixels.foreach_set(px[::-1].ravel()); im.filepath_raw = C + '/saha.png'; im.file_format = 'PNG'; im.save()   # görüntü satırı 0 = Z en küçük
 
-json.dump({'hz': HZ, 'kare': aj['kare'], 'gol_kare': aj['gol_kare'], 'kit': kj['kit'], 'kisiler': kisi_ozet, 'taraftar': T, 'nesneler': list(grup), 'projektor_y': cy,
+json.dump({'hz': HZ, 'kare': aj['kare'], 'gol_kare': aj['gol_kare'], 'golcu_takim': aj['golcu_takim'], 'kit': kj['kit'], 'kisiler': kisi_ozet, 'taraftar': T, 'nesneler': list(grup), 'projektor_y': cy,
     'kamera': H[:, :8].astype(float).round(5).tolist(), 'top': H[:, 8:15].astype(float).round(5).tolist()}, open(C + '/sahne.json', 'w'))
 print('HAZIR')
