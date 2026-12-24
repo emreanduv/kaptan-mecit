@@ -334,6 +334,58 @@
         "Ekran ölçeği"
       ],
       "not": "CBM 4.29.10'da. KM3'te mola ekranında aynı satır (content_scale_size; yalnız PC ve masaüstü tarayıcı, telefonda gizli)."
+    },
+    {
+      "ad": "Genel bakış tek bakışta: sağlık ekibi kartı",
+      "durum": "esit",
+      "km": [
+        "km3/arayuz/lig_ekran.gd",
+        "func _saglik_panel"
+      ],
+      "cbm": [
+        "src/ui/ekranlar.js",
+        "Sağlık ekibi"
+      ],
+      "not": "CBM 4.29.7: telefonda sıradaki maç, puan, gelen kutusu, camia ve sağlık önde, ayrıntılar düğmede. KM'nin Genel bakışında maç, karar, bu hafta, camia/yönetim ve puan zaten vardı; eksik olan sağlık kartı 24 Ara 2026'da eklendi (saglik_karti_dene). KM'de finans/kadro/yıldızlar Genel bakışta olmadığı için 'ayrıntılar' düğmesine gerek yok."
+    },
+    {
+      "ad": "Gelen kutusu: bilgi haberi sayaç şişirmez, yalnız karar düşen öne çıkar",
+      "durum": "esit",
+      "km": [
+        "km3/arayuz/lig_ekran.gd",
+        "KARAR BEKLİYOR"
+      ],
+      "cbm": [
+        "src/core/posta.js",
+        "okunmuş gelir"
+      ],
+      "not": "CBM 4.29.8. KM'de okunmamış sayacı ve Devam'ı durduran posta yok: haberler salt akış, oyuncuya karar düşen işler Genel bakışta 'KARAR BEKLİYOR' kartında."
+    },
+    {
+      "ad": "Kurgu kurum ve turnuva adları (marka denetimi G162)",
+      "durum": "esit",
+      "km": [
+        "km3/motor/lig.gd",
+        "Milletler Kupas"
+      ],
+      "cbm": [
+        "src/core/milli.js",
+        "Milletler Kupa"
+      ],
+      "not": "CBM 4.29.11 ve KM beta (b968625). İki taraf da araclar/marka-denetimi.py ile 0 bulgu (24 Ara 2026)."
+    },
+    {
+      "ad": "Tablette yana kayma yok · Android sistem yazı boyutu sayfayı büyütmez",
+      "durum": "uymaz",
+      "km": [
+        "km3/project.godot",
+        "stretch"
+      ],
+      "cbm": [
+        "src/ui/cbm4.css",
+        "overflow-x"
+      ],
+      "not": "CBM 4.29.11 (WebView/DOM sorunu: overflow-x ve textZoom 100). KM Godot ile çizilir; WebView ve sistem yazı boyutu etkisi yok, ölçeği Godot'nun stretch ayarı verir."
     }
   ]
 }
