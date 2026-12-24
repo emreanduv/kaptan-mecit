@@ -306,6 +306,6 @@ im = bpy.data.images.new('saha', PX, PY, alpha=False); im.colorspace_settings.na
 px = np.zeros((PY, PX, 4), np.float32); px[..., 0] = c; px[..., 1] = np.clip(asn, 0, 1); px[..., 3] = 1
 im.pixels.foreach_set(px[::-1].ravel()); im.filepath_raw = C + '/saha.png'; im.file_format = 'PNG'; im.save()   # görüntü satırı 0 = Z en küçük
 
-json.dump({'hz': HZ, 'kare': aj['kare'], 'gol_kare': aj['gol_kare'], 'golcu_takim': aj['golcu_takim'], 'kit': kj['kit'], 'kisiler': kisi_ozet, 'taraftar': T, 'nesneler': list(grup), 'projektor_y': cy,
+json.dump({'hz': HZ, 'kare': aj['kare'], 'gol_kare': aj['gol_kare'], 'golcu_takim': aj['golcu_takim'], 'golcu': aj.get('golcu', ''), 'kit': kj['kit'], 'kisiler': kisi_ozet, 'taraftar': T, 'nesneler': list(grup), 'projektor_y': cy,
     'kamera': H[:, :8].astype(float).round(5).tolist(), 'top': H[:, 8:15].astype(float).round(5).tolist()}, open(C + '/sahne.json', 'w'))
 print('HAZIR')

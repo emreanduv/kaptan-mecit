@@ -249,7 +249,7 @@ def oyuncu_izle(ad, kisi, yer, fov, f=2.0):
     P = kisi['konum']; h = None; H = []
     for q in P: t = vec((q[0], 1.15, q[2])); h = t if h is None else h + (t - h) * .15; H.append(h)
     y = vec(yer); kamera_ekle(yeni_sq(ad), 'kam_' + ad, [y] * N, [unreal.MathLibrary.find_look_at_rotation(y, b) for b in H], [fov] * N, [(b - y).length() for b in H], f)
-golcu = min((p for p in J['kisiler'] if p['takim'] >= 0), key=lambda p: math.dist((p['konum'][GK][0], p['konum'][GK][2]), (TT[GK][0], TT[GK][2])) if p['no'] != 1 and p['takim'] == J['golcu_takim'] else 1e9)
+golcu = next((p for p in J['kisiler'] if J.get('golcu') and p['takim'] == J['golcu_takim'] and p['isim'] == J['golcu']), None) or min((p for p in J['kisiler'] if p['takim'] >= 0), key=lambda p: math.dist((p['konum'][GK][0], p['konum'][GK][2]), (TT[GK][0], TT[GK][2])) if p['no'] != 1 and p['takim'] == J['golcu_takim'] else 1e9)
 son = golcu['konum'][min(N - 1, GK + 240)]; oyuncu_izle('Golcu', golcu, (son[0] * .92, 1.25, son[2] - gz * 8.5), 24)
 uz = [k / (N - 1) for k in range(N)]; PZ = [vec((52 - 30 * u, 26 - 4 * u, -gz * (58 - 60 * u))) for u in [min(1, k / 420) for k in range(N)]]
 kamera_ekle(yeni_sq('Genel'), 'kam_genel', PZ, [unreal.MathLibrary.find_look_at_rotation(a, vec((-8, 2, gz * 22))) for a in PZ], [58] * N)

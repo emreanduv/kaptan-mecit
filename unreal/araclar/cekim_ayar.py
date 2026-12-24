@@ -3,6 +3,7 @@ import unreal, os
 el = unreal.EditorAssetLibrary; at = unreal.AssetToolsHelpers.get_asset_tools()
 for s in os.environ['KM_CEKIM'].split(';'):
     ad, en, boy, ilk, son, adim, orn = s.split(':'); y = '/Game/KM/Cekim/' + ad
+    if int(adim) < 1 or 60 % int(adim): raise SystemExit('KM: adım 60\'ı tam bölmeli (1, 2, 3, 4, 5, 6, 10…): ' + adim)
     if el.does_asset_exist(y): el.delete_asset(y)
     c = at.create_asset(ad, '/Game/KM/Cekim', unreal.MoviePipelinePrimaryConfig, unreal.MoviePipelinePrimaryConfigFactory())
     o = c.find_or_add_setting_by_class(unreal.MoviePipelineOutputSetting); o.output_resolution = unreal.IntPoint(int(en), int(boy)); o.output_directory = unreal.DirectoryPath(os.environ['KM_CIKTI'] + '/' + ad); o.file_name_format = '{sequence_name}_{frame_number}'; o.zero_pad_frame_numbers = 5

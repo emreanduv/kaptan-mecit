@@ -29,6 +29,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: atak, path: out, retention-days: 7 }
   ciz:
+    needs: kayit
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy: { matrix: { p: [0, 1, 2, 3, 4, 5] } }
@@ -37,9 +38,15 @@ jobs:
       - id: s
         run: |
           if [ -f unreal/araclar/SECILEN ]; then read T R < unreal/araclar/SECILEN; echo "t=$T" >> $GITHUB_OUTPUT; echo "r=$R" >> $GITHUB_OUTPUT; fi
-      - if: steps.s.outputs.t
+      # SECILEN'deki kaydın yapıtı 7 günde silinir: bulunamazsa bu çalışmanın aynı tohumla yeni kaydı kullanılır
+      - if: steps.s.outputs.t && steps.s.outputs.r
+        id: eski
+        continue-on-error: true
         uses: actions/download-artifact@v4
-        with: { name: atak, path: out, run-id: "${{ steps.s.outputs.r || github.run_id }}", github-token: "${{ github.token }}" }
+        with: { name: atak, path: out, run-id: "${{ steps.s.outputs.r }}", github-token: "${{ github.token }}" }
+      - if: steps.s.outputs.t && (steps.eski.outcome != 'success')
+        uses: actions/download-artifact@v4
+        with: { name: atak, path: out }
       - if: steps.s.outputs.t
         run: |
           sudo apt-get -qq update >/dev/null; sudo apt-get -qq install -y xvfb libgl1-mesa-dri >/dev/null
