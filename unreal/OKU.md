@@ -4,7 +4,7 @@ Ana oyun web/Capacitor sürümüdür; bu klasör aynı oyunun Unreal Engine 5.8 
 Örnek tam proje: emreanduv/ayaz-unreal (İstanbul Turu).
 
 - Motor dosyaları repoya girmez: Epic lisansı motor kaynağının açık repoda paylaşılmasını yasaklar. Repoda yalnız oyunun projesi durur.
-- Şimdilik yalnız Blueprint/Python projesi (C++ modülü yok); gerekince `Source/` eklenir.
+- `Source/KaptanMecit`: oynanır denemenin C++ modülü (`KmOyun` kural/kamera/ekran, `KmOyuncu` duruş, `KmTop` top fiziği).
 - Derleme: `.github/workflows/unreal.yml`. Her itişte proje dosyası denetlenir. Asıl paketleme Unreal kurulu
   kendi bilgisayarımızdaki koşucuda olur (Mac: `/Users/Shared/Epic Games/UE_5.8`); bunun için repo değişkeni
   `UNREAL_KOSUCU=var` ve o repoya bağlı bir self-hosted koşucu gerekir. Değişken yoksa paketleme adımı atlanır.
@@ -12,7 +12,7 @@ Ana oyun web/Capacitor sürümüdür; bu klasör aynı oyunun Unreal Engine 5.8 
 
 ## Deneme sahnesi: gece maçında bir atak (24 Aralık 2026)
 
-Amaç: aynı maçı iki motorda yan yana görmek. Mağazadaki oyun Godot'ta (`km3/`) kalır; bu sahne **oynanmaz**, kaydedilmiş 25 saniyelik bir atağı oynatır.
+Amaç: aynı maçı iki motorda yan yana görmek. Mağazadaki oyun Godot'ta (`km3/`) kalır; bu bölümdeki sahne kaydedilmiş 25 saniyelik bir atağı oynatır (oynanır olanı aşağıda).
 
 1. **Kayıt** — `.github/workflows/unreal-kayit.yml`, KM3 maç motorunu ekransız çalıştırıp 60 Hz kemik duruşlarını, topu ve yayın
    kamerasını yazar (`araclar/atak_kayit.gd`); aynı kareleri Godot'ta da çizer. Seçilen kayıt `araclar/SECILEN` içindedir: `<tohum> <çalışma no>`.
@@ -24,3 +24,15 @@ Amaç: aynı maçı iki motorda yan yana görmek. Mağazadaki oyun Godot'ta (`km
 
 Eksen: Godot (x, y yukarı, z) metre → Unreal (x, z, y) santimetre. Çekim sahnesinde (`Mac`) otomatik oynatıcı bulunmaz; ikinci bir sekans
 aynı oyuncuları kendi saatiyle sürer ve konumlar ortalanır. İnce parçalarda (ağ, pano yazısı, lamba) Nanite kapalıdır, yoksa üçgen kaybolur.
+
+## Oynanır deneme: şut serisi (24 Aralık 2026)
+
+Aynı stat ve oyuncularla 10 ataklık küçük bir oyun: 3'e 3 + kaleci, atak başına 25 saniye, golde ağır çekim tekrar.
+
+- `araclar/sahne.sh oyun <çalışma>` seriyi kurar, `sina <çalışma> <tohum>` görüntüsüz kendi kendine oynatır, `paket <çalışma>` Mac uygulaması çıkarır.
+- Tuşlar: WASD/yön koş, Shift depar, Boşluk basılı tut–bırak şut (yönle köşe), E pas, C kamera, G görüntü kalitesi, R baştan, Esc çıkış.
+  Oyun kolu: sol çubuk, RT depar, B şut, A pas, Y kamera.
+- Hareketler `km3/veri/hareket.json`dan, sesler `km3/ses/klip`ten gelir; duruşu C++ hesaplar. Tribün sesi Gregor Quendel (CC BY 4.0), açılış ekranında yazar.
+- Hız (M2 Pro, 1080p): paketlenmiş uygulamada hızlı kip ortanca 11,9 ms (84 kare/sn). Editör ikilisiyle ekran dışı: hızlı kip ortanca 18,4 ms (54 kare/sn), `G` ile kaliteli kip 32,6 ms (31 kare/sn).
+  Lumen ikisinde de kapalı; açıkken kaliteli kip 69 ms idi.
+- Yapılmadı: oyun koluyla deneme, telefon, Windows/Linux, Dell. Maç motorunun (KM3) kuralları taşınmadı; bu yalnız his denemesidir.
