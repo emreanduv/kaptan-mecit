@@ -1425,9 +1425,15 @@ func _girdi() -> void:
 	if v.length() > 1: v = v.normalized()
 	# ekran yönünü sahaya çevir: kameranın sağı ve ileri yönü (yere izdüşüm)
 	var sag := kam.global_basis.x; sag.y = 0; sag = sag.normalized()
-	var ileri := -kam.global_basis.z; ileri.y = 0; ileri = ileri.normalized()
+	var ileri := _ekran_ileri()
 	var w := sag * v.x - ileri * v.y
 	M.giris.x = w.x; M.giris.y = w.z
+
+# ekranın "yukarı"sının sahadaki karşılığı; 2B tepeden (ortografik) kamerada -Z aşağı baktığı için ekranın yukarısı kullanılır
+func _ekran_ileri() -> Vector3:
+	var ileri := -kam.global_basis.z; ileri.y = 0
+	if kam.projection == Camera3D.PROJECTION_ORTHOGONAL or ileri.length() < .01: ileri = kam.global_basis.y; ileri.y = 0
+	return ileri.normalized()
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and lig_ekran.visible:
@@ -1676,6 +1682,7 @@ func _kamera_2b() -> void:
 	var en_boy := get_viewport().get_visible_rect().size.aspect()
 	var dik := en_boy < 1.0
 	var pay := 1.12 if (dis and M == dis) else 1.0     # CBM'de üstteki bilgi şeridi sahayı örtmesin
+	_sarsinti = 0.0     # 2B'de sarsıntı yok; 3B'ye dönüşte eski sarsıntı kalmasın
 	kam.projection = Camera3D.PROJECTION_ORTHOGONAL     # boy ekranın dikeyini metre olarak verir
 	kam.size = (maxf(PL + 10.0, (PW + 8.0) / en_boy) if dik else maxf(PW + 8.0, (PL + 10.0) / en_boy)) * pay
 	var yukari := Vector3(0, 0, -1) if dik else Vector3(-1, 0, 0)     # yatayda karşı taç çizgisi yukarıda (yayın tarafı altta)
@@ -1687,6 +1694,12 @@ func _kamera_2b() -> void:
 		_ikib.draw.connect(_ikib_ciz)
 		ui.add_child(_ikib); ui.move_child(_ikib, 0)    # bütün arayüzün altında
 	_ikib.visible = true; _ikib.queue_redraw()
+static func _bagil_isik(c: Color) -> float:
+	var l := c.srgb_to_linear()
+	return .2126 * l.r + .7152 * l.g + .0722 * l.b
+static func _kontrast(a: Color, b: Color) -> float:
+	var x := _bagil_isik(a); var y := _bagil_isik(b)
+	return (maxf(x, y) + .05) / (minf(x, y) + .05)
 func _ikib_ciz() -> void:
 	if M == null: return
 	var vp := get_viewport().get_visible_rect().size
@@ -1696,6 +1709,7 @@ func _ikib_ciz() -> void:
 	var fs := int(clampf(r * 1.15, 10.0, 17.0))
 	var b = M.ball
 	for p in M.P:
+		if p.inj and M is DisMac: continue     # CBM: inj = sahadan çıkan / atılan (son yerinde kalmasın); KM3 maçında sakat oyuncu sahada kalabilir
 		var e := kam.unproject_position(W(p.x, p.y))
 		var kit: Dictionary = M.T[p.team].kit
 		var gk: bool = p.role == "G"
@@ -1707,7 +1721,7 @@ func _ikib_ciz() -> void:
 		_ikib.draw_circle(e, r, c1)
 		_ikib.draw_arc(e, r, 0, TAU, 28, c2, 2.0, true)
 		var no := str(p.no)
-		var yc := Color.BLACK if c1.get_luminance() > .55 else Color.WHITE
+		var yc := Color.BLACK if _kontrast(c1, Color.BLACK) >= _kontrast(c1, Color.WHITE) else Color.WHITE   # G154: daha okunur olan
 		var ol := yazi.get_string_size(no, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 		_ikib.draw_string(yazi, e + Vector2(-ol.x * .5, fs * .36), no, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, yc)
 		if sahip and str(p.n) != "":
@@ -2100,7 +2114,8 @@ func _yerlesim() -> void:
 	# dikeyde mantıksal genişlik ≈ CSS genişliğinin 1,45 katı: 18'lik yazı telefonda ~12 nokta okunur
 	var f := 1280.0 / clampf(cw * 1.45, 600.0, 1280.0) if dikey else 720.0 / clampf(ch * 1.6, 600.0, 720.0)
 	w.content_scale_factor = f
-	var s0 := minf(ps.x / 1280.0, ps.y / 720.0) * f
+	var tb := Vector2(w.content_scale_size) if w.content_scale_size.x > 0 else Vector2(1280, 720)   # Ekran ölçeği seçimi (800×600 vb.)
+	var s0 := minf(ps.x / tb.x, ps.y / tb.y) * f
 	var mantik := ps / s0
 	var ust: float = float(c.get("t", 0.0)) * mantik.y / ch
 	var alt: float = float(c.get("b", 0.0)) * mantik.y / ch

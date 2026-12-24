@@ -194,6 +194,8 @@ func veri_sil() -> String:
 	_sil_onay = -10.0
 	if FileAccess.file_exists(AYAR): DirAccess.remove_absolute(ProjectSettings.globalize_path(AYAR))
 	_gorulen = {}; _sira.clear()
+	if ana.has_method("olcek_uygula"):   # açık oturumdaki Ekran ölçeği de varsayılana döner (denemelerdeki sahte ana'da yok)
+		ana.olcek_sec = "oto"; ana.olcek_uygula(false)
 	var ok: bool = ana.lig.verileri_sil()   # lig, kupa, milli takım ve kariyer yuvaları (kilitliyken de)
 	if not ok or FileAccess.file_exists(AYAR):
 		return "Bazı kayıtlar silinemedi; yeniden dene"
