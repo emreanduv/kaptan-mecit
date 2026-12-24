@@ -35,6 +35,8 @@ def malzeme(ad, kod, girdi=(), par=(), skal=(), cikti=(('puruz', 1),), ozellik=N
     for g in girdi:
         e = ml.create_material_expression(m, getattr(unreal, 'MaterialExpression' + g[1]), -900, yy); yy += 120
         for k, v in (g[2] if len(g) > 2 else {}).items(): e.set_editor_property(k, v)
+        if g[1] == 'PreSkinnedPosition':      # yalnız köşe gölgelendiricide okunur: piksele taşı
+            vi = ml.create_material_expression(m, unreal.MaterialExpressionVertexInterpolator, -700, yy); ml.connect_material_expressions(e, '', vi, ''); e = vi
         D[g[0]] = (e, g[3] if len(g) > 3 else '')
     for a, v in par: e = ml.create_material_expression(m, unreal.MaterialExpressionVectorParameter, -900, yy); e.set_editor_property('parameter_name', a); e.set_editor_property('default_value', v); D[a] = (e, ''); yy += 150
     for a, v in skal: e = ml.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -900, yy); e.set_editor_property('parameter_name', a); e.set_editor_property('default_value', v); D[a] = (e, ''); yy += 90
@@ -85,16 +87,16 @@ M['isik'] = malzeme('M_Isik', 'return Renk.rgb*Guc;', (), [('Renk', lin('ffffff'
 # LED pano: yakından nokta nokta diyot, uzaktan düz ışık
 M['led'] = malzeme('M_Led', 'float2 q=frac(float2(WP.x+WP.y,WP.z)/2.0)-.5; float f=saturate(1-(PD-900)/2200); float d=lerp(1,smoothstep(.5,.18,length(q))*1.9,f); return Renk.rgb*Guc*d;', [DUNYA, ('PD', 'PixelDepth')], [('Renk', lin('ffffff'))], [('Guc', 300.0)], (), {'shading_model': UN, 'two_sided': True})
 M['cam'] = malzeme('M_Cam', 'puruz=.08; saydam=.22; return Renk.rgb*.4;', (), [('Renk', lin('cfe3f0'))], cikti=(('puruz', 1), ('saydam', 1)), ozellik={'blend_mode': unreal.BlendMode.BLEND_TRANSLUCENT, 'two_sided': True, 'translucency_lighting_mode': unreal.TranslucencyLightingMode.TLM_SURFACE})
-M['top'] = malzeme('M_Top', '''float3 n=normalize(P); float g=1.618034; float3 V[6]={float3(0,1,g),float3(0,-1,g),float3(1,g,0),float3(-1,g,0),float3(g,0,1),float3(-g,0,1)}; float e=0,i2=0;
-for(int i=0;i<6;i++){float d=abs(dot(n,normalize(V[i]))); if(d>e){i2=e;e=d;} else i2=max(i2,d);} float bes=smoothstep(.925,.932,e); float dik=smoothstep(.012,.0,abs(e-.928)); puruz=.32; return lerp(float3(.83,.84,.85),float3(.02,.025,.05),bes)*(1-.4*dik);''', [PS], cikti=(('puruz', 1),), ozellik=IS)
+M['top'] = malzeme('M_Top', '''float3 n=normalize(P); float g=1.618034; const float3 V[6]={float3(0,1,g),float3(0,-1,g),float3(1,g,0),float3(-1,g,0),float3(g,0,1),float3(-g,0,1)}; float e=0,i2=0;
+for(int i=0;i<6;i++){float d=abs(dot(n,normalize(V[i]))); if(d>e){i2=e;e=d;} else i2=max(i2,d);} float bes=smoothstep(.925,.932,e); float dik=saturate(1-abs(e-.928)/.012); puruz=.32; return lerp(float3(.83,.84,.85),float3(.02,.025,.05),bes)*(1-.4*dik);''', [('P', 'LocalPosition')], cikti=(('puruz', 1),), ozellik=IS)
 # taraftar: her kişi kendi fazında kıpırdar; COS golden sonra yükselir
 mpc_y = '/Game/KM/M/MPC_Tribun'
 if el.does_asset_exist(mpc_y): el.delete_asset(mpc_y)
 WPO = 'float t=View.GameTime; float z=saturate(PL.z/60); float s=sin(t*(1.1+R)+R*40)*1.6*z; float zip=pow(abs(sin(t*(4.2+R*2.2)+R*31)),1.5)*COS*(16+16*frac(R*7)); return float3(s,s*.6*frac(R*13),zip);'
 def taraftar_mal(ad, kod): return malzeme(ad, 'puruz=.85; float q=frac(R*91.7); ' + kod, [('R', 'PerInstanceRandom'), ('PL', 'LocalPosition')], [('Renk', lin('a90432'))], [('COS', .12)], ozellik={'used_with_instanced_static_meshes': True, 'two_sided': True}, wpo=WPO)
 M['t_forma'] = taraftar_mal('M_TForma', 'return Renk.rgb*(.65+.5*q);')
-M['t_ten'] = taraftar_mal('M_TTen', 'float3 a[4]={float3(.76,.52,.36),float3(.62,.38,.22),float3(.46,.26,.14),float3(.24,.12,.07)}; return a[(int)(q*3.99)]*.85;')
-M['t_sac'] = taraftar_mal('M_TSac', 'float3 a[4]={float3(.015,.012,.01),float3(.045,.026,.015),float3(.02,.016,.014),float3(.22,.2,.18)}; return q>.93?Renk.rgb:a[(int)(q*3.99)];')
+M['t_ten'] = taraftar_mal('M_TTen', 'const float3 a[4]={float3(.76,.52,.36),float3(.62,.38,.22),float3(.46,.26,.14),float3(.24,.12,.07)}; return a[(int)(q*3.99)]*.85;')
+M['t_sac'] = taraftar_mal('M_TSac', 'const float3 a[4]={float3(.015,.012,.01),float3(.045,.026,.015),float3(.02,.016,.014),float3(.22,.2,.18)}; return q>.93?Renk.rgb:a[(int)(q*3.99)];')
 M['t_pan'] = taraftar_mal('M_TPan', 'return lerp(float3(.02,.03,.06),float3(.05,.05,.05),q);')
 log('malzemeler')
 OR = {}
@@ -110,6 +112,7 @@ def ornek(ana, renk, **s):
 ISIK = 420.0
 def slot_mal(s):
     p = s.split('_')
+    if p[0] == 'isik': p = [p[0], p[1], '.'.join(p[2:])]      # içe alımda nokta alt çizgiye döner
     if p[0] == 'duz': return ornek('duz', p[1], Puruz=int(p[2]) / 100)
     if p[0] == 'isik': return ornek('led' if float(p[2]) < 1.2 else 'isik', p[1], Guc=ISIK * float(p[2]) * (.55 if float(p[2]) < 1.2 else 1))
     if p[0] == 'yaziisik': return ornek('led', p[1], Guc=ISIK * .9)

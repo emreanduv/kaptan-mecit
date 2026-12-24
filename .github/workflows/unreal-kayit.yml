@@ -35,7 +35,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: s
-        run: '[ -f unreal/araclar/SECILEN ] && read T R < unreal/araclar/SECILEN && printf 't=%s\nr=%s\n' "$T" "$R" >> $GITHUB_OUTPUT || true'
+        run: |
+          if [ -f unreal/araclar/SECILEN ]; then read T R < unreal/araclar/SECILEN; echo "t=$T" >> $GITHUB_OUTPUT; echo "r=$R" >> $GITHUB_OUTPUT; fi
       - if: steps.s.outputs.t
         uses: actions/download-artifact@v4
         with: { name: atak, path: out, run-id: "${{ steps.s.outputs.r || github.run_id }}", github-token: "${{ github.token }}" }
