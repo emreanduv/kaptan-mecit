@@ -547,6 +547,19 @@
         "temaYaz\\('acik'\\)"
       ],
       "not": "Uymaz: KM'de tema ayarı yok, açılış ekranı her seferinde Klasik / Modern / Efsane Kafalar'ı sorar (son oynanan öne çıkar)."
+    },
+    {
+      "ad": "Maçta saha kenarı: köşe bayrakları, yedek kulübeleri, teknik alan, tünel",
+      "durum": "esit",
+      "km": [
+        "www/klasik/index.html",
+        "function drawKenarBC"
+      ],
+      "cbm": [
+        "src/mac/egik.js",
+        "function drawKenar\\("
+      ],
+      "not": "Emre, 25 Ara 2026. KM'de Klasik'in TV/Stadyum kameralarında, CBM'de Yayın kamerasında."
     }
   ]
 }

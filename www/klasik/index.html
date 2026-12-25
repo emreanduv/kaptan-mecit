@@ -1914,8 +1914,9 @@ function drawBC(){
   for(const ge of[0,PL]){const ub=ge+(ge===0?-1:1)*2.1;
     ents.push({k:-Math.max(bcD(GX0,ub),bcD(GX1,ub),bcD(GX0,ge),bcD(GX1,ge))+.01,goal:ge,part:'net'});
     const d0=bcD(GX0,ge),d1=bcD(GX1,ge);ents.push({k:-d0,goal:ge,part:'p0',bar:d0<=d1});ents.push({k:-d1,goal:ge,part:'p1',bar:d1<d0})}
+  for(const k of KENAR)ents.push({k:-bcD(k.tip==='korner'?k.x:-2,k.tip==='korner'?k.y:(k.y0+k.y1)/2),kenar:k});
   ents.sort((a,c)=>a.k-c.k);
-  for(const e of ents){if(e.ball)drawBallTV(g);else if(e.p)drawPlayerTV(g,e.p);else drawGoalBC(g,e,lw)}
+  for(const e of ents){if(e.ball)drawBallTV(g);else if(e.p)drawPlayerTV(g,e.p);else if(e.kenar)drawKenarBC(g,e.kenar);else drawGoalBC(g,e,lw)}
   /* kontrol edilen oyuncunun adı */
   if(M.ctrl&&!M.demo){const p=M.ctrl,q=bcP(p.x,p.y,0);if(q){let[X,Y,s]=q;const U=s*1.2;const fs=Math.round(10.5*TVK);
     g.font=`800 ${fs}px system-ui,-apple-system,Segoe UI,Arial,sans-serif`;g.textAlign='center';g.textBaseline='bottom';const txt=`${p.n} ${p.no}`;
@@ -1924,6 +1925,31 @@ function drawBC(){
   drawRadarTV(g);
 }
 const drawTV=drawBC,buildTV=buildBC;
+/* saha kenarı (Emre, 25 Ara 2026; CBM ile ortak): dört köşe bayrağı, batı kenarında panoların önünde iki yedek kulübesi
+   (ev kuzeyde, deplasman güneyde) ve teknik alan çizgileri, ortada soyunma odası tünelinin ağzı */
+const KENAR=[...[[0,0],[PW,0],[0,PL],[PW,PL]].map(([x,y])=>({tip:'korner',x,y})),{tip:'kulube',t:0,y0:PL/2-15,y1:PL/2-5},{tip:'kulube',t:1,y0:PL/2+5,y1:PL/2+15},{tip:'tunel',y0:PL/2-2.2,y1:PL/2+2.2}];
+function drawKenarBC(g,k){
+  const ciz=(pts,fill,kenar)=>{const q=pts.map(v=>bcP(v[0],v[1],v[2]||0));if(q.some(v=>!v))return;g.beginPath();q.forEach((v,i)=>i?g.lineTo(v[0],v[1]):g.moveTo(v[0],v[1]));g.closePath();
+    if(fill){g.fillStyle=fill;g.fill()}if(kenar){g.strokeStyle=kenar;g.lineWidth=1;g.stroke()}};
+  if(k.tip==='korner'){const a=bcP(k.x,k.y,0),b=bcP(k.x,k.y,1.5);if(!a||!b)return;g.strokeStyle='#f4f4ee';g.lineWidth=Math.max(1,.05*a[2]);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();
+    const d=k.y===0?.55:-.55,sal=Math.sin(performance.now()/260+k.x+k.y)*.08;ciz([[k.x,k.y,1.5],[k.x+sal,k.y+d,1.36],[k.x,k.y,1.12]],'#f2c230','rgba(150,40,20,.7)');return}
+  const{y0,y1}=k;
+  if(k.tip==='kulube'){const xo=-1.3,xa=-2.6,h=1.8,kit=M.T[k.t].kit;
+    {const q=[[xo,y0-1],[-.6,y0-1],[-.6,y1+1],[xo,y1+1]].map(v=>bcP(v[0],v[1],0));if(!q.some(v=>!v)){g.strokeStyle='rgba(250,250,245,.55)';g.setLineDash([4,4]);g.lineWidth=Math.max(1,.08*q[1][2]);g.beginPath();q.forEach((v,i)=>i?g.lineTo(v[0],v[1]):g.moveTo(v[0],v[1]));g.stroke();g.setLineDash([])}}
+    ciz([[xa,y0,0],[xa,y1,0],[xa,y1,h],[xa,y0,h]],'#1c2228');
+    for(let i=0;i<8;i++){const y=y0+.7+i*(y1-y0-1.4)/7;ciz([[xa+.1,y-.45,.5],[xa+.1,y+.45,.5],[xa+.1,y+.45,1.05],[xa+.1,y-.45,1.05]],kit.c1);
+      if(i%3!==2){const q=bcP(xa+.35,y,.75),b2=bcP(xa+.35,y,1.25);if(q&&b2){g.fillStyle=kit.c2;g.beginPath();g.ellipse(q[0],(q[1]+b2[1])/2,Math.max(1.4,.2*q[2]),Math.max(1.6,Math.abs(q[1]-b2[1])/2),0,0,Math.PI*2);g.fill();g.fillStyle='#d9a37c';g.beginPath();g.arc(b2[0],b2[1],Math.max(1.2,.13*b2[2]),0,Math.PI*2);g.fill()}}}
+    for(const y of[y0,y1])ciz([[xo,y,h*.72],[xa,y,h],[xa,y,0],[xo,y,0]],'rgba(190,215,235,.22)','rgba(220,235,245,.5)');
+    ciz([[xo,y0,h*.72],[xo,y1,h*.72],[xa,y1,h],[xa,y0,h]],'rgba(200,225,240,.30)','rgba(230,240,248,.65)');
+    {const a=bcP(xo,y0,h*.72),b=bcP(xo,y1,h*.72);if(a&&b){g.strokeStyle=kit.c1;g.lineWidth=Math.max(1.5,.12*a[2]);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}}
+    return}
+  const xo=-1,xa=-2.9,h=2.5;
+  ciz([[xa,y0-.3,0],[xa,y1+.3,0],[xa,y1+.3,h+.2],[xa,y0-.3,h+.2]],'#0b0e12');
+  ciz([[xo,y0,0],[xa,y0,0],[xa,y0,h],[xo,y0,h]],M.T[0].kit.c1,'rgba(0,0,0,.35)');ciz([[xo,y1,0],[xa,y1,0],[xa,y1,h],[xo,y1,h]],M.T[1].kit.c1,'rgba(0,0,0,.35)');
+  ciz([[xo,y0,h],[xo,y1,h],[xa,y1,h+.2],[xa,y0,h+.2]],'#3a4248','rgba(255,255,255,.25)');
+  {const a=bcP(xo,y0,h),b=bcP(xo,y1,h),c=bcP(xo,y0,0),d=bcP(xo,y1,0);if(a&&b&&c&&d){g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=Math.max(1,.07*a[2]);g.beginPath();g.moveTo(c[0],c[1]);g.lineTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(d[0],d[1]);g.stroke()}}
+  ciz([[xo+.2,y0-1.2,0],[xo+.2,y1+1.2,0],[xa,y1+.4,0],[xa,y0-.4,0]],'rgba(70,40,30,.35)');
+}
 function drawGoalBC(g,e,lw){
   const ge=e.goal,s0=ge===0?-1:1,ub=ge+s0*2.1,bt=GH*.75;
   if(e.part==='net'){ /* ağ */
