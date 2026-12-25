@@ -350,8 +350,7 @@
     },
     {
       "ad": "Yeni oyuncuda varsayılan Grafik Yüksek",
-      "durum": "bekliyor",
-      "son": "2027-01-01",
+      "durum": "esit",
       "km": [
         "www/index.html",
         "mranduv_grafik','yuksek'"
@@ -360,7 +359,7 @@
         "src/main.js",
         "ayarla\\('yuksek'\\)"
       ],
-      "not": "Emre, 25 Ara 2026. CBM legend-heads #67 birleşince 'esit' yapılır."
+      "not": "Emre, 25 Ara 2026. CBM legend-heads #67, KM kaptan-mecit #175."
     },
     {
       "ad": "Yeni oyuncuda Tema Aydınlık ve Maç görünümü Modern",
