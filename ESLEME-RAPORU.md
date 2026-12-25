@@ -1,12 +1,12 @@
 # KM ↔ CBM eşleme raporu
 
-25.12.2026 16:12 (İstanbul) · durum: **SARI**
+25.12.2026 19:36 (İstanbul) · durum: **SARI**
 
 Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak kümenin iki tarafa da yansıyıp yansımadığını denetler. Kaynak: `araclar/esleme-denetimi.py`, iş akışı `esleme-denetimi.yml` (her gün, her main/champion-4 gönderiminde).
 
 ## Uyarı
 
-- ! Gelişim Defteri'nde bir tarafta yapılıp ötekinde bekleyen 12 iş:
+- ! Gelişim Defteri'nde bir tarafta yapılıp ötekinde bekleyen 14 iş:
     - G85 menüler kutuya sığar (KM ⏳ · CBM ✓)
     - G82 açılış serbest modda (KM ⏳ · CBM ✓)
     - G94 yayın kontrolünde betik söz dizimi (node --check) (KM ⏳ · CBM ✓)
@@ -16,8 +16,10 @@ Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak k
     - G132 Bilet fiyatı / maç günü geliri (KM ⏳ · CBM ✓)
     - G139 yükseltme etkisi görünür ve gerçek (KM ⏳ · CBM ✓)
     - G154 okunurluk (zemin/yazı kontrastı) (KM ⏳ · CBM ✓)
+    - G157 sadelik (bulunan sorulmaz, tek düğme) (KM ⏳ · CBM ✓)
     - G161 10 kayıt yuvası (KM ⏳ · CBM ✓)
     - G162 Ayarlar standardı + Değişiklikleri kaydet (KM ⏳ · CBM ✓)
+    - G163 seçenekli satırlarda Otomatik (varsayılan) (KM ⏳ · CBM ✓)
     - G155 akıcılık (gözcü döngüsü, uçan yazı, ağır sahne ölçümü; gözcü düzeltmesi 21 Ara'da hepsinde) (KM ⏳ · CBM ✓)
 - ! Ortak özellik "10 kayıt yuvası (FM gibi)" henüz Kaptan Mecit'te yok · son tarih 2026-12-30 · Emre: 'kayıtlar sınırsız birikiyor, 10 slot olsun' (CBM 4.29.6, legend-heads #32, 23 Ara 2026). KM'de 3 kariyer yuvası var (G148); 10'a çıkması KARİYERLER ekranının telefonda kaydırılması ve VR satırlarıyla birlikte yapılır (Issue).
 
@@ -35,4 +37,4 @@ Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak k
 - ✓ Reklam panoları (32) iki tarafta aynı.
 - ✓ KM: Türkçe yazı ve iOS işaretleri doğru.
 - ✓ CBM: Türkçe yazı ve iOS işaretleri doğru.
-- ✓ Ortak özelliklerden 25/26 tanesi iki tarafta da var.
+- ✓ Ortak özelliklerden 27/28 tanesi iki tarafta da var.
