@@ -13,27 +13,31 @@ env:
   ASC_KEY_ID: DJSHKK6T3P
   ASC_ISSUER_ID: f4943ef8-df6f-42c8-a561-58554097ea35
   APPLE_TEAM_ID: 4UFRQ97N4C
+permissions:
+  contents: read
 jobs:
   km3web:
     # Modern maç görünümü main'deki güncel KM3'ten dışa aktarılır, canlı siteden alınmaz (16 Ara 2026).
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { ref: main }
       - name: KM3 web dışa aktarımı (main)
         run: |
           bash araclar/km3-web-disa.sh $RUNNER_TEMP/km3-web
           git rev-parse HEAD > $RUNNER_TEMP/km3-web/KAYNAK-SHA
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with: { name: km3-web, path: "${{ runner.temp }}/km3-web" }
   build:
     needs: km3web
     runs-on: macos-latest
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { ref: "${{ inputs.ref }}" }
       - name: Yayın öncesi kontrol betiği (main dalından)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: main
           path: _ana
@@ -42,7 +46,7 @@ jobs:
             store
       - name: Yayın öncesi kontrol
         run: bash _ana/araclar/yayin-kontrol-champion.sh "${{ inputs.ref }}" "${{ inputs.version_name }}" www/index.html _ana/store/champion/SON-SURUM
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - name: Xcode 26 seç
         run: |
@@ -50,7 +54,7 @@ jobs:
           if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
           xcodebuild -version
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with: { name: km3-web, path: "${{ runner.temp }}/km3-web" }
       - name: Modern maç görünümü (Kaptan Mecit 3 web)
         run: KAYNAK_DIR=$RUNNER_TEMP/km3-web bash _ana/araclar/modern-al-champion.sh www

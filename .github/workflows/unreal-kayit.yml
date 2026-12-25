@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Godot 4.3
         run: |
           mkdir -p ~/g; curl -sSfL -o ~/g/g.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
@@ -26,7 +26,7 @@ jobs:
           T=$(cut -d' ' -f1 unreal/araclar/SECILEN 2>/dev/null || echo "1 2 3 4 5 6 7 8 9 10 11 12")
           printf '%s\n' $T | xargs -P 4 -I{} bash -c 'mkdir -p out/{} u/{}; XDG_DATA_HOME=$PWD/u/{} timeout 900 "$GODOT" --headless --path km3 --fixed-fps 60 -s dene/atak_kayit.gd -- --kip=kayit --cikti=$PWD/out/{} --mac --gosterim --tekrarsiz --dilsorma --tohum={} > out/{}/log.txt 2>&1; grep -hE "ATAK|ERROR" out/{}/log.txt | sort | uniq -c | head -8'
           ls out/*/atak.bin
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with: { name: atak, path: out, retention-days: 7 }
   ciz:
     needs: kayit
@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 60
     strategy: { matrix: { p: [0, 1, 2, 3, 4, 5] } }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - id: s
         run: |
           if [ -f unreal/araclar/SECILEN ]; then read T R < unreal/araclar/SECILEN; echo "t=$T" >> $GITHUB_OUTPUT; echo "r=$R" >> $GITHUB_OUTPUT; fi
@@ -42,10 +42,10 @@ jobs:
       - if: steps.s.outputs.t && steps.s.outputs.r
         id: eski
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with: { name: atak, path: out, run-id: "${{ steps.s.outputs.r }}", github-token: "${{ github.token }}" }
       - if: steps.s.outputs.t && (steps.eski.outcome != 'success')
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with: { name: atak, path: out }
       - if: steps.s.outputs.t
         run: |
@@ -57,5 +57,5 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x720x24" "$G" --path km3 --rendering-method gl_compatibility --resolution 1280x720 --fixed-fps 30 -s dene/atak_kayit.gd -- --kip=ciz --cikti=$PWD/out/$T --ilk=$((P*A)) --son=$(((P+1)*A)) --mac --gosterim --tekrarsiz --dilsorma --tohum=$T > ciz.log 2>&1 || true
           grep -E 'CIZIM|ERROR' ciz.log | sort | uniq -c | head; mkdir g; mv out/$T/godot_*.jpg g/; ls g | wc -l
       - if: steps.s.outputs.t
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with: { name: "godot-${{ matrix.p }}", path: g, retention-days: 7 }

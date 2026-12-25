@@ -38,17 +38,17 @@ jobs:
           UC=$(git ls-remote "https://github.com/${{ github.repository }}" "refs/heads/${{ github.ref_name }}" | cut -f1)
           [ "$UC" = "${{ github.sha }}" ] || { echo "::error::${{ github.ref_name }} ucu değişti ($UC ≠ ${{ github.sha }}): yeni commit kendi çalışmasıyla gider."; exit 1; }
           echo "::notice::Commit ${{ github.sha }} · ${{ needs.regresyon.outputs.urun }} ${{ needs.regresyon.outputs.surum }}"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { ref: "${{ github.sha }}" }
       - name: "Araçlar (CBM: beta dalından)"
         if: needs.regresyon.outputs.urun == 'cbm'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with: { ref: beta, path: _km, sparse-checkout: "araclar\nstore" }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with: { name: km3-web, path: "${{ runner.temp }}/km3-web" }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with: { name: beta-not, path: "${{ runner.temp }}/not" }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - name: Xcode 26 seç
         run: |

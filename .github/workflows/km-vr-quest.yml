@@ -11,10 +11,11 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: npm i -g @meta-quest/bubblewrap-cli@1.24.1
       - name: Bubblewrap ayarları ve TWA tanımı
@@ -79,7 +80,7 @@ jobs:
           mkdir -p /tmp/g && cp /tmp/gunluk.txt /tmp/g/ 2>/dev/null || echo yok > /tmp/g/gunluk.txt; cd /tmp/g
           git init -q -b kmvr-gunluk && git config user.name gha && git config user.email gha@x && git add . && git commit -qm gunluk
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" kmvr-gunluk
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { path: kaynak, sparse-checkout: araclar }
       - name: İmzala (Secrets'taki Quest anahtarıyla; anahtar yoksa imzasız kalır)
         env: { K: "${{ secrets.QUEST_KMVR_KEYSTORE_B64 }}", P: "${{ secrets.QUEST_KMVR_KEYSTORE_PASS }}" }

@@ -17,17 +17,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { ref: main }
       - name: CBM dünyası (geçmişiyle)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: emreanduv/emreanduv.github.io
           path: _pages
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: veri
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - name: Playwright
         run: npm i --no-save --no-package-lock playwright@1.48.2 && npx playwright install --with-deps chromium
