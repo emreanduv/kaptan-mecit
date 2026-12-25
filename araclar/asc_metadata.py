@@ -1,5 +1,6 @@
 # App Store Connect meta verilerini API ile doldurur (CI'da çalışır).
 import jwt, time, json, os, sys, hashlib, urllib.request, urllib.error, glob
+from test_ekibi import ekip, gizle
 
 KID=os.environ['ASC_KEY_ID']; ISS=os.environ['ASC_ISSUER_ID']; BUNDLE='com.anduv.kaptanmecit'
 KEY=open(os.path.expanduser(f'~/private_keys/AuthKey_{KID}.p8')).read()
@@ -14,10 +15,10 @@ def api(method,path,body=None):
             t=f.read(); return json.loads(t) if t else {}
     except urllib.error.HTTPError as e:
         msg=e.read().decode()[:3000]
-        msg=msg if len(msg)<600 else msg
+        msg=gizle(msg)
         print(f'::warning::{method} {path.split("?")[0]} -> {e.code} {msg}'); RAPOR.write(f'HATA {method} {path} -> {e.code} {msg}\n'); RAPOR.flush(); return None
 RAPOR=open('/tmp/rapor.txt','w')
-def ok(s): print('::notice::'+s); RAPOR.write('OK '+s+'\n'); RAPOR.flush()
+def ok(s): s=gizle(s); print('::notice::'+s); RAPOR.write('OK '+s+'\n'); RAPOR.flush()
 
 meta=json.load(open('store/asc-metadata.json'))
 app=api('GET',f'v1/apps?filter[bundleId]={BUNDLE}')['data'][0]; AID=app['id']; ok('app '+AID)
@@ -144,12 +145,12 @@ if builds and builds['data']:
 g=api('GET',f'v1/apps/{ESKI}/betaGroups')
 for x in (g or {}).get('data',[]):
     a=x['attributes']; t=api('GET',f'v1/betaGroups/{x["id"]}/betaTesters?limit=50')
-    ok('Malazgirt grubu %s internal=%s publicLink=%s testçi=%s'%(a['name'],a.get('isInternalGroup'),a.get('publicLinkEnabled'),[y['attributes'].get('email') for y in (t or {}).get('data',[])]))
+    ok('Malazgirt grubu %s internal=%s publicLink=%s testçi=%d'%(a['name'],a.get('isInternalGroup'),a.get('publicLinkEnabled'),len((t or {}).get('data',[]))))
 g=api('GET',f'v1/apps/{AID}/betaGroups')
 ok('Kaptan Mecit grupları: %s'%[x['attributes']['name'] for x in (g or {}).get('data',[])])
 
 # TestFlight grupları
-TESTCI=['emreanduv@hotmail.com','zeynepbayramcavus@icloud.com','mbayramcavus@icloud.com','mebayramcavus@icloud.com']
+TESTCI,IC_TESTCI=ekip(lambda p: api('GET',p[1:]))
 mevcut={x['attributes']['name']:x['id'] for x in (g or {}).get('data',[])}
 def grup(ad,internal):
     if ad in mevcut: return mevcut[ad]
@@ -158,13 +159,13 @@ def grup(ad,internal):
     r=api('POST','v1/betaGroups',{'data':{'type':'betaGroups','attributes':at,'relationships':{'app':{'data':{'type':'apps','id':AID}}}}})
     return r['data']['id'] if r else None
 def testci_ekle(gid,emails):
-    var={y['attributes'].get('email') for y in (api('GET',f'v1/betaGroups/{gid}/betaTesters?limit=50') or {}).get('data',[])}
+    var={(y['attributes'].get('email') or '').lower() for y in (api('GET',f'v1/betaGroups/{gid}/betaTesters?limit=50') or {}).get('data',[])}
     for e in emails:
         if e in var: continue
         r=api('POST','v1/betaTesters',{'data':{'type':'betaTesters','attributes':{'email':e},'relationships':{'betaGroups':{'data':[{'type':'betaGroups','id':gid}]}}}})
-        if r is not None: ok('testçi eklendi '+e)
+        if r is not None: ok('testçi eklendi')
 ig=grup('Mr. Anduv! Ekibi',True)
-if ig: testci_ekle(ig,['emreanduv@hotmail.com'])
+if ig: testci_ekle(ig,IC_TESTCI)
 eg=grup('Mr. Anduv! Testçiler',False)
 # beta bilgileri
 bl=api('GET',f'v1/apps/{AID}/betaAppLocalizations')
