@@ -71,18 +71,23 @@ button{font-family:var(--f);color:inherit;cursor:pointer;border:0}
 'use strict';
 const M={
   tr:{sec:'Hangi oyunu açalım?',kb:'KAPTAN MECİT',ka:'Klasik',ks:'Üstten bakış · 28 lig · 496 kulüp',mb:'KAPTAN MECİT',ma:'Modern',ms:'3B stadyum · lig modu',tb:'KAPTAN MECİT',ta:'Efsane Kafalar',ts:'1\'e 1 · Keloğlan efsanelere karşı · 55 maç',
-    dil:'‹ Dil: Türkçe · Language',hata:'Modern bu cihazda açılamadı. Klasik ile devam edebilirsin.',credit:'Bir Mr. Anduv! yapımıdır.',yukle:'Yükleniyor…'},
+    dil:'‹ Dil: Türkçe · Language',hata:'Modern bu cihazda açılamadı. Klasik ile devam edebilirsin.',kapandi:'Modern açıkken oyun kapandı (cihazın belleği yetmemiş olabilir). Klasik ile devam edebilirsin; Modern\'i yeniden de deneyebilirsin.',credit:'Bir Mr. Anduv! yapımıdır.',yukle:'Yükleniyor…'},
   en:{sec:'Which game shall we open?',kb:'KAPTAN MECIT',ka:'Classic',ks:'Top-down · 28 leagues · 496 clubs',mb:'KAPTAN MECIT',ma:'Modern',ms:'3D stadium · league mode',tb:'KAPTAN MECIT',ta:'Head Ball',ts:'1v1 · Keloğlan vs the legends · 55 matches',
-    dil:'‹ Language: English · Dil',hata:'Modern could not start on this device. You can play Classic.',credit:'Bir Mr. Anduv! yapımıdır.',yukle:'Loading…'}
+    dil:'‹ Language: English · Dil',hata:'Modern could not start on this device. You can play Classic.',kapandi:'The game closed while Modern was open (the device may have run out of memory). You can play Classic, or try Modern again.',credit:'Bir Mr. Anduv! yapımıdır.',yukle:'Loading…'}
 };
 const oku=k=>{try{return localStorage.getItem(k)}catch(e){return null}},yaz=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const $=s=>document.querySelector(s);
+/* kara kutu (CBM #66 karşılığı): Modern ekrandayken uygulama kapandıysa (son 15 dk) açılışta söylenir, Klasik öne çıkar */
+const KAPANDI=(()=>{const z=+oku('km.3b');try{localStorage.removeItem('km.3b')}catch(e){}return z>0&&Date.now()-z<15*60e3})();
+/* yeni oyuncuda Grafik Yüksek (CBM #67 karşılığı; Emre, 25 Ara 2026). Telefonda Modern yine 1.5x/Orta çizilir (modern-al.sh) */
+if(oku('mranduv_grafik')==null&&oku('km.dil')==null)yaz('mranduv_grafik','yuksek');
 let dil=oku('km.dil')||((navigator.language||'tr').toLowerCase().startsWith('tr')?'tr':'en');
 function oyunEkrani(){
   const t=M[dil];document.documentElement.lang=dil;
   document.querySelectorAll('[data-m]').forEach(e=>e.textContent=t[e.dataset.m]);
   const son=oku('km.oyun');document.querySelectorAll('.oyun').forEach(b=>b.classList.toggle('son',b.dataset.oyun===son));
-  const h=/[?&]hata=modern/.test(location.search);$('#hata').hidden=!h;if(h)$('#hata').textContent=t.hata;
+  const h=/[?&]hata=modern/.test(location.search),kp=!h&&KAPANDI;$('#hata').hidden=!(h||kp);if(h||kp)$('#hata').textContent=h?t.hata:t.kapandi;
+  if(kp)document.querySelectorAll('.oyun').forEach(b=>b.classList.toggle('son',b.dataset.oyun==='klasik'));
   $('#dilEkran').hidden=true;$('#oyunEkran').hidden=false;
 }
 function dilEkrani(){$('#oyunEkran').hidden=true;$('#dilEkran').hidden=false;
