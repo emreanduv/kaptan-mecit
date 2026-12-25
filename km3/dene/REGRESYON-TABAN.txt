@@ -73,3 +73,4 @@ saglik_karti_dene.gd
 # 24 Ara 2026: 2B kamera ileri yönü, numara kontrastı, Verilerimi sil → Ekran ölçeği (PR #131 incelemesi).
 kamera_2b_olcek_dene.gd
 geri_tusu_dene.gd
+ayarlar_ekrani_dene.gd

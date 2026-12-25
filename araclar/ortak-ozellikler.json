@@ -470,6 +470,46 @@
       "not": "CBM 24 Ara 2026 (legend-heads 60b071a): korner/serbest vuruş bölgesi, hedef oyuncu, koşu. KM'de topu oyuncu kullanır; karşılığı takım arkadaşlarının duran topta tahtadaki bölgelere koşması (lig taktiği). Issue."
     },
     {
+      "ad": "Oyuncu kartında Kulübe geliş (bonservis, taksit, satış payı)",
+      "durum": "uymaz",
+      "km": [
+        "",
+        ""
+      ],
+      "cbm": [
+        "src/ui/ekranlar.js",
+        "Kulübe geliş"
+      ],
+      "not": "CBM 4.29.12. KM'de transfer piyasası ve bonservis defteri yok; lig modu transfer alırsa karşılığı eklenir."
+    },
+    {
+      "ad": "Kara kutu: beklenmedik kapanmadan sonra hata raporu",
+      "durum": "bekliyor",
+      "son": "2027-01-01",
+      "km": [
+        "km3/arayuz/ana.gd",
+        "kara_kutu"
+      ],
+      "cbm": [
+        "src/core/karaKutu.js",
+        "kkKesinti"
+      ],
+      "not": "CBM 4.29.12 (maç içi iz, 'Maç yarıda kesildi' + Bize yaz). KM3'te maç dakikası/ekran izi user:// dosyasına yazılır, açılışta sorulur."
+    },
+    {
+      "ad": "Ayarlar standardı: Değişiklikleri kaydet + kaydetmeden çıkış sorusu (G162)",
+      "durum": "esit",
+      "km": [
+        "km3/ana.gd",
+        "Değişiklikleri kaydet"
+      ],
+      "cbm": [
+        "src/ui/ayarlar.js",
+        "Değişiklikleri kaydet"
+      ],
+      "not": "CBM 25 Ara 2026 (legend-heads #57). KM3 Ayarlar'ı aynı düzene: seçim taslağa, değişen satır vurgulu, altta Vazgeç + Değişiklikleri kaydet (değişiklik yokken pasif), çıkışta Kaydet / Kaydetmeden çık. KM3 25 Ara 2026: ana menüde Ayarlar ekranı (Grafik, Ekran ölçeği, Müzik, Ses efektleri, Spiker, İzleme) Vazgeç + Değişiklikleri kaydet + Kaydetmeden çık ile."
+    },
+    {
       "ad": "3B (Modern) açıkken kapanma yakalanır, Klasik önerilir; telefonda hafif 3B çizim",
       "durum": "esit",
       "km": [

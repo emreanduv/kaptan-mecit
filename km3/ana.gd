@@ -1452,6 +1452,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_ESCAPE, KEY_M:
 				if not lig_ekran.geri(): lig_goster(false)   # bölümdeyse önce menüye
 				return
+	if e is InputEventKey and e.pressed and ayar_acik and e.physical_keycode in [KEY_ESCAPE, KEY_M]:
+		ayar_kapat_iste(); return   # Ayarlar ekranı: Esc kapatır (değişiklik varsa önce sorar)
 	if e is InputEventKey and e.pressed and mola_panel.visible:
 		match e.physical_keycode:
 			KEY_UP, KEY_W: var sr := _mola_sira(); mola_satir = sr[posmod(sr.find(mola_satir) - 1, sr.size())]; return
@@ -1904,6 +1906,11 @@ func _arayuz() -> void:
 	dil_dugme.add_theme_stylebox_override("normal", _kutu(Color("#1f3b3c"), 10)); dil_dugme.add_theme_stylebox_override("hover", _kutu(Color("#2a4e50"), 10))
 	dil_dugme.add_theme_color_override("font_color", Color.WHITE); dil_dugme.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	dil_dugme.pressed.connect(dil_degistir); alt.add_child(dil_dugme)
+	# Ayarlar (Emre, 25 Ara 2026: "grafikler iyi mi olsun kötü mü olsun… ben nereden seçeceğim"): ana menüden de açılır
+	var ayb := Button.new(); ayb.text = "Ayarlar"; ayb.add_theme_font_size_override("font_size", 18); ayb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ayb.add_theme_stylebox_override("normal", _kutu(Color("#1f3b3c"), 10)); ayb.add_theme_stylebox_override("hover", _kutu(Color("#2a4e50"), 10))
+	ayb.add_theme_color_override("font_color", Color.WHITE)
+	ayb.pressed.connect(func(): ayar_goster(true)); alt.add_child(ayb); _ayar_dugme = ayb
 	# mobil uygulamanın içindeyken (Klasik / Modern seçimli kabuk): oyun seçimine dön
 	if OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('kabuk') || ''", true)) == "1":
 		var ks := Button.new(); ks.text = "Oyun seçimi"; ks.add_theme_font_size_override("font_size", 18); ks.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1925,6 +1932,7 @@ func _arayuz() -> void:
 	_dil_yaz()
 	menu.add_child(mv)
 	ui.add_child(_kaydirmali(menu))
+	_ayar_kur()
 	# düzenleme modu
 	duzen_ekran = DuzenEkran.new(self, veri); ui.add_child(_kaydirmali(duzen_ekran))
 	duzen_ekran.kapandi.connect(func(degisti):
@@ -1998,6 +2006,112 @@ func _arayuz() -> void:
 	ui.add_child(_kaydirmali(yardim_panel))
 
 # küçük ekranda sığmayan panel parmakla kaydırılır; panel gizliyken dokunuşları yutmasın diye kap da gizlenir
+# ---------- Ayarlar ekranı (ana menüden; molada aynı satırlar da var) ----------
+# Grafik (Otomatik / Düşük / Orta / Yüksek), Ekran ölçeği, Müzik, Ses efektleri, Spiker, İzleme; Dil, Nasıl oynanır, Bize yaz,
+# Verilerimi sil (iki dokunuş). Satırlar moladakiyle aynı işi yapar (Mola.kay / deger): ayar tek yerde saklanır.
+const AYAR_SATIR := [14, 15, 12, 13, 10, 11]
+var ayar_panel: PanelContainer
+var ayar_acik := false
+var _ayar_dugme: Button
+var _ayar_etiket: Array = []
+var _ayar_baslik: Label
+var _ayar_ilk := {}          # açılıştaki değerler (G162: Vazgeç / Kaydetmeden çık bunlara döner)
+var _ayar_kaydet: Button
+var _ayar_vazgec: Button
+var _ayar_soru: HBoxContainer
+var _ayar_alt: HBoxContainer
+func _ayar_degisti() -> bool:
+	for x in _ayar_etiket:
+		if mola.deger(x[0]) != str(_ayar_ilk.get(x[0], "")): return true
+	return false
+func _ayar_geri_al() -> void:
+	# her satır döngüsel: açılıştaki değere gelene kadar ileri (en çok 12 adım)
+	for x in _ayar_etiket:
+		var i: int = x[0]; var n := 0
+		while mola.deger(i) != str(_ayar_ilk.get(i, "")) and n < 12: mola.kay(i, 1); n += 1
+func ayar_kapat_iste() -> void:
+	if _ayar_degisti(): _ayar_soru.visible = true; _ayar_alt.visible = false
+	else: ayar_goster(false)
+func _ayar_kur() -> void:
+	ayar_panel = PanelContainer.new(); ayar_panel.visible = false
+	ayar_panel.add_theme_stylebox_override("panel", _kutu(Color("#f5ecd8"), 16)); ayar_panel.custom_minimum_size = Vector2(760, 0)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 12)
+	var ust := PanelContainer.new(); ust.add_theme_stylebox_override("panel", _kutu(Color("#1f3b3c"), 12))
+	_ayar_baslik = Label.new(); _ayar_baslik.add_theme_font_size_override("font_size", 30); _ayar_baslik.add_theme_color_override("font_color", Color.WHITE)
+	ust.add_child(_ayar_baslik); v.add_child(ust)
+	_ayar_etiket.clear()
+	for i in AYAR_SATIR:
+		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10)
+		var sol := Button.new(); sol.text = "<"; sol.custom_minimum_size = Vector2(76, 58); sol.add_theme_font_size_override("font_size", 24)
+		var sag := Button.new(); sag.text = ">"; sag.custom_minimum_size = Vector2(76, 58); sag.add_theme_font_size_override("font_size", 24)
+		for b in [sol, sag]:
+			b.add_theme_stylebox_override("normal", _kutu(Color("#1f3b3c"), 10)); b.add_theme_stylebox_override("hover", _kutu(Color("#2a4e50"), 10))
+			b.add_theme_color_override("font_color", Color.WHITE)
+		var l := Label.new(); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.add_theme_font_size_override("font_size", 21); l.add_theme_color_override("font_color", Color("#1d2b2c"))
+		var ki: int = i
+		sol.pressed.connect(func(): mola.kay(ki, -1); _ayar_yaz())
+		sag.pressed.connect(func(): mola.kay(ki, 1); _ayar_yaz())
+		h.add_child(sol); h.add_child(l); h.add_child(sag); v.add_child(h)
+		_ayar_etiket.append([i, l])
+	var alt := HBoxContainer.new(); alt.add_theme_constant_override("separation", 10)
+	var dg := [["Nasıl oynanır", func(): ayar_goster(false); yardim_goster(true)], ["Bize yaz", bize_yaz]]
+	for x in dg:
+		var b := Button.new(); b.text = x[0]; b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.custom_minimum_size = Vector2(0, 54); b.add_theme_font_size_override("font_size", 18)
+		b.add_theme_stylebox_override("normal", _kutu(Color("#1f3b3c"), 10)); b.add_theme_stylebox_override("hover", _kutu(Color("#2a4e50"), 10))
+		b.add_theme_color_override("font_color", Color.WHITE); b.pressed.connect(x[1]); alt.add_child(b)
+	var vs := Button.new(); vs.text = "Verilerimi sil"; vs.size_flags_horizontal = Control.SIZE_EXPAND_FILL; vs.custom_minimum_size = Vector2(0, 54); vs.add_theme_font_size_override("font_size", 18)
+	vs.add_theme_stylebox_override("normal", _kutu(Color("#ffffff"), 10)); vs.add_theme_color_override("font_color", Color("#a3271c"))
+	vs.pressed.connect(func(): vs.text = mola.veri_sil()); alt.add_child(vs)
+	v.add_child(alt)
+	var dugme := func(t: String, renk: String, f: Callable) -> Button:
+		var b := Button.new(); b.text = t; b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.custom_minimum_size = Vector2(0, 60)
+		b.add_theme_font_size_override("font_size", 21); b.add_theme_stylebox_override("normal", _kutu(Color(renk), 12))
+		b.add_theme_stylebox_override("hover", _kutu(Color(renk).lightened(.12), 12)); b.add_theme_stylebox_override("disabled", _kutu(Color("#c9c2b3"), 12))
+		b.add_theme_color_override("font_color", Color.WHITE); b.add_theme_color_override("font_disabled_color", Color("#4a4a4a"))
+		b.pressed.connect(f); return b
+	_ayar_alt = HBoxContainer.new(); _ayar_alt.add_theme_constant_override("separation", 10)
+	_ayar_vazgec = dugme.call("Vazgeç", "#1f3b3c", func(): _ayar_geri_al(); ayar_goster(false))
+	_ayar_kaydet = dugme.call("Değişiklikleri kaydet", "#e8772e", func(): ayar_goster(false))
+	_ayar_alt.add_child(_ayar_vazgec); _ayar_alt.add_child(_ayar_kaydet); v.add_child(_ayar_alt)
+	_ayar_soru = HBoxContainer.new(); _ayar_soru.add_theme_constant_override("separation", 10); _ayar_soru.visible = false
+	var sl := Label.new(); sl.text = "Değişiklikler kaydedilsin mi?"; sl.add_theme_font_size_override("font_size", 19); sl.add_theme_color_override("font_color", Color("#1d2b2c"))
+	sl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; _ayar_soru.add_child(sl)
+	_ayar_soru.add_child(dugme.call("Kaydet", "#e8772e", func(): ayar_goster(false)))
+	_ayar_soru.add_child(dugme.call("Kaydetmeden çık", "#1f3b3c", func(): _ayar_geri_al(); ayar_goster(false)))
+	v.add_child(_ayar_soru)
+	var imz := Label.new(); imz.text = "Bir Mr. Anduv! yapımıdır."; imz.add_theme_font_size_override("font_size", 15); imz.add_theme_color_override("font_color", Color("#4a5a5b"))
+	v.add_child(imz)
+	ayar_panel.add_child(v)
+	ui.add_child(_kaydirmali(ayar_panel))
+func _ayar_yaz() -> void:
+	if _ayar_baslik: _ayar_baslik.text = "  " + ("Settings" if Dil.en else "Ayarlar")
+	for x in _ayar_etiket:
+		var i: int = x[0]
+		var ad: String = Mola.SATIRLAR[i]
+		if Dil.en: ad = {"Grafik": "Graphics", "Ekran ölçeği": "Screen scale", "Müzik": "Music", "Ses efektleri": "Sound effects", "Spiker": "Commentator", "İzleme": "Watch mode"}.get(ad, ad)
+		var dg: String = mola.deger(i)
+		var degisik: bool = dg != str(_ayar_ilk.get(i, dg))
+		(x[1] as Label).text = ad + ":  " + dg + ("  •" if degisik else "")
+		(x[1] as Label).add_theme_color_override("font_color", Color("#a34a10") if degisik else Color("#1d2b2c"))
+	if _ayar_kaydet:
+		_ayar_kaydet.disabled = not _ayar_degisti()
+		_ayar_kaydet.text = "Save changes" if Dil.en else "Değişiklikleri kaydet"
+		_ayar_vazgec.text = "Cancel" if Dil.en else "Vazgeç"
+		var sc := _ayar_soru.get_children()
+		(sc[0] as Label).text = "Save your changes?" if Dil.en else "Değişiklikler kaydedilsin mi?"
+		(sc[1] as Button).text = "Save" if Dil.en else "Kaydet"
+		(sc[2] as Button).text = "Leave without saving" if Dil.en else "Kaydetmeden çık"
+func ayar_goster(v: bool) -> void:
+	ayar_acik = v
+	if v:
+		_ayar_ilk.clear()
+		for x in _ayar_etiket: _ayar_ilk[x[0]] = mola.deger(x[0])
+		_ayar_soru.visible = false; _ayar_alt.visible = true
+		_ayar_yaz()
+	ayar_panel.visible = v and vr == null
+	menu.visible = menu_acik and not v and not lig_acik and not (M != null and not M.demo)
+
 func _kaydirmali(p: Control) -> Control:
 	var sc := ScrollContainer.new(); sc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -2150,6 +2264,8 @@ func _yerlesim() -> void:
 	if lig_ekran: lig_ekran.dikey = dikey; lig_ekran.ust = ust; if lig_ekran.visible: lig_ekran.yenile()
 func _dil_yaz() -> void:
 	if dil_dugme: dil_dugme.text = "Dil / Language: " + Dil.ad()
+	if _ayar_dugme: _ayar_dugme.text = "Settings" if Dil.en else "Ayarlar"
+	if ayar_acik: _ayar_yaz()
 
 # Açılışta dil sorusu (Mr. Anduv! standardı 9: ilk ekranda sorulur, atlanmaz; ilk açılışta Türkçe öne seçili, sonra kayıtlı dil).
 var _dil_perde: Control = null
@@ -2344,6 +2460,7 @@ func basla() -> void:
 
 func menu_goster(v: bool) -> void:
 	menu_acik = v
+	if ayar_acik and ayar_panel: ayar_acik = false; ayar_panel.visible = false
 	if v and spiker: spiker.sustur()
 	if v and stad_muzik and M != null and not M.demo and not _mac_bitti_mi(): stad_muzik.sustur()
 	var mol: bool = v and M != null and not M.demo
