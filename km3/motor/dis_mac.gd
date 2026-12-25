@@ -49,7 +49,7 @@ func son_gol_takimi() -> int: return _gol if _gol_t > 0 else -1
 # bir CBM karesini uygula (dt: son kareden beri geçen süre)
 func kare(f: Dictionary, dt: float) -> void:
 	_yon0 = float(f.get("yon0", 1))
-	_dk = str(f.get("dk", _dk))
+	_dk = str(JsonOku.tam(f.get("dk", _dk)))
 	var s: Array = f.get("s", [0, 0])
 	T[0].score = int(s[0]); T[1].score = int(s[1])
 	var d := str(f.get("d", "oyun"))
@@ -109,7 +109,7 @@ func olay(o: Array) -> Array:
 			return []
 		"gol": return ["gol", int(o[1])]
 		"duduk": return ["duduk", int(o[1])]
-		"kart": return ["kart", str(o[1]), str(o[2])]
+		"kart": return ["kart", str(JsonOku.tam(o[1])), str(JsonOku.tam(o[2]))]
 		"degisiklik":
 			var i := int(o[1])
 			if i < P.size():

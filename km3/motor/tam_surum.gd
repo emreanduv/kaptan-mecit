@@ -125,7 +125,7 @@ static func _web_goc() -> void:
 	c.set_value("tam", "goc", true); c.save(KAYIT)
 	var ileride := FileAccess.file_exists("user://km3-kupa.json")
 	if FileAccess.file_exists("user://km3-lig.json"):
-		var d = JSON.parse_string(FileAccess.get_file_as_string("user://km3-lig.json"))
+		var d = JsonOku.dosya("user://km3-lig.json")
 		if d is Dictionary and d.has("fikstur"):
 			ileride = ileride or int(d.get("sezon", 1)) > 1 or int(d.get("hafta", 0)) >= (d.fikstur as Array).size() / 2
 	if ileride: JavaScriptBridge.eval("KMTam.tamAc('eski-oyuncu')", true)

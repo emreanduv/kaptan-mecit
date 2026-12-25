@@ -31,7 +31,7 @@ static func _oku() -> Dictionary:
 	for p in [BILGI, BILGI + ".tmp", BILGI + ".eski"]:
 		if FileAccess.file_exists(p):
 			var metin := FileAccess.get_file_as_string(p)
-			var j = JSON.parse_string(metin)
+			var j = JsonOku.metin(metin)
 			if j is Dictionary:
 				if not (j.get("ozet") is Dictionary): j.ozet = {}
 				if p != BILGI:
@@ -51,7 +51,7 @@ static func _ana_yap(kaynak: String, metin: String) -> bool:
 		if mevcut == metin:   # taşıma önceden olmuş (doğrulama okuması aksamıştı)
 			if not kaynak.ends_with(".eski") and FileAccess.file_exists(kaynak): DirAccess.remove_absolute(ProjectSettings.globalize_path(kaynak))
 			return true
-		if JSON.parse_string(mevcut) is Dictionary: return false
+		if JsonOku.metin(mevcut) is Dictionary: return false
 		DirAccess.remove_absolute(gb)
 		if FileAccess.file_exists(BILGI): return false
 	if not kaynak.ends_with(".eski") and DirAccess.rename_absolute(ProjectSettings.globalize_path(kaynak), gb) == OK:
@@ -106,7 +106,7 @@ static func _tasi_yeniden() -> bool:
 		var mevcut := FileAccess.get_file_as_string(BILGI)
 		if FileAccess.get_open_error() != OK: return false
 		ayni = mevcut == metin
-		if not ayni and JSON.parse_string(mevcut) is Dictionary: return false
+		if not ayni and JsonOku.metin(mevcut) is Dictionary: return false
 	if not ayni:
 		var g := FileAccess.open(BILGI, FileAccess.WRITE)
 		if g == null: return false

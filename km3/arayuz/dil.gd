@@ -223,7 +223,7 @@ static var _tum := {}
 static func _kulupler() -> void:
 	var f := FileAccess.open("res://veri/takimlar.json", FileAccess.READ)
 	if f == null: return
-	var j = JSON.parse_string(f.get_as_text())
+	var j = JsonOku.metin(f.get_as_text())
 	if not (j is Dictionary): return
 	for lg in j.get("ligler", []):
 		for t in lg.get("takimlar", []):

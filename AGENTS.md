@@ -56,7 +56,7 @@ Issue ya da PR'a "Devir" yorumu: dal, son commit, beta durumu (son TestFlight de
 
 **Denetimler** (inceleme ve PR öncesi çalıştırılır):
 - Yayın öncesi kontrol: `bash araclar/yayin-kontrol.sh <dal> <sürüm> store/SON-SURUM` (beta için `KIP=beta`)
-- KM3 regresyon: `GODOT=<godot 4.3> bash araclar/km3-regresyon.sh rapor.md`
+- KM3 regresyon: `GODOT=<godot 4.7.2> bash araclar/km3-regresyon.sh rapor.md`
 - Stadyum çizimi: `xvfb-run godot --path km3 --rendering-method gl_compatibility -s dene/stadyum_kare_dene.gd`
 - Tanımsız isim denetimi: `bash araclar/tanimsiz-denetimi.sh www`
 - Arka plandan dönüşte ses (G90, kesin kural): `python3 emreanduv/kervan-yolu: araclar/testler/ses-donus-denetimi.py www`

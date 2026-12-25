@@ -123,7 +123,7 @@ func _ready() -> void:
 	if _arg.has("dil"): Dil.ayarla(_arg.dil == "en", false)
 	else: Dil.kur()
 	_geri_tusu_kur()
-	veri = JSON.parse_string(FileAccess.get_file_as_string("res://veri/takimlar.json"))
+	veri = JsonOku.dosya("res://veri/takimlar.json")
 	Duzen.yukle(); Duzen.uygula(veri)     # oyuncunun düzenlemeleri / yüklediği paket (PES option file usulü)
 	TamSurum.baslat(str(_arg.get("magaza", "")))   # Quest'te Meta mağazası; web/masaüstünde satın alma yok → kilit görünmez
 	lig = Lig.new(veri)
@@ -398,7 +398,7 @@ func _ready() -> void:
 			son_rapor = "MAÇ RAPORU\nAnkara Siyah  1 - 3  İstanbul Sarı-Lacivert\n\nMAÇIN YILDIZI:  I. Yokzek  (İSL)  ·  8.1\n  Kariyeri: " + " · ".join(range(8).map(func(i): return "2021–22 Bursa Spor (29 M · 3 G) kiralık")) + "\n" + "\nSATIR".repeat(40)
 			rapor_goster()
 		if _arg.has("macrapor"):   # deneme (0.22.0): gerçek bir yapay zekâ maçının raporu (maçın akışı dahil)
-			var v = JSON.parse_string(FileAccess.get_file_as_string("res://veri/takimlar.json"))
+			var v = JsonOku.dosya("res://veri/takimlar.json")
 			seed(int(_arg.get("tohum", "3")))
 			var R := Mac.new(Taktik.kadro_kur(v.ligler[0].takimlar[0], "tr", "", [], [], false), Taktik.kadro_kur(v.ligler[0].takimlar[3], "tr", "", [], [], false), 4, 1, false)
 			R.T[0].human = false
@@ -491,7 +491,7 @@ func _dis_kare(dt: float) -> void:
 		if M != dis: kurulum = FileAccess.get_file_as_string(_arg.cbmdene + ".kurulum.json")
 	else:
 		kurulum = _dis_js("(function(){var k=window.__cbmKurulum||'';window.__cbmKurulum='';return k})()")
-	if kurulum != "": _dis_kur(JSON.parse_string(kurulum))
+	if kurulum != "": _dis_kur(JsonOku.metin(kurulum))
 	if M != dis: return
 	var kare := ""
 	if _arg.has("cbmdene"):
@@ -515,7 +515,7 @@ func _dis_kare(dt: float) -> void:
 				if c.size(): _olay(c)
 	var ol := _dis_js("JSON.stringify((window.__cbmOlay||[]).splice(0))")
 	if ol != "":
-		var L = JSON.parse_string(ol)
+		var L = JsonOku.metin(ol)
 		if L is Array:
 			for o in L:
 				var c := dis.olay(o)
