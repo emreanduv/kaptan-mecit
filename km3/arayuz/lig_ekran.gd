@@ -230,7 +230,7 @@ func _menu_listesi() -> Control:
 	v.custom_minimum_size.x = 760; cc.add_child(v)
 	return cc
 
-# ---------- KARİYERLER: üç kayıt yuvası (19 Ara 2026; motor/kariyer.gd) ----------
+# ---------- KARİYERLER: on kayıt yuvası (19 Ara 2026, 26 Ara 2026: 10; motor/kariyer.gd). Liste ScrollContainer içinde, telefonda kayar ----------
 # her yuva bir kart: kulüp rengi şeridi, kulüp adı, lig · sezon · hafta · sıra · puan; sağda Devam et / Yükle / Yeni kariyer ve Sil
 func _yuva_paneli() -> Control:
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 10)

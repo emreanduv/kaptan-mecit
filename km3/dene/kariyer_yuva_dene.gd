@@ -2,7 +2,7 @@
 # 1. yuvada bir kariyer kur ve iki hafta oyna; KARİYERLER ekranından boş 2. yuvaya geç: yeni kariyer kurulumu açılır,
 # başka lig ve kulüple kariyer kur, bir hafta oyna. 1. yuvaya dön: ligi, kulübü, haftası, puanı aynen geri gelir;
 # 2. yuvanın özeti kartta durur. Sil iki dokunuşla (ilki yalnız sorar). Kupa yuvası. Çalışan yuvayı silmek kurulumu açar.
-# Verilerimi sil bütün yuvaları siler. Ekran: üç kart, dolu kartta Sil; satır metinleri TR/EN boş değil.
+# Verilerimi sil bütün yuvaları siler. Ekran: on kart (26 Ara 2026: 3 → 10), dolu kartta Sil; satır metinleri TR/EN boş değil.
 # ChatGPT incelemesi (PR #53) sonrası: kupa kariyerinden boş yuvaya geçince lig kurulumu; tek bekleyen silme onayı;
 # yuva kaydedilemezse (disk dolu) hiçbir şey değişmez; yarıda kalan geçiş açılışta tamamlanır. Deneme oyuncunun gerçek
 # kayıtlarına dokunmaz: başta kenara alır, sonda geri koyar (doğrudan çalıştırılsa da).
@@ -71,18 +71,22 @@ func _init() -> void:
 	var puan1 := int(oz1.puan); var sira1 := int(oz1.sira)
 	# KARİYERLER ekranı
 	L.secim_ac()
-	_h(L.satirlar() == ["Kariyer 1", "Kariyeri sil 1", "Kariyer 2", "Kariyer 3", "Ana menü"], "satırlar: " + str(L.satirlar()))
+	var bek: Array = ["Kariyer 1", "Kariyeri sil 1"]
+	for yn in range(2, Kariyer.SAYI + 1): bek.append("Kariyer %d" % yn)
+	bek.append("Ana menü")
+	_h(Kariyer.SAYI == 10, "yuva sayısı 10 değil (CBM ile eşit, Issue #112)")
+	_h(L.satirlar() == bek, "satırlar: " + str(L.satirlar()))
 	for en in [false, true]:
 		Dil.en = en
 		for i in L.satirlar().size(): _h(L.satir_metni(i).strip_edges() != "", "boş satır metni %d" % i)
 	Dil.en = false
 	_h(L.yuva_eylem_adi(1) == "Devam et" and L.yuva_eylem_adi(2) == "Yeni kariyer", "eylem adları")
-	# ekran: üç kart, Sil yalnız dolu kartta
+	# ekran: on kart, Sil yalnız dolu kartta
 	var E := LigEkran.new(L); root.add_child(E); E.visible = true
 	for dk in [false, true]:
 		E.dikey = dk; E.yenile()
 		var ad: Array = E._odak.duplicate()
-		_h(ad.has("Kariyer 1") and ad.has("Kariyer 2") and ad.has("Kariyer 3") and ad.has("Kariyeri sil 1") and not ad.has("Kariyeri sil 2"), "ekran düğmeleri: " + str(ad))
+		_h(ad.has("Kariyer 1") and ad.has("Kariyer 2") and ad.has("Kariyer 3") and ad.has("Kariyer 10") and ad.has("Kariyeri sil 1") and not ad.has("Kariyeri sil 2") and not ad.has("Kariyeri sil 10"), "ekran düğmeleri: " + str(ad))
 	# boş 2. yuvaya geç: kurulum
 	L.kur_lig = 1; L.kur_takim = 2
 	_bas(L, "Kariyer 2")
@@ -267,6 +271,22 @@ func _init() -> void:
 	Kariyer._kurtarma_bekliyor = false; Kariyer._kurtarma = ["", ""]
 	ft = FileAccess.open(Kariyer.BILGI + ".tmp", FileAccess.WRITE); ft.store_string(anaM); ft.close()
 	_h(Kariyer._ana_yap(Kariyer.BILGI + ".tmp", anaM) and not FileAccess.file_exists(Kariyer.BILGI + ".tmp") and FileAccess.get_file_as_string(Kariyer.BILGI) == anaM, "taşınmış ana dosya tanınmadı")
+	# 10. yuva (Issue #112): boş son yuvada yeni kariyer kurulur, 1. yuvaya dönülür, 10'un özeti diskte kalır; eski 3 yuvalı kayıt aynen açılır
+	L.secim_ac(); L.kur_lig = 1; L.kur_takim = 5
+	_bas(L, "Kariyer 10")
+	_h(Kariyer.aktif() == 10 and not L.secim and not L.var_mi(), "10. yuvada kurulum açılmadı")
+	_bas(L, "SEZONA BAŞLA")
+	_h(L.var_mi() and int(L.d.lig) == 1, "10. yuvada kariyer kurulmadı")
+	var ad10 := str(L.takim(L.biz()).ad)
+	L.secim_ac()
+	_h(L.satirlar().has("Kariyeri sil 10") and L.satirlar().size() <= Kariyer.SAYI * 2 + 1, "10. yuva satırları: " + str(L.satirlar()))
+	_bas(L, "Kariyer 1")
+	_h(Kariyer.aktif() == 1 and int(L.d.takim) == 3, "10. yuvadan 1. yuvaya dönülmedi")
+	Kariyer._b = {}
+	_h(str(Lig.new(veri).yuva_ozet(10).get("kulup", "")) == ad10, "10. yuvanın özeti diskte yok")
+	var b10 := Kariyer._bilgi().duplicate(true); b10.aktif = 3; Kariyer._yaz(b10); Kariyer._b = {}
+	_h(Kariyer.aktif() == 3, "eski kayıttaki aktif 3 kırpıldı")
+	b10.aktif = 1; Kariyer._yaz(b10); Kariyer._b = {}
 	# Verilerimi sil kilitliyken de: çalışan dosyalar, yuvalar ve geçiş işareti gider, kilit kalkar
 	var b5 := Kariyer._bilgi().duplicate(true); b5.gecis = 1; Kariyer._yaz(b5)
 	DirAccess.make_dir_recursive_absolute(engel2)

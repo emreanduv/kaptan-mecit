@@ -8,7 +8,7 @@
 extends RefCounted
 class_name Kariyer
 
-const SAYI := 3
+const SAYI := 10   # CBM gibi 10 yuva (Emre, 23 Ara 2026: "10 slot olsun"; Issue #112)
 const DIZIN := "user://kariyer"
 const BILGI := "user://kariyer/yuvalar.json"
 const DOSYALAR := ["km3-lig.json", "km3-kupa.json", "km3-milli.json"]
