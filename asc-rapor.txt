@@ -45,13 +45,13 @@ HATA PATCH v1/builds/0b4881a7-9963-4131-91e3-b6792d38ae24 -> 409 {
     }
   } ]
 }
-OK Malazgirt grubu Mr. Anduv! Ekibi internal=True publicLink=None testçi=['emreanduv@hotmail.com']
-OK Malazgirt grubu Arkadaşlar internal=False publicLink=True testçi=['zeynepbayramcavus@icloud.com']
-OK Malazgirt grubu Mr. Anduv! Testçiler internal=False publicLink=False testçi=['mebayramcavus@icloud.com', 'zeynepbayramcavus@icloud.com', 'mbayramcavus@icloud.com', 'emreanduv@hotmail.com']
+OK Malazgirt grubu Mr. Anduv! Ekibi internal=True publicLink=None testçi=['***']
+OK Malazgirt grubu Arkadaşlar internal=False publicLink=True testçi=['***']
+OK Malazgirt grubu Mr. Anduv! Testçiler internal=False publicLink=False testçi=['***', '***', '***', '***']
 OK Kaptan Mecit grupları: []
-OK testçi eklendi emreanduv@hotmail.com
+OK testçi eklendi ***
 OK TestFlight dış test incelemesine gönderildi
-OK testçi eklendi emreanduv@hotmail.com
-OK testçi eklendi zeynepbayramcavus@icloud.com
-OK testçi eklendi mbayramcavus@icloud.com
-OK testçi eklendi mebayramcavus@icloud.com
+OK testçi eklendi ***
+OK testçi eklendi ***
+OK testçi eklendi ***
+OK testçi eklendi ***
