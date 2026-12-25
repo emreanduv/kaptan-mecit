@@ -386,6 +386,88 @@
         "overflow-x"
       ],
       "not": "CBM 4.29.11 (WebView/DOM sorunu: overflow-x ve textZoom 100). KM Godot ile çizilir; WebView ve sistem yazı boyutu etkisi yok, ölçeği Godot'nun stretch ayarı verir."
+    },
+    {
+      "ad": "Android geri tuşu oyunu sorusuz kapatmaz (G158)",
+      "durum": "esit",
+      "km": [
+        "km3/ana.gd",
+        "NOTIFICATION_WM_GO_BACK_REQUEST"
+      ],
+      "cbm": [
+        "src/main.js",
+        "mrGeri"
+      ],
+      "not": "CBM 4.29.11 (legend-heads 57bc380). KM 25 Ara 2026 (claude/km-geri-tusu): MainActivity window.mrGeri() sorar (ortak/geri-tusu-yay.py); KM3 kendisi karşılar: pencere kapanır, lig ekranında bir adım geri, maçta mola / moladan maça, ana menüde kabukta oyun seçimine (orada 'Oyundan çıkılsın mı?'), Klasik ve Kafa Topu sayfalarında ortak geri-tusu.js sorusu. Deneme km3/dene/geri_tusu_dene.gd."
+    },
+    {
+      "ad": "Ayarlar'da da Arkadaşına öner (G160)",
+      "durum": "esit",
+      "km": [
+        "km3/arayuz/mola.gd",
+        "\"Arkadaşına öner\"\\]"
+      ],
+      "cbm": [
+        "src/ui/ayarlar.js",
+        "Arkadaşına öner"
+      ],
+      "not": "KM3'te ayarlar mola ekranının satırlarında (Müzik, Ses efektleri, Grafik, Ekran ölçeği); Arkadaşına öner bunların altına 25 Ara 2026'da girdi, ana menüdeki düğme de duruyor."
+    },
+    {
+      "ad": "Tema: Sistem / Aydınlık / Koyu (G125)",
+      "durum": "bekliyor",
+      "son": "2026-12-31",
+      "km": [
+        "km3/ana.gd",
+        "Tema"
+      ],
+      "cbm": [
+        "src/ui/ayarlar.js",
+        "'sistem'"
+      ],
+      "not": "CBM 4.29.11 (legend-heads 3c3f40b). KM3 menü/mola panelleri sabit açık; Tema satırı (Sistem cihazın açık/koyu ayarını izler, maç sahnesi kendi ışığında) kaptan-mecit Issue'su."
+    },
+    {
+      "ad": "Maç içinde değişen hava (G131)",
+      "durum": "bekliyor",
+      "son": "2026-12-31",
+      "km": [
+        "km3/ana.gd",
+        "func _hava"
+      ],
+      "cbm": [
+        "src/core/hava.js",
+        "export function havaUret"
+      ],
+      "not": "CBM 24 Ara 2026 (legend-heads bd30d16, Klasik görünüm). Ortak küme: 3B çizim + maç motoru; KM3'te yağmur/kar/bulut ve ıslak zemin CBM'in Modern görünümüne de kendiliğinden girer (dis_mac hava bilgisini CBM'den almalı). Issue."
+    },
+    {
+      "ad": "Bilet fiyatı / maç günü geliri (G132)",
+      "durum": "bekliyor",
+      "son": "2026-12-31",
+      "km": [
+        "km3/motor/lig.gd",
+        "func bilet_kademe"
+      ],
+      "cbm": [
+        "src/core/finans.js",
+        "export const BILET"
+      ],
+      "not": "CBM 24 Ara 2026 (legend-heads ee3dee6): beş kademe, doluluk ↔ fiyat ↔ taraftar nabzı. KM lig modunda bilet geliri kendiliğinden (bilet_geliri), fiyat seçimi yok. Issue."
+    },
+    {
+      "ad": "Duran top tahtası (G130)",
+      "durum": "bekliyor",
+      "son": "2026-12-31",
+      "km": [
+        "km3/motor/taktik.gd",
+        "duran"
+      ],
+      "cbm": [
+        "src/mac/motor.js",
+        "function duranPlan"
+      ],
+      "not": "CBM 24 Ara 2026 (legend-heads 60b071a): korner/serbest vuruş bölgesi, hedef oyuncu, koşu. KM'de topu oyuncu kullanır; karşılığı takım arkadaşlarının duran topta tahtadaki bölgelere koşması (lig taktiği). Issue."
     }
   ]
 }
