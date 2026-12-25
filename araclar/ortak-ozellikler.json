@@ -498,8 +498,7 @@
     },
     {
       "ad": "Ayarlar standardı: Değişiklikleri kaydet + kaydetmeden çıkış sorusu (G162)",
-      "durum": "bekliyor",
-      "son": "2027-01-01",
+      "durum": "esit",
       "km": [
         "km3/ana.gd",
         "Değişiklikleri kaydet"
@@ -508,7 +507,7 @@
         "src/ui/ayarlar.js",
         "Değişiklikleri kaydet"
       ],
-      "not": "CBM 25 Ara 2026 (legend-heads #57). KM3 Ayarlar'ı aynı düzene: seçim taslağa, değişen satır vurgulu, altta Vazgeç + Değişiklikleri kaydet (değişiklik yokken pasif), çıkışta Kaydet / Kaydetmeden çık."
+      "not": "CBM 25 Ara 2026 (legend-heads #57). KM3 Ayarlar'ı aynı düzene: seçim taslağa, değişen satır vurgulu, altta Vazgeç + Değişiklikleri kaydet (değişiklik yokken pasif), çıkışta Kaydet / Kaydetmeden çık. KM3 25 Ara 2026: ana menüde Ayarlar ekranı (Grafik, Ekran ölçeği, Müzik, Ses efektleri, Spiker, İzleme) Vazgeç + Değişiklikleri kaydet + Kaydetmeden çık ile."
     }
   ]
 }
