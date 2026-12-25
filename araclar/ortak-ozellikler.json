@@ -386,6 +386,19 @@
         "function drawKenar\\("
       ],
       "not": "Emre, 25 Ara 2026. KM'de Klasik'in TV/Stadyum kameralarında, CBM'de Yayın kamerasında."
+    },
+    {
+      "ad": "Kayıt deposu bellekte şişmez; listede olmayan kayıtlar geri gelir; hata raporunda kayıt dağılımı",
+      "durum": "uymaz",
+      "km": [
+        "www/klasik/index.html",
+        ""
+      ],
+      "cbm": [
+        "src/core/kayitlar.js",
+        "artikTopla"
+      ],
+      "not": "Uymaz (25 Ara 2026, legend-heads #71): KM Klasik IndexedDB ve kayıt yuvası kullanmıyor, tek küçük localStorage kaydı var; kara kutu hata raporu da yok."
     }
   ]
 }
