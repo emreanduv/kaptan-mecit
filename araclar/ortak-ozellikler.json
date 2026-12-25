@@ -337,7 +337,7 @@
     },
     {
       "ad": "3B (Modern) açıkken kapanma yakalanır, Klasik önerilir; telefonda hafif 3B çizim",
-      "durum": "esit",
+      "durum": "uymaz",
       "km": [
         "araclar/modern-al.sh",
         "km\\.3b"
@@ -346,7 +346,7 @@
         "src/core/karaKutu.js",
         "m3b"
       ],
-      "not": "CBM legend-heads #66 (cihaz Klasik'e geçer, Ayarlar'da uyarı). KM'de açılış ekranı 'Modern açıkken oyun kapandı' der ve Klasik'i öne çıkarır. Telefonda hafif çizim (devicePixelRatio ≤1.5, Orta) iki tarafta da Modern paketleme betiğinde: KM araclar/modern-al.sh, CBM araclar/modern-al-champion.sh (kaptan-mecit #174)."
+      "not": "Uymaz (25 Ara 2026): CBM'de Modern (3B) görünüm kaldırıldı (legend-heads #68), maçlar hep Klasik. KM'de Modern (Kaptan Mecit 3) ayrı oyun olarak sürer; kara kutu ve telefonda hafif çizim orada (araclar/modern-al.sh). CBM'nin kara kutusu (#66) Klasik maçlarda çalışır."
     },
     {
       "ad": "Yeni oyuncuda varsayılan Grafik Yüksek",
