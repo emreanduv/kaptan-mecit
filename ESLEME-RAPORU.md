@@ -1,8 +1,12 @@
 # KM ↔ CBM eşleme raporu
 
-25.12.2026 19:36 (İstanbul) · durum: **SARI**
+25.12.2026 20:46 (İstanbul) · durum: **KIRMIZI**
 
 Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak kümenin iki tarafa da yansıyıp yansımadığını denetler. Kaynak: `araclar/esleme-denetimi.py`, iş akışı `esleme-denetimi.yml` (her gün, her main/champion-4 gönderiminde).
+
+## Kritik (düzeltilmeden yayın yok)
+
+- ✗ Ortak özellik "Menajer kamerası (FM2010 3B maç görünümü)" CBM'te yok → karşı tarafa derç edilmeden yayın yok.
 
 ## Uyarı
 
@@ -37,4 +41,4 @@ Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak k
 - ✓ Reklam panoları (32) iki tarafta aynı.
 - ✓ KM: Türkçe yazı ve iOS işaretleri doğru.
 - ✓ CBM: Türkçe yazı ve iOS işaretleri doğru.
-- ✓ Ortak özelliklerden 27/28 tanesi iki tarafta da var.
+- ✓ Ortak özelliklerden 25/27 tanesi iki tarafta da var.
