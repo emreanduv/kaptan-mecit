@@ -1,6 +1,6 @@
 # KM ↔ CBM eşleme raporu
 
-25.12.2026 20:46 (İstanbul) · durum: **KIRMIZI**
+25.12.2026 22:27 (İstanbul) · durum: **KIRMIZI**
 
 Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak kümenin iki tarafa da yansıyıp yansımadığını denetler. Kaynak: `araclar/esleme-denetimi.py`, iş akışı `esleme-denetimi.yml` (her gün, her main/champion-4 gönderiminde).
 
@@ -41,4 +41,4 @@ Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak k
 - ✓ Reklam panoları (32) iki tarafta aynı.
 - ✓ KM: Türkçe yazı ve iOS işaretleri doğru.
 - ✓ CBM: Türkçe yazı ve iOS işaretleri doğru.
-- ✓ Ortak özelliklerden 25/27 tanesi iki tarafta da var.
+- ✓ Ortak özelliklerden 26/28 tanesi iki tarafta da var.
