@@ -1,15 +1,16 @@
 # KM ↔ CBM eşleme raporu
 
-24.12.2026 15:24 (İstanbul) · durum: **SARI**
+25.12.2026 08:19 (İstanbul) · durum: **SARI**
 
 Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak kümenin iki tarafa da yansıyıp yansımadığını denetler. Kaynak: `araclar/esleme-denetimi.py`, iş akışı `esleme-denetimi.yml` (her gün, her main/champion-4 gönderiminde).
 
 ## Uyarı
 
-- ! Gelişim Defteri'nde bir tarafta yapılıp ötekinde bekleyen 7 iş:
+- ! Gelişim Defteri'nde bir tarafta yapılıp ötekinde bekleyen 8 iş:
     - G82 açılış serbest modda (KM ⏳ · CBM ✓)
     - G125 tema: sistem/aydınlık/koyu (Dönen Sofra ✓ 12 Ara, MA ✓ 15 Ara, KY ✓ 15 Ara, TY ✓ 16 Ara 2.5.0, Ayarlar → Tema; menü ve kartlar koyu, sahne kendi ışığında) (KM ⏳ · CBM ✓)
     - G130 Duran top tahtası (KM ⏳ · CBM ✓)
+    - G131 Maç içinde değişen hava (KM ⏳ · CBM ✓)
     - G132 Bilet fiyatı / maç günü geliri (KM ⏳ · CBM ✓)
     - G158 Android geri tuşu: çıkış onayı (KM ⏳ · CBM ✓)
     - G160 Ayarlar'da Arkadaşına öner (KM ⏳ · CBM ✓)
