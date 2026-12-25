@@ -122,6 +122,7 @@ func _ready() -> void:
 		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 	if _arg.has("dil"): Dil.ayarla(_arg.dil == "en", false)
 	else: Dil.kur()
+	_geri_tusu_kur()
 	veri = JSON.parse_string(FileAccess.get_file_as_string("res://veri/takimlar.json"))
 	Duzen.yukle(); Duzen.uygula(veri)     # oyuncunun düzenlemeleri / yüklediği paket (PES option file usulü)
 	TamSurum.baslat(str(_arg.get("magaza", "")))   # Quest'te Meta mağazası; web/masaüstünde satın alma yok → kilit görünmez
@@ -1965,6 +1966,7 @@ func _arayuz() -> void:
 		b.pressed.connect(func(): mola_satir = i; mola.bas(i))
 		mola_dugmeler.append(b)
 	for i in Mola.SIRA: ov.add_child(mola_dugmeler[i])   # ekranda sıra (Kontrol satırı gizli)
+	ov.add_child(mola_dugmeler[16]); ov.move_child(mola_dugmeler[16], mola_dugmeler[15].get_index() + 1)   # G160 Arkadaşına öner, ayar satırlarının sonunda
 	mola_dugmeler[15].visible = olcek_goster()   # Ekran ölçeği yalnız PC'de
 	ov.add_child(_mola_oy)   # oyuncu tablosu (G149) ve devre karnesi / canlı puan durumu düğmelerin altında: "Devam et" kaydırmadan görünür
 	ov.add_child(kp)   # devre karnesi ve canlı puan durumu düğmelerin altında: "Devam et" kaydırmadan görünür
@@ -2220,6 +2222,48 @@ func dil_degistir() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
 		if M != null and not M.demo and not menu_acik and vr == null: menu_goster(true)
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		geri_tusu()
+
+# G158 Android geri tuşu (Testers Community, Tamga Yolu raporu, Ara 2026; CBM 4.29.11 karşılığı): geri tuşu oyunu sorusuz kapatmaz.
+# Uygulama kabuğunda MainActivity window.mrGeri() sorar; KM3 sayfası bunu kendisi karşılar. Yerel Godot derlemesinde
+# NOTIFICATION_WM_GO_BACK_REQUEST gelir (quit_on_go_back kapalı). Sıra: açık pencere kapanır → lig ekranında bir adım geri →
+# maçta mola / moladan maça → ana menüde kabukta oyun seçimine (orada "Oyundan çıkılsın mı?" sorulur), kabuksuz "Oyundan çıkılsın mı?".
+var _geri_cb = null
+var _cikis_kutu: ConfirmationDialog = null
+func _geri_tusu_kur() -> void:
+	get_tree().quit_on_go_back = false
+	if OS.has_feature("web"):
+		_geri_cb = JavaScriptBridge.create_callback(func(_a): geri_tusu.call_deferred())
+		JavaScriptBridge.get_interface("window").kmGeri = _geri_cb
+		JavaScriptBridge.eval("window.mrGeri=function(){try{window.kmGeri()}catch(e){};return 'tamam'}", true)
+
+func geri_tusu() -> String:   # ne yapıldığını döndürür (deneme için)
+	if _cikis_kutu and _cikis_kutu.visible: _cikis_kutu.hide(); return "hayir"
+	if yardim_acik: yardim_goster(false); return "yardim"
+	if duzen_ekran and duzen_ekran.visible: duzen_ekran.kapat(); return "duzen"
+	if lig_ekran and lig_ekran.visible:
+		if not lig_ekran.geri(): lig_goster(false)
+		return "lig"
+	if M != null and not M.demo:
+		menu_goster(not menu_acik); return "mola" if menu_acik else "devam"
+	if kabuk():
+		JavaScriptBridge.eval("location.href='../index.html?sec=1'"); return "secim"
+	_cikis_sor(); return "sor"
+
+func _cikis_sor() -> void:
+	if _cikis_kutu == null:
+		_cikis_kutu = ConfirmationDialog.new()
+		_cikis_kutu.confirmed.connect(func():
+			if OS.has_feature("web"): JavaScriptBridge.eval("window.MrAndroid&&window.MrAndroid.cik()")
+			else: get_tree().quit())
+		add_child(_cikis_kutu)
+	_cikis_kutu.title = "Kaptan Mecit"
+	_cikis_kutu.dialog_text = "Exit the game?" if Dil.en else "Oyundan çıkılsın mı?"
+	_cikis_kutu.ok_button_text = "Yes" if Dil.en else "Evet"
+	_cikis_kutu.cancel_button_text = "No" if Dil.en else "Hayır"
+	_cikis_kutu.popup_centered()
+	_cikis_kutu.get_cancel_button().grab_focus()   # Hayır öne seçili
 
 func mola_mi() -> bool: return M != null and not M.demo and menu_acik
 
@@ -2610,6 +2654,7 @@ func olcek_goster() -> bool:
 	return OS.has_feature("pc")
 func _mola_sira() -> Array:
 	var sr: Array = Mola.SIRA.duplicate()
+	sr.insert(sr.find(15) + 1, 16)   # G160 Arkadaşına öner (yalnız düz ekran)
 	if not olcek_goster(): sr.erase(15)
 	return sr
 func olcek_ad() -> String:
