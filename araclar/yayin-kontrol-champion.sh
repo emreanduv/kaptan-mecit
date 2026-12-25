@@ -28,4 +28,6 @@ if [ -f "$SON" ]; then
 fi
 # Türkçe yazı (iOS "ı") ve ◀ ▶ işaretleri — CLAUDE.md "Türkçe yazı ve iOS işaretleri"
 python3 "$(dirname "$0")/turkce-yazi-kontrol.py" www || hata "Türkçe yazı / iOS işaret denetimi tutmadı"
+# G94: satır içi betikler ve www/*.js `node --check` (tek bir tırnak hatası açılmayan oyun olarak mağazaya gitmesin)
+python3 "$(dirname "$0")/betik-denetimi.py" "$HTML" "$(dirname "$HTML")" || hata "Betik söz dizimi hatası (araclar/betik-denetimi.py)"
 [ $HATA = 0 ] && echo "Yayın öncesi kontrol tamam: $DAL · $SURUM" || exit 1
