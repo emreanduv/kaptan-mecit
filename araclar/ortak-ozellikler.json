@@ -468,6 +468,45 @@
         "function duranPlan"
       ],
       "not": "CBM 24 Ara 2026 (legend-heads 60b071a): korner/serbest vuruş bölgesi, hedef oyuncu, koşu. KM'de topu oyuncu kullanır; karşılığı takım arkadaşlarının duran topta tahtadaki bölgelere koşması (lig taktiği). Issue."
+    },
+    {
+      "ad": "3B (Modern) açıkken kapanma yakalanır, Klasik önerilir; telefonda hafif 3B çizim",
+      "durum": "esit",
+      "km": [
+        "araclar/modern-al.sh",
+        "km\\.3b"
+      ],
+      "cbm": [
+        "src/core/karaKutu.js",
+        "m3b"
+      ],
+      "not": "CBM legend-heads #66 (cihaz Klasik'e geçer, Ayarlar'da uyarı). KM'de açılış ekranı 'Modern açıkken oyun kapandı' der ve Klasik'i öne çıkarır. Telefonda hafif çizim (devicePixelRatio ≤1.5, Orta) iki tarafta da Modern paketleme betiğinde: KM araclar/modern-al.sh, CBM araclar/modern-al-champion.sh (kaptan-mecit #174)."
+    },
+    {
+      "ad": "Yeni oyuncuda varsayılan Grafik Yüksek",
+      "durum": "esit",
+      "km": [
+        "www/index.html",
+        "mranduv_grafik','yuksek'"
+      ],
+      "cbm": [
+        "src/main.js",
+        "ayarla\\('yuksek'\\)"
+      ],
+      "not": "Emre, 25 Ara 2026. CBM legend-heads #67, KM kaptan-mecit #175."
+    },
+    {
+      "ad": "Yeni oyuncuda Tema Aydınlık ve Maç görünümü Modern",
+      "durum": "uymaz",
+      "km": [
+        "www/index.html",
+        ""
+      ],
+      "cbm": [
+        "src/main.js",
+        "temaYaz\\('acik'\\)"
+      ],
+      "not": "Uymaz: KM'de tema ayarı yok, açılış ekranı her seferinde Klasik / Modern / Efsane Kafalar'ı sorar (son oynanan öne çıkar)."
     }
   ]
 }
