@@ -180,7 +180,7 @@ func _init() -> void:
 	DirAccess.rename_absolute(ProjectSettings.globalize_path(Kariyer.BILGI), ProjectSettings.globalize_path(Kariyer.BILGI + ".eski"))
 	Kariyer._b = {}
 	_h(Kariyer.aktif() == 1, "yuvalar.json .eski'den okunmadı")
-	_h(JSON.stringify(Kariyer._bilgi()) == JSON.stringify(JSON.parse_string(bilgi)), ".eski içeriği farklı")
+	_h(JSON.stringify(Kariyer._bilgi()) == JSON.stringify(JsonOku.metin(bilgi)), ".eski içeriği farklı")
 	DirAccess.rename_absolute(ProjectSettings.globalize_path(Kariyer.BILGI + ".eski"), ProjectSettings.globalize_path(Kariyer.BILGI))
 	# yuvalar.json yazılamazsa bellekteki kopya değişmez (bellek ve disk ayrışmaz)
 	var engel3 := Kariyer.BILGI + ".tmp"

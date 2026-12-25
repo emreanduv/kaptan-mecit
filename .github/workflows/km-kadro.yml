@@ -43,8 +43,8 @@ jobs:
       - name: Modern denemesi (bütün liglerde sezon)
         if: steps.g.outputs.durum == 'GUNCELLENDI'
         run: |
-          curl -sSL -o /tmp/g.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
-          unzip -q /tmp/g.zip -d /tmp/g && G=/tmp/g/Godot_v4.3-stable_linux.x86_64
+          curl -sSL -o /tmp/g.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q /tmp/g.zip -d /tmp/g && G=/tmp/g/Godot_v4.7.2-stable_linux.x86_64
           $G --headless --path km3 --import >/dev/null 2>&1 || true
           $G --headless --path km3 -s res://dene/lig_dene.gd 2>&1 | tee /tmp/lig.txt | tail -3
           grep -q "LİG DENEMESİ:  TAMAM\|LİG DENEMESİ: TAMAM" /tmp/lig.txt

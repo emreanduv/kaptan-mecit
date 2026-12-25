@@ -74,3 +74,4 @@ saglik_karti_dene.gd
 kamera_2b_olcek_dene.gd
 geri_tusu_dene.gd
 ayarlar_ekrani_dene.gd
+json_oku_dene.gd

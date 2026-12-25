@@ -1,4 +1,4 @@
-# Kaptan Mecit 3 (Godot 4.3)
+# Kaptan Mecit 3 (Godot 4.7.2)
 
 Kaptan Mecit 2'nin üstüne kurulur. Bir Mr. Anduv! yapımıdır.
 

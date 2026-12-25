@@ -19,7 +19,7 @@ static var _orijinal: Dictionary = {}     # kulüp/lig kimliği → özgün alan
 static func yukle() -> void:
 	d = {"t": {}, "l": {}}
 	if not FileAccess.file_exists(KAYIT): return
-	var j = JSON.parse_string(FileAccess.get_file_as_string(KAYIT))
+	var j = JsonOku.dosya(KAYIT)
 	if j is Dictionary:
 		d.t = j.get("t", {}) if j.get("t") is Dictionary else {}
 		d.l = j.get("l", {}) if j.get("l") is Dictionary else {}
@@ -137,7 +137,7 @@ static func paket_al(metin: String) -> int:
 	var i := m.find(PAKET_BAS.strip_edges())
 	if i < 0: return -1
 	m = m.substr(i + PAKET_BAS.strip_edges().length()).strip_edges()
-	var j = JSON.parse_string(m)
+	var j = JsonOku.metin(m)
 	if not (j is Dictionary): return -1
 	var n := 0
 	var jt = j.get("t", {}); var jl = j.get("l", {})

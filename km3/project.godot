@@ -1,4 +1,4 @@
-; Kaptan Mecit 3 — Godot 4.3 projesi
+; Kaptan Mecit 3 — Godot 4.7 projesi
 config_version=5
 
 [application]
@@ -6,7 +6,7 @@ config_version=5
 config/name="Kaptan Mecit 3"
 config/description="Bir Mr. Anduv! yapımıdır."
 run/main_scene="res://ana.tscn"
-config/features=PackedStringArray("4.3", "Mobile")
+config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://ikon.png"
 boot_splash/bg_color=Color(0.016, 0.031, 0.078, 1)
 boot_splash/show_image=true

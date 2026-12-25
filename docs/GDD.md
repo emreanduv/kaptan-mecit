@@ -13,7 +13,7 @@ Telefonda gerçek maç hissi veren futbol: 28 lig, 496 kulüp, kıta kupaları. 
 | Audience | Her yaş, gündelik oyuncu; Türkçe + İngilizce |
 | Platforms and input | iOS, Android, (Steam, Quest uygun olanlarda) · Dokunmatik (klasik kumanda yok, Emre 11 Kas 2026); oyun kolu, klavye |
 | Session | Maç 3–8 dk; lig sezonu |
-| Engine | Godot 4.3 (KM3) + web Klasik; Capacitor, Quest; ayrıca `unity/` ve `unreal/` iskeleti (G115) |
+| Engine | Godot 4.7.2 (KM3; Quest derlemesi 4.3) + web Klasik; Capacitor, Quest; ayrıca `unity/` ve `unreal/` iskeleti (G115) |
 | Scope | Yayında / yayına hazırlanıyor; 1,99 $ (ücretsiz indirme + oyun içinde Tam Sürüm) |
 | References | Klasik futbol oyunları (maç hissi), menajerlik oyunları (lig derinliği) |
 

@@ -1971,7 +1971,7 @@ func rapor() -> Dictionary:
 static var KAR := {}
 static func kariyer(lig: String, kulup: String, no: int) -> String:
 	if KAR.is_empty():
-		var j = JSON.parse_string(FileAccess.get_file_as_string("res://veri/kariyer.json"))
+		var j = JsonOku.dosya("res://veri/kariyer.json")
 		KAR = j if j is Dictionary else {"K": {}, "KLUP": []}
 	var v = KAR.K.get(lig + ":" + kulup + ":" + str(no))
 	if v == null: return ""
