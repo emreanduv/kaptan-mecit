@@ -13,6 +13,7 @@
   document.documentElement.lang='en';
 
   var D=[
+  ['Bir Mr. Anduv! yapımıdır.','Made by Mr. Anduv!'],
   // Tam Sürüm
   ['★ TAM SÜRÜM','★ FULL VERSION'],['TAM SÜRÜM','FULL VERSION'],['SATIN ALIMI GERİ YÜKLE','RESTORE PURCHASE'],
   ["Kupalar Tam Sürüm'le açılır.",'Cups unlock with the Full Version.'],
@@ -153,11 +154,12 @@
   }
   window.kmCevir=cevir;
 
-  var TH={O:'P',G:'W',B:'D',M:'L',AV:'GD',P:'Pts'};
+  var TH={O:'P',G:'W',B:'D',M:'L',AV:'GD',P:'Pts'},FORM={G:'W',B:'D',M:'L'},basligi=new WeakSet();
   var OZ=['title','aria-label','placeholder'];
   function dugum(n){
     if(n.nodeType===3){var p=n.parentNode;if(p&&(p.nodeName==='SCRIPT'||p.nodeName==='STYLE'))return;
-      if(p&&p.nodeName==='TH'&&TH[n.nodeValue]){n.nodeValue=TH[n.nodeValue];return}
+      if(p&&p.nodeName==='TH'&&TH[n.nodeValue]){if(!basligi.has(n)){basligi.add(n);n.nodeValue=TH[n.nodeValue]}return}   /* O → P bir daha P → Pts olmasın */
+      if(p&&p.nodeName==='B'&&p.parentNode&&p.parentNode.className==='form'){if(!basligi.has(n)&&FORM[n.nodeValue]){basligi.add(n);n.nodeValue=FORM[n.nodeValue]}return}
       var c=cevir(n.nodeValue);if(c!==n.nodeValue)n.nodeValue=c;return}
     if(n.nodeType!==1||n.nodeName==='SCRIPT'||n.nodeName==='STYLE')return;
     OZ.forEach(function(a){var v=n.getAttribute(a);if(v){var c=cevir(v);if(c!==v)n.setAttribute(a,c)}});
