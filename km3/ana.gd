@@ -287,7 +287,7 @@ func _ready() -> void:
 		if _arg.has("izledene"):   # deneme: n kare (1/60 sn) oynat, oyun dakikasını yaz (önemli anlar hızlı geçiyor mu)
 			var c0: float = M.clock
 			for i in int(_arg.izledene): _process(1.0 / 60.0)
-			print("IZLEDENE kip=", izle_kip, " kare=", _arg.izledene, " oyun_sn=", snappedf(M.clock - c0, .01), " dk=", M.saat_label(), " skor=", M.T[0].score, "-", M.T[1].score)
+			print("IZLEDENE kip=", izle_kip, " kare=", _arg.izledene, " oyun_sn=", snappedf(M.clock - c0, .01), " dk=", _saat_yazi(), " skor=", M.T[0].score, "-", M.T[1].score)
 	if _arg.has("sontablo"):   # deneme (G149): maçı asistanla sonuna kadar oynat, maç sonu oyuncu notları tablosunu göster
 		_seremoni_bitir(); M.T[0].human = false
 		var n := 0
@@ -418,7 +418,7 @@ func _ready() -> void:
 		await get_tree().create_timer(float(_arg.get("bekle", "1.5"))).timeout
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(_arg.ekran)
-		print("ekran kaydedildi: ", _arg.ekran, " dk=", M.saat_label() if M else "", " seyirci=", stad.seyirci_sayisi(), " fps=", Engine.get_frames_per_second(),
+		print("ekran kaydedildi: ", _arg.ekran, " dk=", _saat_yazi() if M else "", " seyirci=", stad.seyirci_sayisi(), " fps=", Engine.get_frames_per_second(),
 			" çizim=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			" üçgen=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 		get_tree().quit()
@@ -869,6 +869,9 @@ func _ctab_guncelle(dt: float) -> void:
 	if _canli == null: return
 	# öbür maçların skor şeridi skor tabelasının (anlatım ve zaman çizgisiyle uzayan) hemen altında
 	if canli_serit and _tp: canli_serit.position = Vector2(_tp.position.x, _tp.position.y + _tp.size.y + 6)
+	# telefonda duyuru (GOL, KART, ilk maç ipucu) bunların altında kalıp okunmuyordu: duyuru sürerken çakışan şerit / tablo çekilir
+	for k: Control in [canli_serit, _canli]:
+		if k: k.modulate.a = 0.0 if afis.visible and afis.get_global_rect().intersects(k.get_global_rect()) else 1.0
 	var goster: bool = lig_maci and not kupa_maci and M != null and not M.demo and lig.var_mi() and not lig.bitti() and not menu_acik and vr == null and _seremoni_t < 0.0 and dis == null
 	_canli_dugme.visible = goster
 	_canli.visible = goster and canli_acik
@@ -1564,9 +1567,13 @@ func _ciz(dt: float) -> void:
 	ses.heyecan(1.0 if gol >= 0 else yakin)
 	var fark: int = M.T[_y(0)].score - M.T[_y(1)].score
 	ses.taraf_heyecan(clampf((yakin if hy == 0 else 0.0) + .15 * fark, 0, 1), clampf((yakin if hy == 1 else 0.0) - .15 * fark, 0, 1))
-	dakika.text = M.saat_label()
+	dakika.text = _saat_yazi()
 	_baski_serit(dt)
 	_kamera_guncelle(dt)
+
+# maç saati yazısı: KM3 maçında dakika:saniye (Mac.saat_label); CBM izleme modunda (DisMac) CBM yalnız dakika gönderir ("45+1"),
+# DisMac.saat_label de aynı dakikayı verir (kesme işaretsiz)
+func _saat_yazi() -> String: return M.min_label() + "'" if M is DisMac else M.saat_label()
 
 var _yavas := 0.0
 var _sarsinti := 0.0
@@ -1801,7 +1808,8 @@ func _arayuz() -> void:
 	# kısayollar (sol alt)
 	bilgi = Label.new()
 	bilgi.text = "WASD / oklar: koş · X: pas / oyuncu seç · Z / boşluk: şut · kay · C: kamera · M: menü   ·   Kol: sol çubuk koş · A pas · B şut · Y kamera"
-	bilgi.add_theme_font_size_override("font_size", 14); bilgi.add_theme_color_override("font_color", Color(1, 1, 1, .75))
+	bilgi.add_theme_font_size_override("font_size", 14); bilgi.add_theme_color_override("font_color", Color(1, 1, 1, .92))
+	bilgi.add_theme_stylebox_override("normal", _kutu(Color(0.04, 0.07, 0.09, .72), 8))   # yazı doğrudan çimin / tribünün üstünde kalmasın
 	bilgi.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); bilgi.position = Vector2(18, -34)
 	ui.add_child(bilgi)
 	# öbür maçların canlı skorları (CBM 4.28 karşılığı): lig maçında skor tabelasının altında tek satır
@@ -1818,6 +1826,7 @@ func _arayuz() -> void:
 	# maç içi canlı puan durumu (lig maçında, sağ üstte; aç/kapa düğmesi, seçim cihazda saklanır)
 	var kc0 := ConfigFile.new(); kc0.load(Mola.AYAR); canli_acik = bool(kc0.get_value("mac", "canli_tablo", true))
 	_canli_dugme = Button.new(); _canli_dugme.add_theme_font_size_override("font_size", 14); _canli_dugme.focus_mode = Control.FOCUS_NONE
+	Renk.dugme(_canli_dugme, _kutu(Color(0.04, 0.07, 0.09, .86), 8))   # tribünün üstünde: yarı saydam gri düğmede yazı okunmuyordu
 	_canli_dugme.set_anchors_preset(Control.PRESET_TOP_RIGHT); _canli_dugme.visible = false
 	_canli_dugme.pressed.connect(func():
 		canli_acik = not canli_acik
@@ -1879,43 +1888,38 @@ func _arayuz() -> void:
 	sec_kam.item_selected.connect(func(i): kam_mod = i)
 	_takimlari_doldur()
 	var dug := Button.new(); dug.text = "Maça başla"; dug.add_theme_font_size_override("font_size", 24)
-	dug.add_theme_stylebox_override("normal", _kutu(Color("#e5722f"), 12)); dug.add_theme_stylebox_override("hover", _kutu(Color("#f08442"), 12))
-	dug.add_theme_stylebox_override("pressed", _kutu(Color("#c95f22"), 12)); dug.add_theme_color_override("font_color", Color.WHITE)
+	Renk.dugme(dug, _kutu(Color("#e5722f"), 12), Color.WHITE, Color("#f08442"), Color("#c95f22"))
 	dug.custom_minimum_size = Vector2(0, 58)
 	dug.pressed.connect(basla)
 	kol2.add_child(dug)
 	var lgd := Button.new(); lgd.text = "Lig · Kupalar"; lgd.add_theme_font_size_override("font_size", 22)
-	lgd.add_theme_stylebox_override("normal", _kutu(Color("#2f5d8c"), 12)); lgd.add_theme_stylebox_override("hover", _kutu(Color("#3a6fa3"), 12))
-	lgd.add_theme_stylebox_override("pressed", _kutu(Color("#24486d"), 12)); lgd.add_theme_color_override("font_color", Color.WHITE)
+	Renk.dugme(lgd, _kutu(Color("#2f5d8c"), 12), Color.WHITE, Color("#3a6fa3"), Color("#24486d"))
 	lgd.custom_minimum_size = Vector2(0, 50)
 	lgd.pressed.connect(func(): lig_goster(true, true))
 	kol2.add_child(lgd)
 	if not OS.has_feature("android") or OS.has_feature("web"):    # Quest (yerel Android) derlemesinde klavye yok: düzenleme yalnız telefon/web/masaüstünde
 		var dz := Button.new(); dz.text = "Düzenleme modu  ·  kulüp ve oyuncu adları"; dz.add_theme_font_size_override("font_size", 18)
-		dz.add_theme_stylebox_override("normal", _kutu(Color("#5a4a7a"), 10)); dz.add_theme_stylebox_override("hover", _kutu(Color("#6a5a8c"), 10))
-		dz.add_theme_color_override("font_color", Color.WHITE); dz.custom_minimum_size = Vector2(0, 46)
+		Renk.dugme(dz, _kutu(Color("#5a4a7a"), 10), Color.WHITE, Color("#6a5a8c"))
+		dz.custom_minimum_size = Vector2(0, 46)
 		dz.pressed.connect(duzen_ac)
 		kol2.add_child(dz)
 	var yd := Button.new(); yd.text = "Nasıl oynanır"; yd.add_theme_font_size_override("font_size", 18)
-	yd.add_theme_stylebox_override("normal", _kutu(Color("#1f3b3c"), 10)); yd.add_theme_stylebox_override("hover", _kutu(Color("#2a4e50"), 10))
-	yd.add_theme_color_override("font_color", Color.WHITE)
+	Renk.dugme(yd, _kutu(Color("#1f3b3c"), 10), Color.WHITE, Color("#2a4e50"))
 	yd.pressed.connect(func(): yardim_goster(not yardim_acik))
 	var alt := HBoxContainer.new(); alt.add_theme_constant_override("separation", 10)
 	yd.size_flags_horizontal = Control.SIZE_EXPAND_FILL; alt.add_child(yd)
 	dil_dugme = Button.new(); dil_dugme.add_theme_font_size_override("font_size", 18); dil_dugme.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	dil_dugme.add_theme_stylebox_override("normal", _kutu(Color("#1f3b3c"), 10)); dil_dugme.add_theme_stylebox_override("hover", _kutu(Color("#2a4e50"), 10))
-	dil_dugme.add_theme_color_override("font_color", Color.WHITE); dil_dugme.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	Renk.dugme(dil_dugme, _kutu(Color("#1f3b3c"), 10), Color.WHITE, Color("#2a4e50"))
+	dil_dugme.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	dil_dugme.pressed.connect(dil_degistir); alt.add_child(dil_dugme)
 	# Ayarlar (Emre, 25 Ara 2026: "grafikler iyi mi olsun kötü mü olsun… ben nereden seçeceğim"): ana menüden de açılır
 	var ayb := Button.new(); ayb.text = "Ayarlar"; ayb.add_theme_font_size_override("font_size", 18); ayb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ayb.add_theme_stylebox_override("normal", _kutu(Color("#1f3b3c"), 10)); ayb.add_theme_stylebox_override("hover", _kutu(Color("#2a4e50"), 10))
-	ayb.add_theme_color_override("font_color", Color.WHITE)
+	Renk.dugme(ayb, _kutu(Color("#1f3b3c"), 10), Color.WHITE, Color("#2a4e50"))
 	ayb.pressed.connect(func(): ayar_goster(true)); alt.add_child(ayb); _ayar_dugme = ayb
 	# mobil uygulamanın içindeyken (Klasik / Modern seçimli kabuk): oyun seçimine dön
 	if OS.has_feature("web") and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('kabuk') || ''", true)) == "1":
 		var ks := Button.new(); ks.text = "Oyun seçimi"; ks.add_theme_font_size_override("font_size", 18); ks.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		ks.add_theme_stylebox_override("normal", _kutu(Color("#1f3b3c"), 10)); ks.add_theme_stylebox_override("hover", _kutu(Color("#2a4e50"), 10))
-		ks.add_theme_color_override("font_color", Color.WHITE)
+		Renk.dugme(ks, _kutu(Color("#1f3b3c"), 10), Color.WHITE, Color("#2a4e50"))
 		ks.pressed.connect(func(): JavaScriptBridge.eval("location.href='../index.html?sec=1'"))
 		alt.add_child(ks)
 	kol2.add_child(alt)
@@ -1925,8 +1929,7 @@ func _arayuz() -> void:
 	if kabuk(): std.push_front(["★ Puan ver", puan_ver])
 	for x in std:
 		var sb := Button.new(); sb.text = x[0]; sb.add_theme_font_size_override("font_size", 16); sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sb.add_theme_stylebox_override("normal", _kutu(Color("#1f3b3c"), 10)); sb.add_theme_stylebox_override("hover", _kutu(Color("#2a4e50"), 10))
-		sb.add_theme_color_override("font_color", Color.WHITE)
+		Renk.dugme(sb, _kutu(Color("#1f3b3c"), 10), Color.WHITE, Color("#2a4e50"))
 		sb.pressed.connect(x[1]); alt2.add_child(sb)
 	kol2.add_child(alt2)
 	_dil_yaz()
@@ -2045,8 +2048,7 @@ func _ayar_kur() -> void:
 		var sol := Button.new(); sol.text = "<"; sol.custom_minimum_size = Vector2(76, 58); sol.add_theme_font_size_override("font_size", 24)
 		var sag := Button.new(); sag.text = ">"; sag.custom_minimum_size = Vector2(76, 58); sag.add_theme_font_size_override("font_size", 24)
 		for b in [sol, sag]:
-			b.add_theme_stylebox_override("normal", _kutu(Color("#1f3b3c"), 10)); b.add_theme_stylebox_override("hover", _kutu(Color("#2a4e50"), 10))
-			b.add_theme_color_override("font_color", Color.WHITE)
+			Renk.dugme(b, _kutu(Color("#1f3b3c"), 10), Color.WHITE, Color("#2a4e50"))
 		var l := Label.new(); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.add_theme_font_size_override("font_size", 21); l.add_theme_color_override("font_color", Color("#1d2b2c"))
 		var ki: int = i
@@ -2058,24 +2060,25 @@ func _ayar_kur() -> void:
 	var dg := [["Nasıl oynanır", func(): ayar_goster(false); yardim_goster(true)], ["Bize yaz", bize_yaz]]
 	for x in dg:
 		var b := Button.new(); b.text = x[0]; b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.custom_minimum_size = Vector2(0, 54); b.add_theme_font_size_override("font_size", 18)
-		b.add_theme_stylebox_override("normal", _kutu(Color("#1f3b3c"), 10)); b.add_theme_stylebox_override("hover", _kutu(Color("#2a4e50"), 10))
-		b.add_theme_color_override("font_color", Color.WHITE); b.pressed.connect(x[1]); alt.add_child(b)
+		Renk.dugme(b, _kutu(Color("#1f3b3c"), 10), Color.WHITE, Color("#2a4e50"))
+		b.pressed.connect(x[1]); alt.add_child(b)
 	var vs := Button.new(); vs.text = "Verilerimi sil"; vs.size_flags_horizontal = Control.SIZE_EXPAND_FILL; vs.custom_minimum_size = Vector2(0, 54); vs.add_theme_font_size_override("font_size", 18)
-	vs.add_theme_stylebox_override("normal", _kutu(Color("#ffffff"), 10)); vs.add_theme_color_override("font_color", Color("#a3271c"))
+	Renk.dugme(vs, _kutu(Color("#ffffff"), 10), Color("#a3271c"))
+	vs.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # "Emin misin? …" dik ekranda paneli taşırmasın
 	vs.pressed.connect(func(): vs.text = mola.veri_sil()); alt.add_child(vs)
 	v.add_child(alt)
 	var dugme := func(t: String, renk: String, f: Callable) -> Button:
 		var b := Button.new(); b.text = t; b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.custom_minimum_size = Vector2(0, 60)
-		b.add_theme_font_size_override("font_size", 21); b.add_theme_stylebox_override("normal", _kutu(Color(renk), 12))
-		b.add_theme_stylebox_override("hover", _kutu(Color(renk).lightened(.12), 12)); b.add_theme_stylebox_override("disabled", _kutu(Color("#c9c2b3"), 12))
-		b.add_theme_color_override("font_color", Color.WHITE); b.add_theme_color_override("font_disabled_color", Color("#4a4a4a"))
-		b.pressed.connect(f); return b
+		b.add_theme_font_size_override("font_size", 21); Renk.dugme(b, _kutu(Color(renk), 12))
+		b.add_theme_stylebox_override("disabled", _kutu(Color("#c9c2b3"), 12)); b.add_theme_color_override("font_disabled_color", Color("#4a4a4a"))
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.pressed.connect(f); return b
 	_ayar_alt = HBoxContainer.new(); _ayar_alt.add_theme_constant_override("separation", 10)
 	_ayar_vazgec = dugme.call("Vazgeç", "#1f3b3c", func(): _ayar_geri_al(); ayar_goster(false))
 	_ayar_kaydet = dugme.call("Değişiklikleri kaydet", "#e8772e", func(): ayar_goster(false))
 	_ayar_alt.add_child(_ayar_vazgec); _ayar_alt.add_child(_ayar_kaydet); v.add_child(_ayar_alt)
 	_ayar_soru = HBoxContainer.new(); _ayar_soru.add_theme_constant_override("separation", 10); _ayar_soru.visible = false
 	var sl := Label.new(); sl.text = "Değişiklikler kaydedilsin mi?"; sl.add_theme_font_size_override("font_size", 19); sl.add_theme_color_override("font_color", Color("#1d2b2c"))
+	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; _ayar_soru.add_child(sl)
 	_ayar_soru.add_child(dugme.call("Kaydet", "#e8772e", func(): ayar_goster(false)))
 	_ayar_soru.add_child(dugme.call("Kaydetmeden çık", "#1f3b3c", func(): _ayar_geri_al(); ayar_goster(false)))
@@ -2255,6 +2258,12 @@ func _yerlesim() -> void:
 		if _menu_kolon: _menu_kolon.vertical = not iki
 		menu.custom_minimum_size.x = minf(1240.0 if iki else 800.0, mantik.x - 24)
 	if mola_panel: mola_panel.custom_minimum_size.x = minf(760, mantik.x - 24)
+	if ayar_panel: ayar_panel.custom_minimum_size.x = minf(760, mantik.x - 24)
+	if duzen_ekran: duzen_ekran.yerlestir(mantik.x)
+	if bilgi:   # dik ekranda tuş satırı sarılır, aşağıdan yukarı büyür
+		bilgi.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if dikey else TextServer.AUTOWRAP_OFF
+		bilgi.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		bilgi.offset_left = 18; bilgi.offset_right = mantik.x - 18 if dikey else 18.0; bilgi.offset_top = -7; bilgi.offset_bottom = -7
 	if afis: afis.custom_minimum_size.x = minf(520, mantik.x - 24)
 	if _yardim_yazi:
 		# her yönde ekran genişliğine sarılır (uzun satır paneli ekrandan taşırıp düğmeleri dışarı itiyordu)
@@ -2303,8 +2312,7 @@ func _dil_sor() -> void:
 	for d in [["Türkçe", false, Color("#e07a2e"), Color("#ef8d42")], ["English", true, Color("#2c5d86"), Color("#3a72a0")]]:
 		var b := Button.new(); b.text = d[0]; b.custom_minimum_size = Vector2(220, 64)
 		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		b.add_theme_font_size_override("font_size", 24); b.add_theme_color_override("font_color", Color.WHITE)
-		b.add_theme_stylebox_override("normal", _kutu(d[2], 12)); b.add_theme_stylebox_override("hover", _kutu(d[3], 12))
+		b.add_theme_font_size_override("font_size", 24); Renk.dugme(b, _kutu(d[2], 12), Color.WHITE, d[3])
 		var odak := _kutu(d[3], 12); odak.border_color = Color("#f3d35a"); odak.set_border_width_all(3)
 		b.add_theme_stylebox_override("focus", odak)
 		b.pressed.connect(_dil_secildi.bind(d[1]))
