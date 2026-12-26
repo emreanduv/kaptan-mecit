@@ -16,7 +16,7 @@ Kaptan Mecit 3, gece ışıkları altında dolu bir stadyumda oynanan bir futbol
 • Her tribün kendi takımı için: gol atanın taraftarı coşar, tezahürat yapar; faulde ıslık, kartta yuh. Sesler tribünün yerinden gelir
 • 6 koltuk: maket masası, saha kenarı, TV, dinamik, tele, stadyum; koltuklar arasında yumuşak geçiş, kamera hiçbir zaman kendiliğinden kaymaz
 • İlk maçında yeri gelince çıkan ipuçları ve her an açılabilen Nasıl oynanır ekranı
-• Reklam yok, veri toplanmaz, internet gerekmez; ilk bölüm açık, devamı tek seferlik Tam Sürüm
+• Reklam yok, veri toplanmaz, internet gerekmez; ilk 38 bölüm ücretsiz, devamı tek seferlik Tam Sürüm
 
 Bir Mr. Anduv! yapımıdır.
 
@@ -30,7 +30,7 @@ Kaptan Mecit 3 is a football game played in a packed stadium under the floodligh
 • Every stand supports its own team: the scoring side's fans erupt and chant, fouls get whistled, cards get booed, and the sound comes from where the stand is
 • 6 seats: tabletop model, touchline, TV, dynamic, tele and stand; smooth fade between seats and the camera never moves on its own
 • Tips that appear in your first match when you need them, and a How to play screen any time
-• No ads, no data collected, no internet needed; the first part is open, the rest is a one-time Full Version
+• No ads, no data collected, no internet needed; the first 38 chapters are free, the rest is a one-time Full Version
 
 Made by Mr. Anduv!
 

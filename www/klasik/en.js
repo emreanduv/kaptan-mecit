@@ -13,6 +13,7 @@
   document.documentElement.lang='en';
 
   var D=[
+  ['Bir Mr. Anduv! yapımıdır.','Made by Mr. Anduv!'],
   // Tam Sürüm
   ['★ TAM SÜRÜM','★ FULL VERSION'],['TAM SÜRÜM','FULL VERSION'],['SATIN ALIMI GERİ YÜKLE','RESTORE PURCHASE'],
   ["Kupalar Tam Sürüm'le açılır.",'Cups unlock with the Full Version.'],
