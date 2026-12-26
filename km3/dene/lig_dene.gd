@@ -121,4 +121,5 @@ func _init() -> void:
 	print("parça %d/%d, bakılan ligler: %s" % [parca, kac, bakilan])
 	if bakilan.is_empty(): hata += 1; print("  HATA hiç lige bakılmadı")
 	print("LİG DENEMESİ: ", "TAMAM" if hata == 0 else str(hata) + " HATA")
+	print("SON-SONUC hata=%d" % hata)
 	quit()

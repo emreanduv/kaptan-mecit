@@ -29,4 +29,5 @@ func _init() -> void:
 	var L3 := Lig.new(veri); L3.sil(); L3.kupa_yukle()
 	if L3.kupa_var() and L3.kupa.has("oyn"): hata += 1; print("HATA sil")
 	print("kupakarne_dene hata=", hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(hata)

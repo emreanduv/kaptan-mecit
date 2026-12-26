@@ -19,4 +19,5 @@ func _init() -> void:
 		if pe + pd != int(t.P): hata += 1; print("HATA puan ", pe, "+", pd, "!=", t.P)
 		L.sil()
 	print("ist_dene hata=", hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(hata)

@@ -118,4 +118,5 @@ func _init() -> void:
 		_h(not L4.var_mi() and L4.altyapi().is_empty(), "Verilerimi sil altyapıyı silmedi")
 	print("altyapıcı başkan denendi: ", alti_goruldu)
 	print("altyapi_dene: ", "TAMAM" if hata == 0 else "%d HATA" % hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata > 0 else 0)

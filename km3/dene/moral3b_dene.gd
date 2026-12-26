@@ -24,4 +24,5 @@ func _init() -> void:
 	var G = Mac.new(g, t1, 4, 1, true)
 	if G.moral != -1: hata += 1; print("HATA: gösterimde moral uygulandı")
 	print("moral3b " + ("TAMAM" if hata == 0 else "HATA"))
+	print("SON-SONUC hata=%d" % hata)
 	quit(hata)

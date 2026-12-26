@@ -171,4 +171,5 @@ func _init() -> void:
 	_h(L3.teklif().is_empty() and L3.gidenler().is_empty() and L3.teklif_raporu().size() >= 0, "eski kayıt")
 	L3.hafta_bitir(); L3.sil()
 	print("teklif_dene: hata=%d" % hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata > 0 else 0)

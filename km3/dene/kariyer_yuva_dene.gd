@@ -306,4 +306,5 @@ func _init() -> void:
 	E.queue_free()
 	_geri_koy()
 	print("kariyer_yuva_dene hata=%d" % hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata > 0 else 0)

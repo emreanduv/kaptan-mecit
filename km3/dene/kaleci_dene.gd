@@ -22,4 +22,8 @@ func _init() -> void:
 			if M.state == "over": break
 		gol += M.T[0].score + M.T[1].score
 	print("KALECI temas=", say, " erken_atlayis=", erken, " ort_ucus_ilerleme_sn=", snappedf(e_top / maxf(1, erken), .01), " gol=", gol)
+	var hata := 0
+	if not (say > 0): hata += 1; print("  HATA kaleci hiç uçmadı")
+	if not (erken > 0 and e_top > 0.0): hata += 1; print("  HATA kaleci top gelmeden atlamıyor")
+	print("SON-SONUC hata=%d" % hata)
 	quit()

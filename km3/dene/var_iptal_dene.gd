@@ -32,4 +32,5 @@ func _init() -> void:
 		if iptal_say >= 3: break
 	if iptal_say == 0: hata += 1; print("HATA hiç iptal olmadı (deneme anlamsız)")
 	print("var_iptal_dene: iptal %d  " % iptal_say, "TAMAM" if hata == 0 else "%d HATA" % hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata else 0)

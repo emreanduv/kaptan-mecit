@@ -3,7 +3,7 @@ extends SceneTree
 func _init() -> void:
 	var v = JSON.parse_string(FileAccess.open("res://veri/takimlar.json", FileAccess.READ).get_as_text())
 	var t0 = Taktik.kadro_kur(v.ligler[0].takimlar[0], "tr"); var t1 = Taktik.kadro_kur(v.ligler[0].takimlar[1], "tr")
-	var sonuc := []
+	var sonuc := []; var olcu := {}
 	for d in [["sutKisa", "sut", 3], ["sutUzun", "sut", 50], ["pasKisa", "pas", 3], ["araPas", "pas", 30]]:
 		var M = Mac.new(t0, t1, 4, 1, false)
 		M.T[0].human = true
@@ -22,6 +22,7 @@ func _init() -> void:
 		if d[1] == "sut":
 			for i in 8: M.step(1.0 / 60.0)    # şut kurulması (~0,1 sn) sonra top çıkar
 		var b = M.ball; var f: float = M.fwd_of(0)
+		olcu[d[0]] = {"hiz": Vector2(b.vx, b.vy).length(), "ileri": b.vy * f, "hedef": b.intended != null, "cikti": b.owner != c}
 		sonuc.append("%s hiz=%.1f ileri=%.1f hedef=%s sahip=%s ctrl_sahip=%s dolum=%.2f" % [d[0], Vector2(b.vx, b.vy).length(), b.vy * f, b.intended.n if b.intended != null else "-", b.owner.n if b.owner != null else "-", b.owner == c, M.dolum[d[1]]])
 	var M2 = Mac.new(t0, t1, 4, 1, false)
 	M2.T[0].human = true
@@ -32,4 +33,11 @@ func _init() -> void:
 	M2.tus_bas("sut")
 	sonuc.append("savunmaAnlik=%s" % M2.giris.sutE)
 	print("KONTROL ", " | ".join(sonuc))
+	var hata := 0
+	if not (olcu.values().all(func(x): return x.cikti)): hata += 1; print("  HATA top ayaktan çıkmadı")
+	if not (olcu.sutKisa.ileri > 0.0 and olcu.sutUzun.hiz > olcu.sutKisa.hiz + 1.0): hata += 1; print("  HATA uzun basılan şut daha sert değil")
+	if not (olcu.pasKisa.hedef and olcu.araPas.hedef): hata += 1; print("  HATA pasın hedefi yok")
+	if not (olcu.araPas.ileri > olcu.pasKisa.ileri): hata += 1; print("  HATA ara pas kısa pastan ileri gitmiyor")
+	if not (M2.giris.sutE): hata += 1; print("  HATA savunmada şut tuşu anında işlemiyor")
+	print("SON-SONUC hata=%d" % hata)
 	quit()

@@ -150,4 +150,5 @@ func _init() -> void:
 	print("oyuncu=%d genç=%d yaşlı=%d jübile=%d" % [top_oy, gen_top, dus_top, jub_top])
 	_h(gen_top > 0 and dus_top > 0, "örnek yok")
 	print("SONUÇ: ", "TAMAM" if hata == 0 else "HATA %d" % hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata > 0 else 0)

@@ -40,4 +40,5 @@ func _init() -> void:
 	if yedek != "": var f := FileAccess.open(Duzen.KAYIT, FileAccess.WRITE); f.store_string(yedek)
 	else: DirAccess.remove_absolute(Duzen.KAYIT)
 	print("DÜZEN DENEMESİ: ", "TAMAM" if hata == 0 else str(hata) + " HATA")
+	print("SON-SONUC hata=%d" % hata)
 	quit()

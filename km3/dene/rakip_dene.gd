@@ -18,4 +18,5 @@ func _init() -> void:
 		if not L.rakip_raporu().is_empty(): hata += 1
 		L.sil()
 	print("rakip_dene hata=", hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(hata)
