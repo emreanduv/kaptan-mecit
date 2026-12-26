@@ -460,7 +460,7 @@ func _panolar() -> void:
 func _pano_yenile(tur: int) -> void:
 	if pano_icerik.is_empty(): return
 	for p in panolar:
-		var k: Array = pano_icerik[(p.i * 5 + tur * 3) % pano_icerik.size()]
+		var k: Array = pano_icerik[(p.i*7+tur*3) % pano_icerik.size()]
 		var zemin := Color(k[1])
 		p.mat.albedo_color = zemin * .6
 		p.mat.emission = zemin
