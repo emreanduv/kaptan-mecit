@@ -1,16 +1,33 @@
 # Okunurluk denetimi (G154), KM3: ekrandaki her yazı, gerçekte üstünde durduğu zemine göre ölçülür.
 #   XDG_DATA_HOME=$(mktemp -d) godot --headless --path km3 -s dene/okunurluk_dene.gd
 # Bütün ekranlar (dil, ana menü, Ayarlar, Yardım, çıkış sorusu, Düzenleme modu, lig / kupa / yol / milli görev bölümleri) ve MAÇ
-# (HUD, afiş, tekrar, mola, devre arası, maç sonu raporu), 390x844 ve 844x390. KM3'te tek görünüm var, açık/koyu tema seçimi yok.
+# (HUD, afiş, tekrar, mola, devre arası, maç sonu raporu); 390x844, 844x390 ve masaüstü 1280x720, Türkçe ve İngilizce. KM3'te tek
+# görünüm var, açık/koyu tema seçimi yok.
+# Her ekranın bir hedefi (ölçülen pencerenin kendisi) ve EN_AZ'da alt sınırı var: hedef görünmüyorsa, boş ya da yarım çizildiyse hata.
+# Kısa tur: --boy=844x390  --dil=en. --boz: her ekranın içi boşaltılıp ölçülür, sınıra takılmayan ekran hata sayılır (denetimin denetimi).
 # Kural: normal yazı en az 4,5:1, büyük yazı (24 px; kalın 18,66 px, ekrandaki gerçek boy) en az 3:1. Düğmelerin üstüne gelme, basılı
 # ve odak durumları da ölçülür. Yarı saydam zeminin altında hem beyaz hem siyah sahne denenir, en kötüsü sayılır.
-# Sorun varsa ya da maç ekranı ölçülemezse çıkış 1. Ölçülmeyenler ayrıca yazılır: doğrudan sahne üstündeki yazılar ve _draw ile
+# Sorun varsa ya da bir ekran ölçülemezse çıkış 1. Ölçülmeyenler ayrıca yazılır: doğrudan sahne üstündeki yazılar ve _draw ile
 # çizilenler (dokunmatik düğmeler, 2B saha, sezon grafiği): bunlara karede gözle bakılır (--kare=<klasör>, ekranlı çalıştırınca).
 extends SceneTree
 
-const BOYLAR := [Vector2i(390, 844), Vector2i(844, 390)]
+const BOYLAR := [Vector2i(390, 844), Vector2i(844, 390), Vector2i(1280, 720)]
 const DOLU := .985        # bu örtücülükten sonra altı görünmez
-const EN_AZ_MAC := 8      # maç ekranında ölçülmesi gereken en az yazı
+# ekran başına en az yazı: küçük ekranlarda (en çok 7 yazı) hepsi, ötekilerde görülen en azın %80'i (--ayrinti yazar)
+const EN_AZ := {
+	"dil sorusu": 5, "ana menü": 36, "Ayarlar": 19, "Ayarlar değişik": 20, "Ayarlar sorusu": 3, "Nasıl oynanır": 5, "çıkış sorusu": 3,
+	"Düzenleme modu": 46, "Düzenleme uyarısı": 1, "Düzenleme modu (web girdileri)": 33, "lig kurulum": 60, "kupa kurulum": 59, "yol kurulum": 30,
+	"lig menü": 20, "lig genel/tablo": 199, "lig genel/rakip": 38, "lig kadro/kadro": 140, "lig kadro/gelisim": 49, "lig kadro/altyapi": 16,
+	"lig kadro/sozlesme": 76, "lig kadro/soyunma": 16, "lig transfer/transfer": 8, "lig transfer/scout": 11, "lig fikstur/fikstur": 123,
+	"lig fikstur/seyir": 19, "lig lig/tablo": 156, "lig lig/goller": 72, "lig lig/ist": 33, "lig lig/odul": 96, "lig kulup/kulup": 61,
+	"lig kulup/kurul": 24, "lig kulup/tarih": 25, "lig kulup/arsiv": 8, "lig haber/haber": 33, "lig dunya/milli": 59, "lig dunya/ara": 7,
+	"kariyerler": 34, "sezon sonu menü": 20, "sezon sonu genel/tablo": 180, "sezon sonu kadro/kadro": 145, "sezon sonu kadro/gelisim": 49,
+	"sezon sonu kadro/altyapi": 16, "sezon sonu kadro/sozlesme": 76, "sezon sonu kadro/soyunma": 16, "sezon sonu transfer/transfer": 8,
+	"sezon sonu transfer/scout": 11, "sezon sonu fikstur/fikstur": 140, "sezon sonu fikstur/seyir": 25, "sezon sonu lig/tablo": 156,
+	"sezon sonu lig/goller": 72, "sezon sonu lig/ist": 33, "sezon sonu lig/odul": 96, "sezon sonu kulup/kulup": 60, "sezon sonu kulup/kurul": 24,
+	"sezon sonu kulup/tarih": 26, "sezon sonu kulup/arsiv": 55, "sezon sonu haber/haber": 42, "sezon sonu dunya/milli": 59, "sezon sonu dunya/ara": 7,
+	"görevden alındı": 18, "kupa": 376, "1923 Yolu": 35, "maç tabelası": 3, "maç puan durumu": 76, "maç skor şeridi": 1, "maç duyurusu": 2,
+	"maç tekrar": 2, "maç klavye": 1, "maç 2B saha": 3, "mola": 72, "devre arası": 72, "maç sonu": 155, "maç sonrası lig": 19}
 
 var a: Node               # ana.tscn
 var tur_bitti := false    # betik hatası _tur'u yarıda keserse ölçüm geçmiş sayılmaz
@@ -23,7 +40,10 @@ var sahnede := {}         # zemini sahne olan yazılar (gözle)
 var ortulu := 0
 var ortuk := {}
 var ayrinti := false      # --ayrinti: her ekranda kaç yazı ölçüldü, hangileri başka pencerenin altında kaldı
-# --yatay: yalnız 844x390 (kare alırken kısa tur)
+var boz := false          # --boz
+var yakalanan := 0
+var say_c := {}           # son ölçümde denetim başına ölçülen yazı
+var en_dusuk := {}        # --ayrinti: ekran başına görülen en az yazı (EN_AZ buradan seçilir)
 var kare := ""
 var kare_no := 0
 
@@ -168,21 +188,15 @@ func _bb(t: String) -> Array:
 		else: i += 1
 	return R
 
-# kok verilirse onun altındaki ölçülen yazılar ayrıca sayılır (govde): üst şerit / sekme bandı dururken gövde boş çizilse de yakalanır
-var govde := 0
-func olc(ekran: String, kok: Node = null) -> int:
-	cizim.clear()
-	govde = 0
+func olc(ekran: String) -> int:
+	cizim.clear(); say_c.clear()
 	var ek := Rect2(Vector2.ZERO, root.get_visible_rect().size)
 	_topla(root, ek, null)
 	olcek = root.get_final_transform().get_scale().y
 	var say := 0
-	var son: Control = null; var son_say := 0   # bir önceki denetim ve ondan önceki sayı (gövde sayımı için)
 	for i in cizim.size():
 		if not cizim[i].get("yazi", false): continue
-		if son and kok and kok.is_ancestor_of(son): govde += say - son_say
 		var c: Control = cizim[i].c
-		son = c; son_say = say
 		if c.size.x < 1 or c.size.y < 1: continue
 		var t := _ton(c)
 		if t.a == 0.0: continue
@@ -190,7 +204,7 @@ func olc(ekran: String, kok: Node = null) -> int:
 		if c is Label:
 			var l := c as Label
 			var kendi := [_sb_renk(l.get_theme_stylebox("normal")) * t]
-			if _olc_nokta(ekran, i, _etiket_noktalari(l), l.tr(l.text), l.get_theme_color("font_color") * t, kendi, l.get_theme_font_size("font_size") * b, false, ""): say += 1
+			if _olc_nokta(ekran, i, _etiket_noktalari(l), l.tr(l.text), l.get_theme_color("font_color") * t, kendi, l.get_theme_font_size("font_size") * b, false, ""): say += 1; _say(c)
 		elif c is RichTextLabel:
 			var r := c as RichTextLabel
 			var kendi := [_sb_renk(r.get_theme_stylebox("normal")) * t]
@@ -199,14 +213,14 @@ func olc(ekran: String, kok: Node = null) -> int:
 				var k := kendi.duplicate()
 				if x[1] != null: k.push_front(x[1] * t)
 				var fs := r.get_theme_font_size("bold_font_size" if x[2] else "normal_font_size")
-				if _olc_nokta(ekran, i, P, x[3], (x[0] if x[0] != null else r.get_theme_color("default_color")) * t, k, fs * b, x[2], ""): say += 1
+				if _olc_nokta(ekran, i, P, x[3], (x[0] if x[0] != null else r.get_theme_color("default_color")) * t, k, fs * b, x[2], ""): say += 1; _say(c)
 		elif c is LineEdit:
 			var e := c as LineEdit
 			var bos := e.text == ""
 			for d in ["normal", "focus"]:
 				var kendi := [_sb_renk(e.get_theme_stylebox("normal")) * t]
 				if d == "focus": kendi.push_front(_sb_renk(e.get_theme_stylebox("focus")) * t)
-				if _olc_nokta(ekran, i, [_rect(e).get_center()], e.placeholder_text if bos else e.text, e.get_theme_color("font_placeholder_color" if bos else "font_color") * t, kendi, e.get_theme_font_size("font_size") * b, false, d) and d == "normal": say += 1
+				if _olc_nokta(ekran, i, [_rect(e).get_center()], e.placeholder_text if bos else e.text, e.get_theme_color("font_placeholder_color" if bos else "font_color") * t, kendi, e.get_theme_font_size("font_size") * b, false, d) and d == "normal": say += 1; _say(c)
 		elif c is Button:
 			var d := c as Button
 			if d.disabled: continue    # pasif düğme kural dışı (WCAG); etkinken ölçülür
@@ -232,7 +246,7 @@ func olc(ekran: String, kok: Node = null) -> int:
 					if s == null: olmadi = true
 					else: kendi.append(s * t)
 				if olmadi: continue
-				if _olc_nokta(ekran, i, P, d.tr(d.text), d.get_theme_color(x[2]) * t, kendi, d.get_theme_font_size("font_size") * b, false, x[0]) and ilk: say += 1
+				if _olc_nokta(ekran, i, P, d.tr(d.text), d.get_theme_color(x[2]) * t, kendi, d.get_theme_font_size("font_size") * b, false, x[0]) and ilk: say += 1; _say(c)
 				ilk = false
 				# düğmenin üstündeki çocuk etiketler: üstüne gelince / basılınca zemin değişir
 				if x[1] != "normal" or x[3]:
@@ -245,47 +259,67 @@ func olc(ekran: String, kok: Node = null) -> int:
 						var ks: Array = [_sb_renk(l.get_theme_stylebox("normal"))]
 						ks.append_array(kendi)
 						_olc_nokta(ekran, j, _etiket_noktalari(l), l.tr(l.text), l.get_theme_color("font_color") * _ton(l), ks, l.get_theme_font_size("font_size") * b, false, x[0])
-	if son and kok and kok.is_ancestor_of(son): govde += say - son_say
 	toplam += say
-	if ayrinti: print("  . %s: %d%s" % [ekran, say, " (gövde %d)" % govde if kok else ""])
+	if ayrinti: print("  . %s: %d" % [ekran, say])
 	if kare != "":
 		await process_frame
 		await RenderingServer.frame_post_draw
 		kare_no += 1
-		root.get_texture().get_image().save_png("%s/%s-%03d-%s.png" % [kare, boy_ad, kare_no, ekran.validate_filename().replace(" ", "_")])
+		root.get_texture().get_image().save_png("%s/%s-%03d-%s.png" % [kare, boy_ad.replace(" ", "-"), kare_no, ekran.validate_filename().replace(" ", "_")])
 	return say
+
+func _say(c: Control) -> void: say_c[c] = say_c.get(c, 0) + 1
+
+# hedef: ekranın kendisi (denetim ya da pencere). Alt sınır yalnız hedefin içindeki yazılarla dolar: arkadaki menü sayılmaz.
+func ekran(ad: String, hedef: Node, sinir := "") -> void:
+	sinir = ad if sinir == "" else sinir
+	if hedef == null or not is_instance_valid(hedef): _h(false, ad + ": hedef yok"); return
+	_h(EN_AZ.has(sinir), ad + ": alt sınır tanımlı değil")
+	var az: int = EN_AZ.get(sinir, 1)
+	if boz:   # ekran boş çizilmiş gibi: hedefin kendisi durur, içi boşalır
+		var gizlenen: Array = []
+		for x in hedef.get_children(true):
+			if (x is CanvasItem or x is Window) and x.visible: x.visible = false; gizlenen.append(x)
+		if hedef is Label: gizlenen.append(hedef.text); hedef.text = ""
+		var h0 := hata; await olc(ad)
+		if _hedef_sayisi(hedef) < az: yakalanan += 1; hata = h0
+		else: _h(false, ad + ": boş çizilince yakalanmadı")
+		for x in gizlenen:
+			if x is String: hedef.text = x
+			else: x.visible = true
+		await _bekle(1); return
+	if hedef is Control and not _rect(hedef).intersects(Rect2(Vector2.ZERO, root.get_visible_rect().size)):   # kaydırılan ekranın altında kalmış
+		var n: Node = hedef.get_parent()
+		while n and not n is ScrollContainer: n = n.get_parent()
+		if n: n.ensure_control_visible(hedef); await _bekle(2)
+	var gorunur: bool = hedef.visible and hedef.size.x > 1 if hedef is Window else hedef.is_visible_in_tree() and _ton(hedef).a > 0.0 and _rect(hedef).intersects(Rect2(Vector2.ZERO, root.get_visible_rect().size))
+	_h(gorunur, ad + ": ekranda görünmüyor")
+	await olc(ad)
+	var n := _hedef_sayisi(hedef)
+	en_dusuk[sinir] = mini(en_dusuk.get(sinir, 99999), n)
+	_h(n >= az, "%s ölçülemedi (%d yazı, en az %d)" % [ad, n, az])
+func _hedef_sayisi(hedef: Node) -> int:
+	var n := 0
+	for c in say_c:
+		if is_instance_valid(c) and (c == hedef or hedef.is_ancestor_of(c)): n += say_c[c]
+	return n
 
 func _h(ok: bool, m: String) -> void:
 	if not ok: hata += 1; print("  HATA ", m)
-# ekran en az n yazı göstermeli; kok verilirse gövdesi (lig ekranında bölümün içeriği, molada panel) de en az gn yazı. Boş çizilen ekran hata=0 ile
-# geçmesin diye (denetim, #191). Sınırlar ölçülen sayıların yaklaşık yarısı: veri değişse de oynamaz, boş ekranda tutar.
-func _en_az(ekran: String, n: int, kok: Node = null, gn := 0) -> int:
-	var s := await olc(ekran, kok)
-	_h(s >= n, "%s ölçülemedi (%d yazı, en az %d)" % [ekran, s, n])
-	if kok: _h(govde >= gn, "%s gövdesi boş (%d yazı, en az %d)" % [ekran, govde, gn])
-	return s
 func _bekle(n := 3) -> void:
 	for i in n: await process_frame
 
 # ---------- gezinti ----------
-# lig alt sekmeleri: en az yazı [bütün ekran, gövde]. Ölçülen en düşüğün (dik/yatay, sezon ortası/sonu) yaklaşık yarısı.
-const ALT_EN_AZ := {
-	"genel/tablo": [115, 110], "genel/rakip": [27, 22], "kadro/kadro": [90, 75], "kadro/gelisim": [34, 26], "kadro/altyapi": [13, 6],
-	"kadro/sozlesme": [50, 41], "kadro/soyunma": [13, 7], "transfer/transfer": [8, 4], "transfer/scout": [10, 3],
-	"fikstur/fikstur": [80, 75], "fikstur/seyir": [15, 10], "lig/tablo": [100, 95], "lig/goller": [48, 42], "lig/ist": [24, 18],
-	"lig/odul": [60, 58], "kulup/kulup": [40, 34], "kulup/kurul": [18, 11], "kulup/tarih": [19, 12], "kulup/arsiv": [8, 1],
-	"haber/haber": [28, 25], "dunya/milli": [40, 33], "dunya/ara": [6, 1]}
+func _lig_ic() -> Node: return a.lig_ekran._sc   # üst şerit her zaman yazılı: sınır yalnız içerikle dolar
 func _lig_gez(ad: String) -> void:   # açık lig ekranının bütün bölümleri
 	var L = a.lig; var E = a.lig_ekran
 	E.sekme = "ana"; L.gorunum = "tablo"; E.yenile(); await _bekle()
-	_h(await olc(ad + " menü") > 10, ad + " menüsü ölçülemedi")
+	await ekran(ad + " menü", _lig_ic())
 	for s in E.SEKMELER:
 		for g in E.ALT[s[0]]:
 			if not E._alt_var(g): continue
 			E.sekme = s[0]; L.gorunum = g[0]; E.yenile(); await _bekle()
-			var k := "%s/%s" % [s[0], g[0]]
-			var m: Array = ALT_EN_AZ.get(k, [5, 1])   # listede olmayan yeni alt sekme de boş geçmez
-			await _en_az("%s %s" % [ad, k], m[0], E.icerik, m[1])
+			await ekran("%s %s/%s" % [ad, s[0], g[0]], _lig_ic())
 
 func _mac_oyna(kosul: Callable, en_cok := 60 * 60 * 12) -> bool:
 	var n := 0
@@ -294,30 +328,30 @@ func _mac_oyna(kosul: Callable, en_cok := 60 * 60 * 12) -> bool:
 		a._adim(); n += 1
 	return false
 
-func _tur() -> void:
-	a = load("res://ana.tscn").instantiate(); a._arg = {"dilsorma": "1", "dokun": "1", "tohum": "7", "dil": "tr"}
+func _tur(dil: String) -> void:
+	a = load("res://ana.tscn").instantiate(); a._arg = {"dilsorma": "1", "dokun": "1", "tohum": "7", "dil": dil}
 	root.add_child(a); await _bekle(8)
 	a.lig.sil(); a.vr = null
 	var L = a.lig
-	a._dil_sor(); await _bekle(); await _en_az("dil sorusu", 3)
+	a._dil_sor(); await _bekle(); await ekran("dil sorusu", a._dil_perde)
 	a._dil_perde.free(); a._dil_perde = null
-	a.menu_goster(true); await _bekle(); _h(await olc("ana menü") > 15, "ana menü ölçülemedi")
-	a.ayar_goster(true); await _bekle(); _h(await olc("Ayarlar") > 10, "Ayarlar ölçülemedi")
-	a.mola.kay(14, 1); a._ayar_yaz(); await _bekle(); await _en_az("Ayarlar değişik", 14)
-	a.ayar_kapat_iste(); await _bekle(); await _en_az("Ayarlar sorusu", 14)
+	a.menu_goster(true); await _bekle(); await ekran("ana menü", a.menu)
+	a.ayar_goster(true); await _bekle(); await ekran("Ayarlar", a.ayar_panel)
+	a.mola.kay(14, 1); a._ayar_yaz(); await _bekle(); await ekran("Ayarlar değişik", a.ayar_panel)
+	a.ayar_kapat_iste(); await _bekle(); await ekran("Ayarlar sorusu", a._ayar_soru)
 	a._ayar_geri_al(); a.ayar_goster(false)
-	a.yardim_goster(true); await _bekle(); _h(await olc("Nasıl oynanır") > 3, "Nasıl oynanır ölçülemedi")
+	a.yardim_goster(true); await _bekle(); await ekran("Nasıl oynanır", a.yardim_panel)
 	a.yardim_goster(false)
-	a._cikis_sor(); await _bekle(); await _en_az("çıkış sorusu", 25); a._cikis_kutu.hide()
-	a.duzen_ac(); await _bekle(); _h(await olc("Düzenleme modu") > 10, "Düzenleme modu ölçülemedi")
-	a.duzen_ekran._uyari.text = "Deneme uyarısı"; await _bekle(); await _en_az("Düzenleme uyarısı", 30)
-	a.duzen_ekran._web = true; a.duzen_ac(); await _bekle(); await _en_az("Düzenleme modu (web girdileri)", 29)   # telefonda alanlar düğmedir
+	a._cikis_sor(); await _bekle(); await ekran("çıkış sorusu", a._cikis_kutu); a._cikis_kutu.hide()
+	a.duzen_ac(); await _bekle(); await ekran("Düzenleme modu", a.duzen_ekran)
+	a.duzen_ekran._uyari.text = "Deneme uyarısı"; await _bekle(); await ekran("Düzenleme uyarısı", a.duzen_ekran._uyari)
+	a.duzen_ekran._web = true; a.duzen_ac(); await _bekle(); await ekran("Düzenleme modu (web girdileri)", a.duzen_ekran._govde)   # telefonda alanlar düğmedir
 	a.duzen_ekran._web = false
 	a.duzen_ekran.visible = false
 	# lig: kariyer yok, kariyerler, seçimler
-	a.lig_goster(true); await _bekle(); await _en_az("lig kurulum", 40, a.lig_ekran.icerik, 29)
+	a.lig_goster(true); await _bekle(); await ekran("lig kurulum", _lig_ic())
 	for k in ["kupa", "yol"]:
-		L.kip = k; a.lig_ekran.yenile(); await _bekle(); await _en_az(k + " kurulum", 40 if k == "kupa" else 20, a.lig_ekran.icerik, 32 if k == "kupa" else 16)
+		L.kip = k; a.lig_ekran.yenile(); await _bekle(); await ekran(k + " kurulum", _lig_ic())
 	L.kip = "lig"
 	# sezon ortası
 	seed(7); L.yeni_sezon(0, 0)
@@ -329,22 +363,22 @@ func _tur() -> void:
 	L.d.sak[I[3]] = [2, 2]; L._teklif_uret(true); L.mesaj = "Deneme mesajı"
 	L.son_rapor = "x"
 	a.lig_goster(true); await _bekle(); await _lig_gez("lig")
-	a.lig_goster(true, true); await _bekle(); await _en_az("kariyerler", 23, a.lig_ekran.icerik, 21); L.secim = false
+	a.lig_goster(true, true); await _bekle(); await ekran("kariyerler", _lig_ic()); L.secim = false
 	# sezon sonu
 	var n := 0
 	while not L.bitti() and n < 60: L.haftayi_simule(); n += 1
 	a.lig_goster(true); await _bekle(); await _lig_gez("sezon sonu")
 	# görevden alınma
-	L.gorunum = "tablo"; L.sonraki_sezon(); L._is_kovul("hafta"); a.lig_goster(true); await _bekle(); await _en_az("görevden alındı", 13, a.lig_ekran.icerik, 7)
+	L.gorunum = "tablo"; L.sonraki_sezon(); L._is_kovul("hafta"); a.lig_goster(true); await _bekle(); await ekran("görevden alındı", _lig_ic())
 	L.sil(); L.yeni_sezon(0, 0)
 	# kupa ve 1923 Yolu
 	L.kip = "kupa"; L.kupa_basla("mil", L.kupa_katilim("mil")[0])
 	for i in 7:
-		L.kupa_sim_mac(); a.lig_goster(true); await _bekle(); await _en_az("kupa %d" % (i + 1), 200, a.lig_ekran.icerik, 200)
+		L.kupa_sim_mac(); a.lig_goster(true); await _bekle(); await ekran("kupa %d" % (i + 1), _lig_ic(), "kupa")
 		if L.kupa_benim_mac() == null: break
 	L.kip = "yol"; L.yol_basla(L.yol_adaylar()[0]); L.yol.i = 37
 	for i in 2: L.yol_simule() if L.has_method("yol_simule") else null
-	a.lig_goster(true); await _bekle(); await _en_az("1923 Yolu", 25, a.lig_ekran.icerik, 20)
+	a.lig_goster(true); await _bekle(); await ekran("1923 Yolu", _lig_ic())
 	L.kip = "lig"; L.mesaj = ""
 	# her kulübün renkleri: rozet ve maç kartı
 	await _kulupler()
@@ -356,29 +390,27 @@ func _tur() -> void:
 	a._ctab_t = 0.0; a._canli_t = 0.0; a._yorum.text = "Deneme anlatımı"; a._yorum.visible = true
 	await _bekle(4); a.afis.visible = false; a._afis_t = 0.0; await _bekle(2)
 	_h(a.M != null and not a.M.demo and not a.menu_acik, "maç başlamadı")
-	var hud := await olc("maç HUD")
-	_h(hud >= EN_AZ_MAC, "maç ekranı ölçülemedi (%d yazı)" % hud)
+	await ekran("maç tabelası", a._tp); await ekran("maç puan durumu", a._canli); await ekran("maç skor şeridi", a.canli_serit)
 	_h(a._tp.is_visible_in_tree() and a._canli.is_visible_in_tree() and a.canli_serit.is_visible_in_tree(), "maçta tabela / puan durumu / skor şeridi görünmüyor")
-	a.afis_goster("GOL", "Deneme afişi", 30.0); await _bekle(6); await _en_az("maç duyurusu", 3)
-	_h(a.afis.is_visible_in_tree(), "duyuru görünmüyor")
-	a._tekrar_kutu.visible = true; cizim.clear(); await _en_az("maç tekrar", 4); a._tekrar_kutu.visible = false
-	a.afis.visible = false; a.dok.visible = true; a.bilgi.visible = true; await _bekle(2); await _en_az("maç klavye", 50); a.bilgi.visible = false
-	a.kam_mod = 7; await _bekle(6); await _en_az("maç 2B saha", 50); a.kam_mod = 0
+	a.afis_goster("GOL", "Deneme afişi", 30.0); await _bekle(6); await ekran("maç duyurusu", a.afis)
+	a._tekrar_kutu.visible = true; await ekran("maç tekrar", a._tekrar_kutu); a._tekrar_kutu.visible = false
+	a.afis.visible = false; a.dok.visible = true; a.bilgi.visible = true; await _bekle(2); await ekran("maç klavye", a.bilgi); a.bilgi.visible = false
+	a.kam_mod = 7; await _bekle(6); await ekran("maç 2B saha", a._tp); a.kam_mod = 0
 	a.menu_goster(true); await _bekle(6); _h(a.mola_panel.is_visible_in_tree(), "mola açılmadı")
-	var ml := await olc("mola", a.mola_panel); _h(ml > 12, "mola ölçülemedi")
+	await ekran("mola", a.mola_panel)
 	a.mola_bilgi("Değişiklik şu an yapılamıyor"); a.menu_goster(false)
 	_h(_mac_oyna(func(): return a.M.half == 2), "devre arası gelmedi")
-	a._devre_bitir(); a.menu_goster(true); await _bekle(6); _h(a.devre_karnesi_acik(), "devre karnesi açılmadı"); await _en_az("devre arası", 45, a.mola_panel, 45); a.menu_goster(false)
+	a._devre_bitir(); a.menu_goster(true); await _bekle(6); _h(a.devre_karnesi_acik(), "devre karnesi açılmadı"); await ekran("devre arası", a.mola_panel); a.menu_goster(false)
 	a.M.T[0].human = false
 	_h(_mac_oyna(func(): return a.M.state == "over", 60 * 60 * 15), "maç bitmedi")
 	a._lig_bitir(); await _bekle(6); _h(a.yardim_panel.is_visible_in_tree() and a._son_tablo.visible, "maç sonu raporu açılmadı")
-	_h(await olc("maç sonu") > 40, "maç sonu ölçülemedi")
-	a.yardim_goster(false); await _bekle(); await _en_az("maç sonrası lig", 15, a.lig_ekran.icerik, 12)
+	await ekran("maç sonu", a.yardim_panel)
+	a.yardim_goster(false); await _bekle(); await ekran("maç sonrası lig", _lig_ic())
 	L.sil(); a.queue_free(); await _bekle(4)
 	tur_bitti = true
 
 func _kulupler() -> void:
-	var L = a.lig; var E = a.lig_ekran
+	var L = a.lig; var E = a.lig_ekran; var n := 0
 	for lg in L.veri.ligler:
 		for t in lg.takimlar:
 			var k: Control = E._takim_kutu(t); a.ui.add_child(k); k.position = Vector2(20, 20)
@@ -386,9 +418,10 @@ func _kulupler() -> void:
 			k.reset_size()
 			var yz: Label = k.get_child(0)
 			var o := _oran(yz.get_theme_color("font_color"), (k.get_theme_stylebox("panel") as StyleBoxFlat).bg_color)
-			toplam += 1
+			toplam += 1; n += 1
 			if o < 4.495: _yaz("kulüp renkleri", str(t.ad), "", yz.get_theme_color("font_color"), (k.get_theme_stylebox("panel") as StyleBoxFlat).bg_color, o, 4.5, "kulüp kutusu", 18 * olcek)
 			k.free()
+	_h(n > 500, "kulüp renkleri ölçülemedi (%d kulüp)" % n)
 
 func _initialize() -> void:
 	ayrinti = OS.get_cmdline_user_args().has("--ayrinti")
@@ -396,19 +429,30 @@ func _initialize() -> void:
 		if x.begins_with("--kare="): kare = x.trim_prefix("--kare=")
 	if kare != "" and DisplayServer.get_name() == "headless": print("kare için ekranlı çalıştır (xvfb-run)"); kare = ""
 	for s in 6: await process_frame   # ilk karelerde başsız pencere kendi boyunu yazar
+	boz = OS.get_cmdline_user_args().has("--boz")
+	var yb := ""; var yd := ""
+	for x in OS.get_cmdline_user_args():
+		if x.begins_with("--boy="): yb = x.trim_prefix("--boy=")
+		if x.begins_with("--dil="): yd = x.trim_prefix("--dil=")
+	var tur := 0
 	for b: Vector2i in BOYLAR:
-		if OS.get_cmdline_user_args().has("--yatay") and b.x < b.y: continue
-		boy_ad = "%dx%d" % [b.x, b.y]; root.size = b; await _bekle(2)
-		var once := toplam; var h0 := hata
-		print("== ", boy_ad, "  (tek görünüm; açık/koyu tema seçimi yok)")
-		tur_bitti = false
-		await _tur()
-		_h(tur_bitti, "tur yarıda kaldı (betik hatası)")
-		_h(root.size == b, "ekran boyu tutmadı: %s" % root.size)
-		print("   %d yazı ölçüldü, %d bulgu, ölçek %.2f" % [toplam - once, hata - h0, olcek])
+		for dil in ["tr", "en"]:
+			if (yb != "" and yb != "%dx%d" % [b.x, b.y]) or (yd != "" and yd != dil): continue
+			tur += 1
+			boy_ad = "%dx%d %s" % [b.x, b.y, dil]; root.size = b; await _bekle(2)
+			var once := toplam; var h0 := hata
+			tur_bitti = false
+			await _tur(dil)
+			_h(tur_bitti, "tur yarıda kaldı (betik hatası)")
+			_h(root.size == b, "ekran boyu tutmadı: %s" % root.size)
+			_h(Dil.en == (dil == "en"), "dil tutmadı")
+			print("== %s  (tek görünüm; açık/koyu tema seçimi yok)  %d yazı ölçüldü, %d bulgu, ölçek %.2f" % [boy_ad, toplam - once, hata - h0, olcek])
+	_h(tur > 0, "hiçbir tur koşmadı")
+	if boz: print("boş ekran denemesi: %d ekran yakalandı" % yakalanan)
 	print("sahne / resim üstünde, gözle bakılacak: %d" % sahnede.size())
 	for s in sahnede: print("  ~ ", s)
 	if ayrinti:
+		print("  en az: ", en_dusuk)
 		for s in ortuk: print("  örtülü ", s, "  ", ortuk[s].replace("\n", " "))
 	print("okunurluk_dene ölçülen=%d örtülü=%d tekil=%d hata=%d" % [toplam, ortulu, gorulen.size(), hata])
 	quit(1 if hata > 0 else 0)
