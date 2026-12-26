@@ -58,6 +58,11 @@ OLC = r"""kok => {
     const t = n.textContent.trim(), el = n.parentElement; if (!t || !el || gor.has(el) || /^(SCRIPT|STYLE|OPTION|TEXTAREA)$/.test(el.tagName)) continue; gor.add(el); bak(el, t);
   }
   for (const el of document.querySelectorAll('input:not([type=checkbox]):not([type=range]):not([type=color]),textarea,select')) bak(el, el.tagName === 'SELECT' ? (el.selectedOptions[0]||{}).text || '' : el.value || '');
+  // yandan taşma ve üst ortadaki FM düğmesinin altında kalan yazı (Klasik menü ekranları, sayfa başındayken)
+  if (document.documentElement.scrollWidth > innerWidth + 1) sorun.push(`ekran yandan taşıyor: ${document.documentElement.scrollWidth} / ${innerWidth}`);
+  const fm = document.getElementById('kmFM'), f = fm && fm.style.display !== 'none' && scrollY < 1 && kok === '#app' && fm.getBoundingClientRect();
+  if (f) for (const el of gor) { if (fm.contains(el) || !hedef.contains(el)) continue; const a = document.createRange(); a.selectNodeContents(el);
+    for (const r of a.getClientRects()) if (r.width && r.left < f.right && r.right > f.left && r.top < f.bottom && r.bottom > f.top) { sorun.push(`FM düğmesinin altında: "${el.textContent.trim().slice(0,40)}"`); break } }
   const hr = hedef && hedef.getBoundingClientRect(), gorunur = !!hedef && hr.width > 1 && hr.height > 1 && hr.top < innerHeight && hr.left < innerWidth && hr.right > 0 && getComputedStyle(hedef).visibility !== 'hidden';
   return { olculen, sorun, sahnede, hedefte, gorunur };
 }"""
@@ -89,7 +94,7 @@ def web_kos(ayar):
         def olc(ad, kok, sinir=None):
             nonlocal sayac
             az = EN_AZ.get(sinir or ad)
-            if BOZ:   # ekran boş çizilmiş gibi
+            if BOZ and pg.query_selector(kok):   # ekran boş çizilmiş gibi
                 pg.evaluate("k => { const e = document.querySelector(k); window.__boz = document.createDocumentFragment(); while (e.firstChild) window.__boz.append(e.firstChild) }", kok)
                 s = pg.evaluate(OLC, kok); pg.evaluate("k => { document.querySelector(k).append(window.__boz) }", kok)
                 cikti.append((ad, 0, [] if s["hedefte"] < az else [f"{ad}: boş çizilince yakalanmadı"], [])); return 0
@@ -136,7 +141,10 @@ def web_kos(ayar):
         js("M.sel={out:3,in:1};M.P.filter(p=>p.team===0)[2].inj=true;showSubs()"); olc("klasik değişiklik seçili", "#pmenu")
         js("showSubs();document.getElementById('pmenu').innerHTML='';M.paused=false;togglePause();document.querySelector('#pmenu [data-g=howto]').click()"); olc("klasik maçta yardım", "#pmenu")
         js("document.querySelector('#pmenu [data-g=pback]').click();M.T[0].score=0;scoreGoal(0,null,true);scoreGoal(1,null,true);scoreGoal(0,null,true);endMatch(false)", 900); olc("klasik maç sonu", "#app")
-        js("(()=>{const e=document.querySelector('[data-act=okart]');if(e)e.click()})()", 400); olc("klasik oyuncu kartı", "#okart")
+        js("(()=>{const e=document.querySelector('[data-act=okart]');if(e)e.click()})()")
+        try: pg.wait_for_selector("#okart", timeout=15000)   # kariyer verisi sonradan yüklenir
+        except Exception: pass   # açılmadıysa olc hata yazar
+        olc("klasik oyuncu kartı", "#okart")
         b.close()
     if os.environ.get("AYRINTI"): print("en az:", boy, en_dusuk)
     return boy, cikti
