@@ -49,6 +49,14 @@ func _init(a, v: Dictionary) -> void:
 	mv.add_child(a2)
 	visible = false
 
+# ana._yerlesim: panel ekrana sığar (dik telefonda mantıksal genişlik 600), yön değişince renk paleti yeniden dizilir
+var _dikey := false
+func yerlestir(gen: float) -> void:
+	custom_minimum_size.x = minf(860, gen - 24)
+	if _dikey != ana.dikey:
+		_dikey = ana.dikey
+		if visible: _goster_koru()
+
 func ac() -> void:
 	sec_lig.clear()
 	for l in veri.ligler: sec_lig.add_item(str(l.ad) + " · " + str(l.ulke))
@@ -142,6 +150,7 @@ func _dugme(s: String, c: Color, b: int) -> Button:
 	var d := Button.new(); d.text = s; d.add_theme_font_size_override("font_size", b)
 	Renk.dugme(d, ana._kutu(c, 10))
 	d.size_flags_horizontal = Control.SIZE_EXPAND_FILL; d.custom_minimum_size = Vector2(0, 50)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return d
 
 func _alan_satiri(baslik: String, al: Callable, ver: Callable, maks: int) -> Control:
@@ -176,7 +185,7 @@ func _renk(baslik: String, deger: String, ver: Callable) -> Control:
 	var v := VBoxContainer.new(); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(_yazi(baslik, 15, Color("#3a3a3a")))
 	# hazır renk paleti: dokunmatikte açılır renk seçiciden güvenilir
-	var g := GridContainer.new(); g.columns = 8; g.add_theme_constant_override("h_separation", 4); g.add_theme_constant_override("v_separation", 4)
+	var g := GridContainer.new(); g.columns = 4 if ana.dikey else 8; g.add_theme_constant_override("h_separation", 4); g.add_theme_constant_override("v_separation", 4)
 	var secili := Color.html(deger) if Color.html_is_valid(deger) else Color.WHITE
 	for h in RENKLER:
 		var c := Color.html(h)

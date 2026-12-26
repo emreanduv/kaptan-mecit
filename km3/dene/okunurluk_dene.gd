@@ -13,21 +13,22 @@ extends SceneTree
 
 const BOYLAR := [Vector2i(390, 844), Vector2i(844, 390), Vector2i(1280, 720)]
 const DOLU := .985        # bu örtücülükten sonra altı görünmez
-# ekran başına en az yazı: küçük ekranlarda (en çok 7 yazı) hepsi, ötekilerde görülen en azın %80'i (--ayrinti yazar)
+# ekran başına en az yazı: küçük ekranlarda (en çok 7 yazı) hepsi; sayısı hep aynı çıkanlarda %95'i, değişenlerde görülen en azın %80'i
+# (--ayrinti yazar)
 const EN_AZ := {
-	"dil sorusu": 5, "ana menü": 36, "Ayarlar": 19, "Ayarlar değişik": 20, "Ayarlar sorusu": 3, "Nasıl oynanır": 5, "çıkış sorusu": 3,
-	"Düzenleme modu": 46, "Düzenleme uyarısı": 1, "Düzenleme modu (web girdileri)": 33, "lig kurulum": 60, "kupa kurulum": 59, "yol kurulum": 30,
-	"lig menü": 20, "lig genel/tablo": 199, "lig genel/rakip": 38, "lig kadro/kadro": 140, "lig kadro/gelisim": 49, "lig kadro/altyapi": 16,
-	"lig kadro/sozlesme": 76, "lig kadro/soyunma": 16, "lig transfer/transfer": 8, "lig transfer/scout": 11, "lig fikstur/fikstur": 123,
-	"lig fikstur/seyir": 19, "lig lig/tablo": 156, "lig lig/goller": 72, "lig lig/ist": 33, "lig lig/odul": 96, "lig kulup/kulup": 61,
-	"lig kulup/kurul": 24, "lig kulup/tarih": 25, "lig kulup/arsiv": 8, "lig haber/haber": 33, "lig dunya/milli": 59, "lig dunya/ara": 7,
-	"kariyerler": 34, "sezon sonu menü": 20, "sezon sonu genel/tablo": 180, "sezon sonu kadro/kadro": 145, "sezon sonu kadro/gelisim": 49,
-	"sezon sonu kadro/altyapi": 16, "sezon sonu kadro/sozlesme": 76, "sezon sonu kadro/soyunma": 16, "sezon sonu transfer/transfer": 8,
-	"sezon sonu transfer/scout": 11, "sezon sonu fikstur/fikstur": 140, "sezon sonu fikstur/seyir": 25, "sezon sonu lig/tablo": 156,
-	"sezon sonu lig/goller": 72, "sezon sonu lig/ist": 33, "sezon sonu lig/odul": 96, "sezon sonu kulup/kulup": 60, "sezon sonu kulup/kurul": 24,
-	"sezon sonu kulup/tarih": 26, "sezon sonu kulup/arsiv": 55, "sezon sonu haber/haber": 42, "sezon sonu dunya/milli": 59, "sezon sonu dunya/ara": 7,
-	"görevden alındı": 18, "kupa": 376, "1923 Yolu": 35, "maç tabelası": 3, "maç puan durumu": 76, "maç skor şeridi": 1, "maç duyurusu": 2,
-	"maç tekrar": 2, "maç klavye": 1, "maç 2B saha": 3, "mola": 72, "devre arası": 72, "maç sonu": 155, "maç sonrası lig": 19}
+	"dil sorusu": 5, "ana menü": 43, "Ayarlar": 22, "Ayarlar değişik": 23, "Ayarlar sorusu": 3, "Nasıl oynanır": 5, "çıkış sorusu": 3,
+	"Düzenleme modu": 55, "Düzenleme uyarısı": 1, "Düzenleme modu (web girdileri)": 39, "lig kurulum": 71, "kupa kurulum": 70, "yol kurulum": 36,
+	"lig menü": 20, "lig genel/tablo": 198, "lig genel/rakip": 45, "lig kadro/kadro": 140, "lig kadro/gelisim": 58, "lig kadro/altyapi": 19,
+	"lig kadro/sozlesme": 90, "lig kadro/soyunma": 19, "lig transfer/transfer": 10, "lig transfer/scout": 13, "lig fikstur/fikstur": 146,
+	"lig fikstur/seyir": 22, "lig lig/tablo": 156, "lig lig/goller": 85, "lig lig/ist": 39, "lig lig/odul": 114, "lig kulup/kulup": 61,
+	"lig kulup/kurul": 28, "lig kulup/tarih": 23, "lig kulup/arsiv": 9, "lig haber/haber": 34, "lig dunya/milli": 70, "lig dunya/ara": 7,
+	"kariyerler": 40, "sezon sonu menü": 20, "sezon sonu genel/tablo": 180, "sezon sonu kadro/kadro": 140, "sezon sonu kadro/gelisim": 58,
+	"sezon sonu kadro/altyapi": 19, "sezon sonu kadro/sozlesme": 91, "sezon sonu kadro/soyunma": 19, "sezon sonu transfer/transfer": 10,
+	"sezon sonu transfer/scout": 13, "sezon sonu fikstur/fikstur": 167, "sezon sonu fikstur/seyir": 30, "sezon sonu lig/tablo": 156,
+	"sezon sonu lig/goller": 85, "sezon sonu lig/ist": 39, "sezon sonu lig/odul": 114, "sezon sonu kulup/kulup": 71, "sezon sonu kulup/kurul": 28,
+	"sezon sonu kulup/tarih": 24, "sezon sonu kulup/arsiv": 65, "sezon sonu haber/haber": 38, "sezon sonu dunya/milli": 70, "sezon sonu dunya/ara": 7,
+	"görevden alındı": 21, "kupa": 446, "1923 Yolu": 35, "maç tabelası": 3, "maç puan durumu": 76, "maç skor şeridi": 1, "maç duyurusu": 2,
+	"maç tekrar": 2, "maç klavye": 1, "maç 2B saha": 3, "mola": 86, "devre arası": 86, "maç sonu": 155, "maç sonrası lig": 19}
 
 var a: Node               # ana.tscn
 var tur_bitti := false    # betik hatası _tur'u yarıda keserse ölçüm geçmiş sayılmaz
@@ -259,6 +260,7 @@ func olc(ekran: String) -> int:
 						var ks: Array = [_sb_renk(l.get_theme_stylebox("normal"))]
 						ks.append_array(kendi)
 						_olc_nokta(ekran, j, _etiket_noktalari(l), l.tr(l.text), l.get_theme_color("font_color") * _ton(l), ks, l.get_theme_font_size("font_size") * b, false, x[0])
+	_sigar(ekran)
 	toplam += say
 	if ayrinti: print("  . %s: %d" % [ekran, say])
 	if kare != "":
@@ -268,6 +270,30 @@ func olc(ekran: String) -> int:
 		root.get_texture().get_image().save_png("%s/%s-%03d-%s.png" % [kare, boy_ad.replace(" ", "-"), kare_no, ekran.validate_filename().replace(" ", "_")])
 	return say
 
+# ölçülen her yazı ekrana yandan sığar; kısaltılan yazıya (clip_text) en az birkaç harflik yer kalır; İngilizce'de Türkçe kalmaz
+const TURKCE := "(?<!\\p{L})([Gg]rafik|[Hh]ak|[Dd]akika\\p{L}*|[Aa]ra kaldı|[Ss]ezon\\p{L}*|[Hh]afta\\p{L}*|[Pp]uan\\p{L}*|[Oo]yuncu\\p{L}*|[Kk]ulü[pb]\\p{L}*|[Mm]aç(ı|ın|a|ta|tan|lar\\p{L}*)?|[Gg]oller|[Kk]aydet\\p{L}*|[Tt]eklif\\p{L}*|[Ss]özleşme\\p{L}*|[Aa]çık|[Kk]apalı|[Ee]min misin|[Dd]üzenleme\\p{L}*|[Dd]eğişiklik\\p{L}*)(?!\\p{L})"
+var _tr := RegEx.create_from_string(TURKCE)
+func _sigar(ekran: String) -> void:
+	if boz: return
+	var gen := root.get_visible_rect().size.x
+	for c: Control in say_c:
+		var r := _rect(c); var k := Rect2(0, 0, gen, 1)
+		var n := c.get_parent()
+		while n:   # kaydırılan bölümün kendi sınırı
+			if n is ScrollContainer: k = k.intersection(Rect2(_rect(n).position.x, 0, _rect(n).size.x, 1)); break
+			n = n.get_parent()
+		var ad := "%s \"%s\"" % [_yol(c), str(c.text).replace("\n", " ").left(30)]
+		if r.position.x < k.position.x - 1.5 or r.end.x > k.end.x + 1.5: _bir(ekran, ad, "ekrandan taşıyor (%d..%d / %d)" % [r.position.x, r.end.x, k.end.x])
+		if (c is Label or c is Button) and c.clip_text:
+			var yer := c.size.x - c.get_theme_stylebox("normal").get_minimum_size().x
+			var tam: float = c.get_theme_font("font").get_string_size(c.tr(c.text), HORIZONTAL_ALIGNMENT_LEFT, -1, c.get_theme_font_size("font_size")).x
+			if yer < minf(tam, 60.0) - 1.5: _bir(ekran, ad, "kutusu boş kalıyor (%d / %d)" % [yer, tam])
+		if Dil.en and c.can_auto_translate() and not c is LineEdit:
+			var m := _tr.search(Dil.cevir(str(c.text)))
+			if m: _bir(ekran, "%s \"%s\"" % [_yol(c), Dil.cevir(str(c.text)).replace("\n", " ").left(90)], "Türkçe kaldı: " + m.get_string())
+func _bir(ekran: String, ad: String, m: String) -> void:   # aynı bulgu bir kez yazılır
+	hata += 1
+	if not gorulen.has(boy_ad + ad + m.left(12)): gorulen[boy_ad + ad + m.left(12)] = true; print("  %s: %s %s" % [ekran, ad, m])
 func _say(c: Control) -> void: say_c[c] = say_c.get(c, 0) + 1
 
 # hedef: ekranın kendisi (denetim ya da pencere). Alt sınır yalnız hedefin içindeki yazılarla dolar: arkadaki menü sayılmaz.
@@ -298,6 +324,7 @@ func ekran(ad: String, hedef: Node, sinir := "") -> void:
 	var n := _hedef_sayisi(hedef)
 	en_dusuk[sinir] = mini(en_dusuk.get(sinir, 99999), n)
 	_h(n >= az, "%s ölçülemedi (%d yazı, en az %d)" % [ad, n, az])
+	if hedef == a.lig_ekran._sc and is_instance_valid(a.lig_ekran.icerik): _h(_hedef_sayisi(a.lig_ekran.icerik) > 0, ad + " gövdesi boş")   # sekme bandı dururken bölüm boş
 func _hedef_sayisi(hedef: Node) -> int:
 	var n := 0
 	for c in say_c:
@@ -344,7 +371,7 @@ func _tur(dil: String) -> void:
 	a.yardim_goster(false)
 	a._cikis_sor(); await _bekle(); await ekran("çıkış sorusu", a._cikis_kutu); a._cikis_kutu.hide()
 	a.duzen_ac(); await _bekle(); await ekran("Düzenleme modu", a.duzen_ekran)
-	a.duzen_ekran._uyari.text = "Deneme uyarısı"; await _bekle(); await ekran("Düzenleme uyarısı", a.duzen_ekran._uyari)
+	a.duzen_ekran._uyari.text = "Test 2"; await _bekle(); await ekran("Düzenleme uyarısı", a.duzen_ekran._uyari)
 	a.duzen_ekran._web = true; a.duzen_ac(); await _bekle(); await ekran("Düzenleme modu (web girdileri)", a.duzen_ekran._govde)   # telefonda alanlar düğmedir
 	a.duzen_ekran._web = false
 	a.duzen_ekran.visible = false
@@ -360,7 +387,7 @@ func _tur(dil: String) -> void:
 		L.haftayi_simule()
 	var I: Array = L.kadro_satirlari().filter(func(x): return x[5]).map(func(x): return str(x[2]))
 	if not L.d.has("sak"): L.d.sak = {}
-	L.d.sak[I[3]] = [2, 2]; L._teklif_uret(true); L.mesaj = "Deneme mesajı"
+	L.d.sak[I[3]] = [2, 2]; L._teklif_uret(true); L.mesaj = "Test 1"
 	L.son_rapor = "x"
 	a.lig_goster(true); await _bekle(); await _lig_gez("lig")
 	a.lig_goster(true, true); await _bekle(); await ekran("kariyerler", _lig_ic()); L.secim = false
@@ -387,12 +414,12 @@ func _tur(dil: String) -> void:
 	a.lig_goster(true); a.lig_mac_basla(); await _bekle()
 	a._seremoni_bitir(); a._anl.beklenen = 0.0 if a._anl else 0.0
 	_mac_oyna(func(): return a.M.clock > 25.0)
-	a._ctab_t = 0.0; a._canli_t = 0.0; a._yorum.text = "Deneme anlatımı"; a._yorum.visible = true
+	a._ctab_t = 0.0; a._canli_t = 0.0; a._yorum.text = "Test 3"; a._yorum.visible = true
 	await _bekle(4); a.afis.visible = false; a._afis_t = 0.0; await _bekle(2)
 	_h(a.M != null and not a.M.demo and not a.menu_acik, "maç başlamadı")
 	await ekran("maç tabelası", a._tp); await ekran("maç puan durumu", a._canli); await ekran("maç skor şeridi", a.canli_serit)
 	_h(a._tp.is_visible_in_tree() and a._canli.is_visible_in_tree() and a.canli_serit.is_visible_in_tree(), "maçta tabela / puan durumu / skor şeridi görünmüyor")
-	a.afis_goster("GOL", "Deneme afişi", 30.0); await _bekle(6); await ekran("maç duyurusu", a.afis)
+	a.afis_goster("GOL", "Test 4", 30.0); await _bekle(6); await ekran("maç duyurusu", a.afis)
 	a._tekrar_kutu.visible = true; await ekran("maç tekrar", a._tekrar_kutu); a._tekrar_kutu.visible = false
 	a.afis.visible = false; a.dok.visible = true; a.bilgi.visible = true; await _bekle(2); await ekran("maç klavye", a.bilgi); a.bilgi.visible = false
 	a.kam_mod = 7; await _bekle(6); await ekran("maç 2B saha", a._tp); a.kam_mod = 0

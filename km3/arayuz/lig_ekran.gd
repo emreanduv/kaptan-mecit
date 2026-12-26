@@ -601,7 +601,7 @@ func _baglam_cubugu() -> Control:
 	var fl := HFlowContainer.new(); fl.add_theme_constant_override("h_separation", 10); fl.add_theme_constant_override("v_separation", 8); p.add_child(fl)
 	for ad in B:
 		if ad in KAYAN:
-			var k := _kayan(ad); k.custom_minimum_size.x = 420 if not dikey else 0
+			var k := _kayan(ad); k.custom_minimum_size.x = 420   # dik ekranda da: yan yana iki seçicide değer kutusu boş kalıyordu
 			if dikey: k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			fl.add_child(k)
 		else:
@@ -913,7 +913,8 @@ func _tarih_panel() -> Control:
 		var vals := [x[0], "%d." % int(x[1]), str(x[3]), str(x[4]), str(x[5]), str(x[6]), ("+" if int(x[7]) > 0 else "") + str(x[7]), str(x[8]), sam, x[11], _mo_kisa(str(x[15])), ("Hedef: " + x[14]) if x[13] else x[14]]
 		v.add_child(_tarih_satir(vals, k, false, x[12], x[13])); k += 1
 	if lig.tarih_satirlari().size() <= 1:
-		v.add_child(_ic(_etiket("Sezon bitince karnesi buraya yazılır: sıra, puan, şampiyon, gol kralı ve maçın adamı.", 15, SOLUK)))
+		var bl := _etiket("Sezon bitince karnesi buraya yazılır: sıra, puan, şampiyon, gol kralı ve maçın adamı.", 15, SOLUK)
+		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(_ic(bl))
 	return p
 
 # "Veli Tan · 7 kez" → "Veli Tan (7)": dar sütunda ad kesilmesin
@@ -928,7 +929,13 @@ func _tarih_satir(vals: Array, k: int, baslik: bool, sampiyon: bool, suruyor: bo
 	var st := _kutu(c, 0, 0); st.content_margin_top = 3; st.content_margin_bottom = 3; st.content_margin_left = 8; st.content_margin_right = 8
 	p.add_theme_stylebox_override("panel", st)
 	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 6); p.add_child(hb)
+	var alt: Control = null
+	if dikey:   # dik telefon: sayılar ve yönetimin kararı üst satırda, adlar altında sarılır (12 sütun yan yana sığmıyor)
+		p.remove_child(hb); var dv := VBoxContainer.new(); dv.add_theme_constant_override("separation", 0); p.add_child(dv); dv.add_child(hb)
+		alt = HFlowContainer.new(); alt.add_theme_constant_override("h_separation", 14); alt.add_theme_constant_override("v_separation", 0)
+		if not baslik: dv.add_child(alt)
 	for i in vals.size():
+		if dikey and i in [8, 9, 10] and (baslik or str(vals[i]) == ""): continue
 		var renk := ALTIN if baslik else YAZI
 		if not baslik:
 			if i == 1 and sampiyon: renk = ALTIN
@@ -936,6 +943,9 @@ func _tarih_satir(vals: Array, k: int, baslik: bool, sampiyon: bool, suruyor: bo
 			elif i == 11: renk = KIRMIZI if str(vals[i]) == "Hedefin altında" else (YESIL if str(vals[i]) in ["Hedef tuttu", "Beklentinin üstü"] else SOLUK)
 			elif i >= 8: renk = ALTIN if (i == 8 and sampiyon) else SOLUK
 		var l := _etiket(str(vals[i]), 14 if baslik else 15, renk)
+		if dikey and i in [8, 9, 10]:
+			l.text = Dil.cevir(["Şampiyon", "Gol kralı", "Maçın adamı"][i - 8]) + ": " + Dil.cevir(str(vals[i])); l.add_theme_font_size_override("font_size", 14)
+			l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED; alt.add_child(l); continue
 		if i >= 8:
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.clip_text = true
 			l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -1168,7 +1178,7 @@ func _serit(t: String) -> Control:
 	var p := PanelContainer.new(); var st := _kutu(SERIT, 0, 0)
 	st.content_margin_left = 12; st.content_margin_top = 6; st.content_margin_bottom = 6
 	p.add_theme_stylebox_override("panel", st)
-	p.add_child(_etiket(t, 14, ALTIN))
+	var l := _etiket(t, 14, ALTIN); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; p.add_child(l)   # uzun başlık dik ekranı taşırmasın
 	return p
 
 func _ic(c: Control) -> Control:

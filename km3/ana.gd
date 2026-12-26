@@ -2064,19 +2064,21 @@ func _ayar_kur() -> void:
 		b.pressed.connect(x[1]); alt.add_child(b)
 	var vs := Button.new(); vs.text = "Verilerimi sil"; vs.size_flags_horizontal = Control.SIZE_EXPAND_FILL; vs.custom_minimum_size = Vector2(0, 54); vs.add_theme_font_size_override("font_size", 18)
 	Renk.dugme(vs, _kutu(Color("#ffffff"), 10), Color("#a3271c"))
+	vs.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # "Emin misin? …" dik ekranda paneli taşırmasın
 	vs.pressed.connect(func(): vs.text = mola.veri_sil()); alt.add_child(vs)
 	v.add_child(alt)
 	var dugme := func(t: String, renk: String, f: Callable) -> Button:
 		var b := Button.new(); b.text = t; b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.custom_minimum_size = Vector2(0, 60)
 		b.add_theme_font_size_override("font_size", 21); Renk.dugme(b, _kutu(Color(renk), 12))
 		b.add_theme_stylebox_override("disabled", _kutu(Color("#c9c2b3"), 12)); b.add_theme_color_override("font_disabled_color", Color("#4a4a4a"))
-		b.pressed.connect(f); return b
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.pressed.connect(f); return b
 	_ayar_alt = HBoxContainer.new(); _ayar_alt.add_theme_constant_override("separation", 10)
 	_ayar_vazgec = dugme.call("Vazgeç", "#1f3b3c", func(): _ayar_geri_al(); ayar_goster(false))
 	_ayar_kaydet = dugme.call("Değişiklikleri kaydet", "#e8772e", func(): ayar_goster(false))
 	_ayar_alt.add_child(_ayar_vazgec); _ayar_alt.add_child(_ayar_kaydet); v.add_child(_ayar_alt)
 	_ayar_soru = HBoxContainer.new(); _ayar_soru.add_theme_constant_override("separation", 10); _ayar_soru.visible = false
 	var sl := Label.new(); sl.text = "Değişiklikler kaydedilsin mi?"; sl.add_theme_font_size_override("font_size", 19); sl.add_theme_color_override("font_color", Color("#1d2b2c"))
+	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; _ayar_soru.add_child(sl)
 	_ayar_soru.add_child(dugme.call("Kaydet", "#e8772e", func(): ayar_goster(false)))
 	_ayar_soru.add_child(dugme.call("Kaydetmeden çık", "#1f3b3c", func(): _ayar_geri_al(); ayar_goster(false)))
@@ -2256,6 +2258,12 @@ func _yerlesim() -> void:
 		if _menu_kolon: _menu_kolon.vertical = not iki
 		menu.custom_minimum_size.x = minf(1240.0 if iki else 800.0, mantik.x - 24)
 	if mola_panel: mola_panel.custom_minimum_size.x = minf(760, mantik.x - 24)
+	if ayar_panel: ayar_panel.custom_minimum_size.x = minf(760, mantik.x - 24)
+	if duzen_ekran: duzen_ekran.yerlestir(mantik.x)
+	if bilgi:   # dik ekranda tuş satırı sarılır, aşağıdan yukarı büyür
+		bilgi.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if dikey else TextServer.AUTOWRAP_OFF
+		bilgi.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		bilgi.offset_left = 18; bilgi.offset_right = mantik.x - 18 if dikey else 18.0; bilgi.offset_top = -7; bilgi.offset_bottom = -7
 	if afis: afis.custom_minimum_size.x = minf(520, mantik.x - 24)
 	if _yardim_yazi:
 		# her yönde ekran genişliğine sarılır (uzun satır paneli ekrandan taşırıp düğmeleri dışarı itiyordu)
