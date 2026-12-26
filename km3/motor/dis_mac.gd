@@ -44,6 +44,7 @@ func goal_y_of(ti: int) -> float:
 func own_goal_y(ti: int) -> float: return PL - goal_y_of(ti)
 func fwd_of(ti: int) -> float: return 1.0 if goal_y_of(ti) == PL else -1.0
 func min_label() -> String: return _dk
+func saat_label() -> String: return _dk   # üst bilgi saati (ana.gd _ciz); dakikayı CBM verir
 func son_gol_takimi() -> int: return _gol if _gol_t > 0 else -1
 
 # bir CBM karesini uygula (dt: son kareden beri geçen süre)
