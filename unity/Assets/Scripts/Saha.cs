@@ -1,5 +1,5 @@
 // Kaptan Mecit (Unity prototipi) — saha ve stadyum: çizgili çim (yordamsal doku), kaleler ve ağlar, dört tribün ve seyirci,
-// çatı, ışık kuleleri, Mr. Anduv! ortak pano seti (7 sn'de bir dönen; (i*5 + tur*3) % n).
+// çatı, ışık kuleleri, Mr. Anduv! ortak pano seti (7 sn'de bir dönen; (i*7+tur*3) % n).
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -207,7 +207,7 @@ public class Saha : MonoBehaviour
         panoVeri = v; var p = v.panolar; int n = p.Count;
         for (int i = 0; i < panoYazi.Count; i++)
         {
-            var b = p[(i * 5 + panoTur * 3) % n];
+            var b = p[(i*7+panoTur*3) % n];
             panoZemin[i].sharedMaterial.color = Veri.Renk(b.z, Color.black);
             if (panoZemin[i].sharedMaterial.IsKeywordEnabled("_EMISSION") == false && panoZemin[i].sharedMaterial.HasProperty("_EmissionColor"))
             { panoZemin[i].sharedMaterial.EnableKeyword("_EMISSION"); }
