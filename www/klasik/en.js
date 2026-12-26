@@ -16,9 +16,11 @@
   // Tam Sürüm
   ['★ TAM SÜRÜM','★ FULL VERSION'],['TAM SÜRÜM','FULL VERSION'],['SATIN ALIMI GERİ YÜKLE','RESTORE PURCHASE'],
   ["Kupalar Tam Sürüm'le açılır.",'Cups unlock with the Full Version.'],
-  ["Sezonun ilk yarısı bitti. Sezonun kalanı, sonraki sezonlar ve kupalar Tam Sürüm'le açılır; kariyerin kayıtlı, kaldığın yerden sürer.",'The first half of the season is over. The rest of the season, later seasons and cups unlock with the Full Version; your career is saved and continues where you left off.'],
+  ["Ligin devamı, yeni sezonlar ve kupalar Tam Sürüm'le açılır; kariyerin kayıtlı, kaldığın yerden sürer.",'The rest of the league, new seasons and cups unlock with the Full Version; your career is saved and continues where you left off.'],
+  ["Ligin devamı, yeni sezonlar ve kupalar Tam Sürüm'le açılır.",'The rest of the league, new seasons and cups unlock with the Full Version.'],['Hızlı maç her zaman ücretsiz.','Quick matches are always free.'],
+  ['EMİN MİSİN? KARİYERİN SİLİNİR','SURE? YOUR CAREER WILL BE DELETED'],['Yeni kariyer için bir daha bas','Press again to start a new career'],
   ['Tek seferlik ödeme, reklam yok.','One-time payment, no ads.'],['tek seferlik','one-time'],['reklam yok','no ads'],
-  ['Tam Sürüm açık. Teşekkürler!','Full Version unlocked. Thank you!'],['Sezonun tamamı, sonraki sezonlar ve kupalar. Tek seferlik','The whole season, later seasons and cups. One-time'],
+  ['Tam Sürüm açık. Teşekkürler!','Full Version unlocked. Thank you!'],['Tek seferlik','One-time'],
   ['Mağaza açılıyor…','Opening the store…'],['Satın alım aranıyor…','Looking for your purchase…'],['Tam Sürüm açıldı. Teşekkürler!','Full Version unlocked. Thank you!'],
   ['Tam Sürüm geri yüklendi.','Full Version restored.'],['Satın alma tamamlanmadı.','The purchase was not completed.'],['Bu hesapta Tam Sürüm bulunamadı.','No Full Version found on this account.'],
   ['Oyun hiçbir veri toplamaz. Kariyerin, ayarların ve rehber ilerlemen yalnız bu cihazda durur; Tam Sürüm hakkın silinmez.','The game collects no data. Your career, settings and tips progress stay on this device only; your Full Version is kept.'],
@@ -143,7 +145,9 @@
     var t=s.trim(),r;
     if(esle.has(t))r=s.replace(t,esle.get(t));
     else{
-      r=s.replace(/(\d+)\. (hafta|HAFTA)/g,function(x,n,h){return (h==='HAFTA'?'WEEK ':'week ')+n})
+      r=s.replace(/İlk (\d+) lig maçı ücretsizdi, hepsini oynadın!/g,'You played all $1 free league matches!')
+         .replace(/Kariyerin ilk (\d+) lig maçı ücretsiz \(simüle ettiklerin de sayılır\)\./g,'The first $1 league matches of your career are free (simulated ones count too).')
+         .replace(/(\d+)\. (hafta|HAFTA)/g,function(x,n,h){return (h==='HAFTA'?'WEEK ':'week ')+n})
          .replace(/(\d+)\. sıra/g,function(x,n){return n+(n%10==1&&n%100!=11?'st':n%10==2&&n%100!=12?'nd':n%10==3&&n%100!=13?'rd':'th')+' place'})
          .replace(/(\d+)\. bitirdim/g,function(x,n){return 'finished '+n+(n%10==1&&n%100!=11?'st':n%10==2&&n%100!=12?'nd':n%10==3&&n%100!=13?'rd':'th')});
       r=r.replace(desen,function(x){return esle.get(x)});
