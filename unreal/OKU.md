@@ -5,9 +5,8 @@ Ana oyun web/Capacitor sürümüdür; bu klasör aynı oyunun Unreal Engine 5.8 
 
 - Motor dosyaları repoya girmez: Epic lisansı motor kaynağının açık repoda paylaşılmasını yasaklar. Repoda yalnız oyunun projesi durur.
 - `Source/KaptanMecit`: oynanır denemenin C++ modülü (`KmOyun` kural/kamera/ekran, `KmOyuncu` duruş, `KmTop` top fiziği).
-- Derleme: `.github/workflows/unreal.yml`. Her itişte proje dosyası denetlenir. Asıl paketleme Unreal kurulu
-  kendi bilgisayarımızdaki koşucuda olur (Mac: `/Users/Shared/Epic Games/UE_5.8`); bunun için repo değişkeni
-  `UNREAL_KOSUCU=var` ve o repoya bağlı bir self-hosted koşucu gerekir. Değişken yoksa paketleme adımı atlanır.
+- Derleme: `.github/workflows/unreal.yml`. Her itişte proje dosyası denetlenir. Asıl paketleme bu açık depoda
+  değil, kendi makinelerimizin bağlı olduğu özel `mranduv-studio` deposunda yapılır (açık depo makinede kod çalıştırmaz).
 - Bütün evren kuralları (CLAUDE.md) bu sürüm için de geçerlidir.
 
 ## Deneme sahnesi: gece maçında bir atak (24 Aralık 2026)

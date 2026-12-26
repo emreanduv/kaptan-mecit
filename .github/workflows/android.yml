@@ -12,26 +12,28 @@ jobs:
     # Modern görünüm (KM3) canlı siteden değil, bu commit'ten dışa aktarılır (16 Ara 2026: 1.7.24 (71) ve 1.7.25 (72)
     # canlı sitedeki eski KM3'le paketlendi; kulübeler, düşüş, gol müziği TestFlight'a gitmedi).
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: KM3 web dışa aktarımı (bu commit'ten)
         run: |
           bash araclar/km3-web-disa.sh $RUNNER_TEMP/km3-web
           git rev-parse HEAD > $RUNNER_TEMP/km3-web/KAYNAK-SHA
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with: { name: km3-web, path: "${{ runner.temp }}/km3-web" }
   build:
     needs: km3web
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
         with: { name: km3-web, path: "${{ runner.temp }}/km3-web" }
       - name: Yayın öncesi kontrol
         run: bash araclar/yayin-kontrol.sh "${{ github.ref_name }}" "${{ inputs.version_name }}" store/SON-SURUM
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci
       - name: Kaptan Mecit Modern (KM3 web)
@@ -54,7 +56,7 @@ jobs:
           git init -q -b builds && git config user.name "github-actions" && git config user.email "actions@github.com"
           git add . && git commit -qm "Android paketi $OUT"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" builds
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: kaptanmecit-${{ inputs.version_name }}-${{ github.run_number }}-unsigned.aab
           path: android/app/build/outputs/bundle/release/app-release.aab

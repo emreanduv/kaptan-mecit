@@ -14,16 +14,17 @@ concurrency: { group: esleme-denetimi, cancel-in-progress: true }
 jobs:
   denetim:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { ref: main, path: km }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { ref: champion-4, path: c4, sparse-checkout: www }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { repository: emreanduv/legend-heads, ref: cbm4-kaynak, path: src }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { repository: emreanduv/emreanduv.github.io, path: site, sparse-checkout: kaptan-mecit-3 }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { repository: emreanduv/emreanduv-tamga-yolu, path: evren, sparse-checkout: evren }
       - name: Tarihler (KM3 web derlemesi, CBM'in son başarılı iOS derlemesi)
         env: { GH_TOKEN: "${{ github.token }}" }

@@ -49,7 +49,7 @@ jobs:
           echo "$K" | base64 -d > k.jks
           keytool -list -v -keystore k.jks -storepass "$P" | grep -E "^(Alias name|Takma ad)|SHA256:" | head -2
           rm -f k.jks
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: İmzalayıcı denemesi (son KM3 Quest APK'sı ve örnek AAB)
         env: { K: "${{ secrets.QUEST_KM3_KEYSTORE_B64 }}", P: "${{ secrets.QUEST_KM3_KEYSTORE_PASS }}", GH_TOKEN: "${{ github.token }}" }
         run: |

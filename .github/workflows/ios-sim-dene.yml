@@ -12,10 +12,11 @@ permissions:
 jobs:
   dene:
     runs-on: ${{ inputs.runner }}
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { ref: "${{ inputs.ref }}" }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - name: Xcode 26 seç
         run: |
