@@ -59,6 +59,7 @@ var satir := 0
 var dugmeler: Array = []      # odak sırası: ekranda görünen satır düğmeleri (klavye / kol ile gezilir)
 var _odak: Array = []         # dugmeler ile aynı sırada Lig satır adları
 var _govde: Control
+var icerik: Control           # şu an gösterilen bölümün gövdesi (okunurluk denemesi boş çizilmesin diye en az yazıyı bunda sayar)
 var dikey := false   # dik telefon: tek sütun, kaydırılır
 var ust := 0.0
 var sekme := "ana"            # "ana" = menü listesi; öbürleri SEKMELER'deki bölümler
@@ -100,21 +101,22 @@ func yenile() -> void:
 	var ms := _mesaj_kutu()
 	if ms: gv.add_child(ms)
 	if lig.secim:
-		gv.add_child(_yuva_paneli())
+		icerik = _yuva_paneli(); gv.add_child(icerik)
 	elif _kariyer():
 		if sekme == "ana":
-			gv.add_child(_menu_listesi())
+			icerik = _menu_listesi(); gv.add_child(icerik)
 		else:
 			var hap := _hap_serit()
 			if hap: gv.add_child(hap)
 			var bc := _baglam_cubugu()
 			if bc: gv.add_child(bc)
-			gv.add_child(_genel_panel() if (sekme == "genel" and lig.gorunum == "tablo") else _icerik())
+			icerik = _genel_panel() if (sekme == "genel" and lig.gorunum == "tablo") else _icerik()
+			gv.add_child(icerik)
 			if sekme == "kulup": gv.add_child(_birak_satiri())
 	else:
 		var hb := BoxContainer.new(); hb.vertical = dikey; hb.add_theme_constant_override("separation", 12)
 		gv.add_child(hb)
-		var sol := _icerik()
+		var sol := _icerik(); icerik = sol
 		if dikey:
 			hb.add_child(_liste_panel()); hb.add_child(sol)
 		else:

@@ -287,7 +287,7 @@ func _ready() -> void:
 		if _arg.has("izledene"):   # deneme: n kare (1/60 sn) oynat, oyun dakikasını yaz (önemli anlar hızlı geçiyor mu)
 			var c0: float = M.clock
 			for i in int(_arg.izledene): _process(1.0 / 60.0)
-			print("IZLEDENE kip=", izle_kip, " kare=", _arg.izledene, " oyun_sn=", snappedf(M.clock - c0, .01), " dk=", M.saat_label(), " skor=", M.T[0].score, "-", M.T[1].score)
+			print("IZLEDENE kip=", izle_kip, " kare=", _arg.izledene, " oyun_sn=", snappedf(M.clock - c0, .01), " dk=", _saat_yazi(), " skor=", M.T[0].score, "-", M.T[1].score)
 	if _arg.has("sontablo"):   # deneme (G149): maçı asistanla sonuna kadar oynat, maç sonu oyuncu notları tablosunu göster
 		_seremoni_bitir(); M.T[0].human = false
 		var n := 0
@@ -418,7 +418,7 @@ func _ready() -> void:
 		await get_tree().create_timer(float(_arg.get("bekle", "1.5"))).timeout
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(_arg.ekran)
-		print("ekran kaydedildi: ", _arg.ekran, " dk=", M.saat_label() if M else "", " seyirci=", stad.seyirci_sayisi(), " fps=", Engine.get_frames_per_second(),
+		print("ekran kaydedildi: ", _arg.ekran, " dk=", _saat_yazi() if M else "", " seyirci=", stad.seyirci_sayisi(), " fps=", Engine.get_frames_per_second(),
 			" çizim=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			" üçgen=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 		get_tree().quit()
@@ -1567,9 +1567,13 @@ func _ciz(dt: float) -> void:
 	ses.heyecan(1.0 if gol >= 0 else yakin)
 	var fark: int = M.T[_y(0)].score - M.T[_y(1)].score
 	ses.taraf_heyecan(clampf((yakin if hy == 0 else 0.0) + .15 * fark, 0, 1), clampf((yakin if hy == 1 else 0.0) - .15 * fark, 0, 1))
-	dakika.text = M.saat_label()
+	dakika.text = _saat_yazi()
 	_baski_serit(dt)
 	_kamera_guncelle(dt)
+
+# maç saati yazısı: KM3 maçında dakika:saniye (Mac.saat_label); CBM izleme modunda (DisMac) CBM yalnız dakika gönderir ("45+1"),
+# DisMac'ta saat_label yok: dakika yazılır (her karede betik hatası vermesin)
+func _saat_yazi() -> String: return M.min_label() + "'" if M is DisMac else M.saat_label()
 
 var _yavas := 0.0
 var _sarsinti := 0.0
