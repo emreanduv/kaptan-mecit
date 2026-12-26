@@ -155,7 +155,7 @@ func _bellek_bosalt() -> void:
 	_orj_geri()
 
 # ---------- kariyer yuvaları (motor/kariyer.gd; 19 Ara 2026, Emre: "new game & load game geçişi olmalı") ----------
-# Ana menüden Lig · Kupalar açılınca secim = true: KARİYERLER ekranı (üç yuva). Satırlar: "Kariyer n" (aktifse devam,
+# Ana menüden Lig · Kupalar açılınca secim = true: KARİYERLER ekranı (on yuva). Satırlar: "Kariyer n" (aktifse devam,
 # doluysa yükle, boşsa yeni kariyer) ve "Kariyeri sil n" (iki dokunuş). Ekran ve VR aynı satırları kullanır.
 var secim := false
 var _sil_bekleyen := -1; var _sil_zaman := -10.0   # tek bekleyen silme onayı (Sil 1 → Sil 2 → Sil 1 silmez)

@@ -336,7 +336,7 @@ func _menu3d_kur() -> void:
 	zemin.material_override = zm; menu3d.add_child(zemin)
 	var bas := _yazi(96, Color.WHITE); bas.text = "Kaptan Mecit"; bas.position = Vector3(0, .44, .001); menu3d.add_child(bas); _bas = bas
 	var imza := _yazi(36, Color("#cfe3d6")); imza.text = "Bir Mr. Anduv! yapımıdır.  ·  sürüm " + SURUM; imza.position = Vector3(0, .36, .001); menu3d.add_child(imza); _imza = imza
-	for i in maxi(17, maxi(SATIRLAR.size(), Mola.SATIRLAR.size())):   # lig menüsü 14 satıra çıkabiliyor (Rakip raporu + Sezon seyri + Maç raporu + Kupalar)
+	for i in maxi(Kariyer.SAYI * 2 + 1, maxi(17, maxi(SATIRLAR.size(), Mola.SATIRLAR.size()))):   # KARİYERLER: 10 yuva + 10 Sil + Ana menü = 21 satır   # lig menüsü 14 satıra çıkabiliyor (Rakip raporu + Sezon seyri + Maç raporu + Kupalar)
 		var l := _yazi(52, Color.WHITE); l.position = Vector3(0, .25 - i * .085, .001); menu3d.add_child(l)
 		_menu_satirlar.append(l)
 	var ipucu := _yazi(32, Color(1, 1, 1, .75))
@@ -465,7 +465,7 @@ func _lig_ciz() -> void:
 	if L.mesaj == "" and L.tam_kilit():   # Tam Sürüm kilidi (hafta sonunda): kısa satır, panele sığsın
 		_mesaj.text = ("Kupalar Tam Sürüm'de" if L.kip == "kupa" else (Lig._hb("1923 Yolu'nun devamı Tam Sürüm'de", "The rest of the 1923 Road is in the Full Version") if L.kip == "yol" else "Ligin devamı ve kupalar Tam Sürüm'de")) + "  ·  " + "tek seferlik" + " " + TamSurum.fiyat; _mesaj.font_size = 34
 	if Dil.cevir(_bas.text).length() > 50: _bas.font_size = 50     # İngilizcede "Season over" başlığı panelden taşıyordu
-	if L.secim: _kariyer_secim_ciz(L); return   # KARİYERLER ekranı: lig/kupa tablosu değil, üç yuva
+	if L.secim: _kariyer_secim_ciz(L); return   # KARİYERLER ekranı: lig/kupa tablosu değil, on yuva
 	if L.kip == "kupa": _kupa_ciz(L); return
 	if L.kip == "yol": _yol_ciz(L); return
 	# tablo
@@ -590,7 +590,7 @@ func _lig_ciz() -> void:
 	_lig_alt.text = alt
 	_lig_eylemler(L)
 
-# KARİYERLER (üç yuva): telefondaki kartların VR karşılığı; çalışan kariyerin lig/kupa tablosu çizilmez
+# KARİYERLER (on yuva): telefondaki kartların VR karşılığı; çalışan kariyerin lig/kupa tablosu çizilmez
 func _kariyer_secim_ciz(L: Lig) -> void:
 	_bas.text = "KARİYERLER"
 	var sutun: Array = []
@@ -622,7 +622,9 @@ func _lig_eylemler(L: Lig) -> void:
 		var ss := ceili(n / 2.0) if _lig_iki_sutun else n
 		var adim := minf(.07, .30 / maxf(1.0, ss - 1.0))
 		l.font_size = 38 if adim >= .07 else int(clampf(adim / .07 * 44.0, 28.0, 36.0))
-		if Dil.cevir(l.text).length() > 34 and l.text.count("  ·  ") >= 2:   # uzun kupa satırı (EN "PLAY THE MATCH · Group 2/3 · …") panelden taşmasın: tur adı sağdaki özette
+		if L.secim and l.text.count("  ·  ") >= 2:   # KARİYERLER (10 yuva, iki sütun): satırda yalnız "n · eylem"; kulüp ve sezon soldaki tabloda
+			var ky := l.text.split("  ·  "); l.text = ky[0] + "  ·  " + ky[1]; l.font_size = mini(l.font_size, 30)
+		elif Dil.cevir(l.text).length() > 34 and l.text.count("  ·  ") >= 2:   # uzun kupa satırı (EN "PLAY THE MATCH · Group 2/3 · …") panelden taşmasın: tur adı sağdaki özette
 			var pr := l.text.split("  ·  "); l.text = pr[0] + "  ·  " + pr[pr.size() - 1]
 		if L.satirlar()[i] in ["A takıma al", "Transfer yap", "Teklifi kabul et", "Sözleşme"] and " (" in l.text: l.text = l.text.left(l.text.find(" (")) + ("  ›" if sec else "")   # 0.17.0: VR'da yalnız ad (sütuna sığsın)
 		if Dil.cevir(l.text).length() > 24: l.font_size = mini(l.font_size, 30)

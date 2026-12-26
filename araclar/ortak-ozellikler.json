@@ -284,8 +284,7 @@
     },
     {
       "ad": "10 kayıt yuvası (FM gibi)",
-      "durum": "bekliyor",
-      "son": "2026-12-30",
+      "durum": "esit",
       "km": [
         "km3/motor/kariyer.gd",
         "const SAYI := 10"
@@ -294,7 +293,7 @@
         "src/ui/kayitlarEkran.js",
         "YUVA_SAYI"
       ],
-      "not": "Emre: 'kayıtlar sınırsız birikiyor, 10 slot olsun' (CBM 4.29.6, legend-heads #32, 23 Ara 2026). KM'de 3 kariyer yuvası var (G148); 10'a çıkması KARİYERLER ekranının telefonda kaydırılması ve VR satırlarıyla birlikte yapılır (Issue)."
+      "not": "Emre: 'kayıtlar sınırsız birikiyor, 10 slot olsun' (CBM 4.29.6, legend-heads #32, 23 Ara 2026). KM'de G148 kariyer yuvaları 3'ten 10'a çıktı (26 Ara 2026, Issue #112): KARİYERLER kartları telefonda kayar, VR'da iki sütun; eski 3 yuvalı kayıtlar aynen açılır."
     },
     {
       "ad": "Oyuncu profili özelliklerle açılır (FM2010) · telefonda FM2010 düzeni",
