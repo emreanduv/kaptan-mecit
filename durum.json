@@ -1,0 +1,53 @@
+{
+ "app": "Yel Kanadı: Space Shooter",
+ "surumler": [
+  [
+   "1.0.13",
+   "READY_FOR_SALE",
+   "IOS"
+  ],
+  [
+   "1.0.12",
+   "READY_FOR_SALE",
+   "IOS"
+  ],
+  [
+   "1.0.9",
+   "READY_FOR_SALE",
+   "IOS"
+  ],
+  [
+   "1.0.5",
+   "READY_FOR_SALE",
+   "IOS"
+  ],
+  [
+   "1.0.4",
+   "READY_FOR_SALE",
+   "IOS"
+  ],
+  [
+   "1.0.2",
+   "READY_FOR_SALE",
+   "IOS"
+  ],
+  [
+   "1.0.1",
+   "READY_FOR_SALE",
+   "IOS"
+  ],
+  [
+   "1.0",
+   "READY_FOR_SALE",
+   "IOS"
+  ]
+ ],
+ "hazirlanan": [
+  "1.0.14",
+  "PREPARE_FOR_SUBMISSION"
+ ],
+ "diller": [
+  "tr"
+ ],
+ "hatalar": []
+}
