@@ -2,7 +2,7 @@ name: Okunurluk (G154)
 # Her yazı zeminine göre ölçülür: açılış, Klasik ve KM3 (Modern) menüleri, maç ekranı, mola, maç sonu. Derleme ya da yükleme yapmaz.
 on:
   pull_request:
-    paths: ['www/index.html', 'www/klasik/**', 'km3/**', 'araclar/testler/kontrast.py', '.github/workflows/okunurluk.yml']
+    paths: ['www/index.html', 'www/klasik/**', 'www/tam-surum.js', 'km3/**', 'araclar/testler/kontrast.py', 'araclar/testler/klasik38.py', '.github/workflows/okunurluk.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +19,8 @@ jobs:
       - run: python3 -m pip install --quiet --break-system-packages playwright && python3 -m playwright install --with-deps chromium
       - name: Açılış ve Klasik
         run: python3 araclar/testler/kontrast.py web
+      - name: Klasik lig kilidi (38 kuralı)
+        run: python3 araclar/testler/klasik38.py
       - name: Godot 4.7.2
         run: |
           mkdir -p "$RUNNER_TEMP/godot"

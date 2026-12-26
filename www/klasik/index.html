@@ -351,6 +351,7 @@ let S=store()||{};
 function kmKariyerGecerli(c){try{const L=c&&LEAGUES[c.lg];if(!L||!team(c.lg,c.id)||!Array.isArray(c.fx))return false;const V=new Set(L.t.map(r=>r[0]));
   return c.fx.every(w=>Array.isArray(w)&&w.every(m=>m&&V.has(m.h)&&V.has(m.a)))}catch(e){return false}}
 if(S.car&&!kmKariyerGecerli(S.car)){S.car=null;persist()}
+if(S.car&&!Number.isFinite(S.car.sinir38)){kmSinir38(S.car);persist()} /* 38 kuralı: eski kaydın sınırı açılışta bir kez yazılır */
 S.set=Object.assign({dur:4,diff:0,snd:1,cam:0,asist:1},S.set||{});
 if(!S.set.v2){S.set.diff=0;S.set.v2=1}
 const DIFF={spd:[-.1,-.03,.03],skill:[-.16,-.04,.045],steal:[.3,.45,.75],slide:[.25,.55,1],gk:[-.02,0,.05]};
@@ -430,12 +431,16 @@ async function kmPuanVer(){const p=kmOku('km.puan',{g:0,n:0,tamam:false});p.tama
   try{window.open(kmMagaza(),'_blank')}catch(e){location.href=kmMagaza()}}
 function kmPuanKutusu(){return `<div class="rh-ort" id="puanKutu"><div class="card"><h3>KAPTAN MECİT HOŞUNA GİTTİ Mİ?</h3><p>Beğendiysen mağazada birkaç yıldızla destek olur musun? Bir önerin varsa onu da dinleriz.</p>
   <button class="big" data-act="puanVer">★ PUAN VER</button><div class="row"><button class="alt dark" data-act="puanOneri">ÖNERİM VAR</button><button class="alt ghost" data-act="puanSonra">SONRA</button></div></div></div>`}
-/* Tam Sürüm (G70, 1,99 $): ücretsiz indirme; hızlı maç her zaman, ligde ilk sezonun ilk yarısı. Sezonun kalanı, sonraki
-   sezonlar ve kupalar Tam Sürüm'le. Kilit hafta aralarında lig ekranında; maçın ortasında hiçbir şey açılmaz. Ortak dosya: ../tam-surum.js */
+/* Tam Sürüm (G70, 1,99 $): ücretsiz indirme; hızlı maç her zaman, ligde ilk 38 hafta (38 kuralı, G146). Devamı ve
+   kupalar Tam Sürüm'le. Kilit hafta aralarında lig ekranında; maçın ortasında hiçbir şey açılmaz. Ortak dosya: ../tam-surum.js */
 function kmKilit(){return !!(window.KMTam&&KMTam.kilitVar())}
-function kmLigKilit(c){c=c||S.car;return kmKilit()&&!!c&&!c.done&&c.week>Math.floor(c.fx.length/2)}  /* sonraki sezona ancak sezon bitince geçilir; sezonun ikinci yarısı da kilitli */
-function kmTamKart(kupa){const f=esc(window.KMTam?KMTam.fiyat:'1,99 $');return `<div class="card"><h3>★ TAM SÜRÜM</h3><p>${kupa?'Kupalar Tam Sürüm\'le açılır.':'Sezonun ilk yarısı bitti. Sezonun kalanı, sonraki sezonlar ve kupalar Tam Sürüm\'le açılır; kariyerin kayıtlı, kaldığın yerden sürer.'} Tek seferlik ödeme, reklam yok.</p>${UI.tamMsg?`<p style="font-weight:800">${esc(UI.tamMsg)}</p>`:''}<button class="big" data-act="tamAl">TAM SÜRÜM · ${f}</button><button class="alt dark" data-act="tamGeri">SATIN ALIMI GERİ YÜKLE</button></div>`}
-function kmTamAyar(){if(!window.KMTam||!KMTam.satisVar())return'';return `<div class="card"><h3>★ TAM SÜRÜM</h3>${KMTam.tamMi()?'<p class="dim" style="font-size:13px">Tam Sürüm açık. Teşekkürler!</p>':`<p class="dim" style="font-size:13px">Sezonun tamamı, sonraki sezonlar ve kupalar. Tek seferlik ${esc(KMTam.fiyat)}.</p>${UI.tamMsg?`<p style="font-weight:800">${esc(UI.tamMsg)}</p>`:''}<button class="alt" data-act="tamAl">★ TAM SÜRÜM · ${esc(KMTam.fiyat)}</button><button class="alt dark" data-act="tamGeri">SATIN ALIMI GERİ YÜKLE</button>`}</div>`}
+/* Modern'le aynı sayım (km3/motor/lig.gd): oynanan hafta aynı kulüpte sezondan sezona taşınır (th0), sınır bir kez hesaplanıp kayda yazılır (sinir38).
+   Kısa ligde kalan ücretsiz haftalar sonraki sezona sarkar; 38'i geçmiş eski kayıt üstündeki ilk 38 katına kadar oynar. */
+function kmToplamHafta(c){if(!Number.isFinite(c.th0))c.th0=Math.max(0,c.year-2026)*c.fx.length;return c.th0+c.week-1}
+function kmSinir38(c){const h=kmToplamHafta(c);if(!Number.isFinite(c.sinir38))c.sinir38=38*Math.max(1,Math.ceil((h+1)/38));return c.sinir38}
+function kmLigKilit(c){c=c||S.car;return kmKilit()&&!!c&&!c.done&&kmToplamHafta(c)>=kmSinir38(c)}
+function kmTamKart(kupa){const f=esc(window.KMTam?KMTam.fiyat:'1,99 $');return `<div class="card"><h3>★ TAM SÜRÜM</h3><p>${kupa?'Kupalar Tam Sürüm\'le açılır.':`İlk ${S.car?kmSinir38(S.car):38} hafta ücretsizdi, hepsini oynadın. Ligin devamı, yeni sezonlar ve kupalar Tam Sürüm\'le açılır; kariyerin kayıtlı, kaldığın yerden sürer.`} Tek seferlik ödeme, reklam yok.</p>${UI.tamMsg?`<p style="font-weight:800">${esc(UI.tamMsg)}</p>`:''}<button class="big" data-act="tamAl">TAM SÜRÜM · ${f}</button><button class="alt dark" data-act="tamGeri">SATIN ALIMI GERİ YÜKLE</button></div>`}
+function kmTamAyar(){if(!window.KMTam||!KMTam.satisVar())return'';return `<div class="card"><h3>★ TAM SÜRÜM</h3>${KMTam.tamMi()?'<p class="dim" style="font-size:13px">Tam Sürüm açık. Teşekkürler!</p>':`<p class="dim" style="font-size:13px">Ligin devamı, yeni sezonlar ve kupalar. Tek seferlik ${esc(KMTam.fiyat)}.</p>${UI.tamMsg?`<p style="font-weight:800">${esc(UI.tamMsg)}</p>`:''}<button class="alt" data-act="tamAl">★ TAM SÜRÜM · ${esc(KMTam.fiyat)}</button><button class="alt dark" data-act="tamGeri">SATIN ALIMI GERİ YÜKLE</button>`}</div>`}
 function kmTamIslem(al){if(!window.KMTam||KMTam.mesgul())return;UI.tamMsg=al?'Mağaza açılıyor…':'Satın alım aranıyor…';render();
   (al?KMTam.satinAl():KMTam.geriYukle()).then(ok=>{UI.tamMsg=ok?(al?'Tam Sürüm açıldı. Teşekkürler!':'Tam Sürüm geri yüklendi.'):(al?'Satın alma tamamlanmadı.':'Bu hesapta Tam Sürüm bulunamadı.');render()})}
 /* verilerimi sil: kariyer, ayarlar, rehber ve puan bilgisi bu cihazdan silinir (Tam Sürüm hakkı korunur) */
@@ -457,7 +462,8 @@ function fixturesFor(ids){
 function newCareer(lg,id){
   const ids=LEAGUES[lg].t.map(r=>r[0]);
   const R=rng(Date.now()&0xffffffff);const sh=ids.slice();for(let i=sh.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[sh[i],sh[j]]=[sh[j],sh[i]]}
-  S.car={lg,id,year:(S.car&&S.car.lg===lg&&S.car.id===id)?S.car.year+1:2026,week:1,fx:gercekFx(lg)||fixturesFor(sh),goals:{},last:null,done:false,history:(S.car&&S.car.history)||[]};
+  const E=S.car&&S.car.lg===lg&&S.car.id===id?S.car:null; /* aynı kulüp: hafta sayacı ve ücretsiz sınır taşınır */
+  S.car={lg,id,th0:E?kmToplamHafta(E):0,sinir38:E?kmSinir38(E):38,year:E?E.year+1:2026,week:1,fx:gercekFx(lg)||fixturesFor(sh),goals:{},last:null,done:false,history:(S.car&&S.car.history)||[]};
   persist();
 }
 function table(c){

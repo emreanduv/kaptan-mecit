@@ -1,8 +1,8 @@
 /* Kaptan Mecit — Tam Sürüm (Mr. Anduv! kuralı G70: 1,99 $; ücretsiz indirme + oyun içinde tek seferlik satın alma)
    Tek dosya, üç oyun: açılış (www/index.html), Klasik (www/klasik) ve Modern (Kaptan Mecit 3 web derlemesi, www/modern).
    Hepsi aynı köken (capacitor://localhost) olduğu için hak kaydı ortaktır: birinde alınan Tam Sürüm hepsinde açılır.
-   - Ücretsiz: hızlı maç / dostluk maçı her zaman; lig modunda ilk sezonun ilk yarısı.
-   - Tam Sürüm: sezonun kalanı, sonraki sezonlar ve kupalar. Kilit maçın ortasında değil, hafta aralarında lig ekranında.
+   - Ücretsiz: hızlı maç / dostluk maçı her zaman; lig modunda ilk 38 hafta (38 kuralı, G146).
+   - Tam Sürüm: ligin devamı, yeni sezonlar ve kupalar. Kilit maçın ortasında değil, hafta aralarında lig ekranında.
    - Her zaman bulunur: ana menüde ★ Tam Sürüm, Ayarlar'da satın al ve "Satın alımı geri yükle".
    - Satış yalnız mağaza uygulamasında (iOS / Android). Web'de ve CBM'in içindeki maç görünümünde kilit yok.
    - Bu sürümden önce ücretsiz bölümü geçmiş oyuncu kilitle karşılaşmaz: hediye (bir kez, ilk açılışta).
