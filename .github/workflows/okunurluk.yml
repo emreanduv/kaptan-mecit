@@ -1,0 +1,29 @@
+name: Okunurluk (G154)
+# Her yazı zeminine göre ölçülür: açılış, Klasik ve KM3 (Modern) menüleri, maç ekranı, mola, maç sonu. Derleme ya da yükleme yapmaz.
+on:
+  pull_request:
+    paths: ['www/index.html', 'www/klasik/**', 'km3/**', 'araclar/testler/kontrast.py', '.github/workflows/okunurluk.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: okunurluk-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  olc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - run: python3 -m pip install --quiet --break-system-packages playwright && python3 -m playwright install --with-deps chromium
+      - name: Açılış ve Klasik
+        run: python3 araclar/testler/kontrast.py web
+      - name: Godot 4.7.2
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -fsSL -o "$RUNNER_TEMP/godot/g.zip" https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q -o "$RUNNER_TEMP/godot/g.zip" -d "$RUNNER_TEMP/godot"
+          echo "GODOT=$RUNNER_TEMP/godot/Godot_v4.7.2-stable_linux.x86_64" >> "$GITHUB_ENV"
+      - name: KM3 (Modern)
+        run: python3 araclar/testler/kontrast.py km3
