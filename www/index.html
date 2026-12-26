@@ -110,10 +110,12 @@ window.addEventListener('pageshow',()=>{$('#yukle').hidden=true});
   function T(tr,e){return en()?e:tr}
   function goster(m){var sat=K.satisVar()&&!K.tamMi();a.hidden=g.hidden=!sat;
     a.textContent=m||T('★ Tam Sürüm · ','★ Full Version · ')+K.fiyat;g.textContent=T('Satın alımı geri yükle','Restore purchase')}
-  function is(al){if(K.mesgul())return;goster(T('Mağazaya bağlanılıyor…','Connecting to the store…'));
+  /* dil ya da oyun seçimindeki çift dokunuş, altında beliren satın alma düğmesine düşmesin */
+  var gelis=performance.now();window.addEventListener('pageshow',function(){gelis=performance.now()});
+  function is(al){if(performance.now()-gelis<700){gelis=performance.now();return}if(K.mesgul())return;goster(T('Mağazaya bağlanılıyor…','Connecting to the store…'));
     (al?K.satinAl():K.geriYukle()).then(function(ok){goster();if(!ok){a.textContent=al?T('Satın alma tamamlanmadı','The purchase was not completed'):T('Bu hesapta Tam Sürüm bulunamadı','No Full Version on this account');setTimeout(goster,3500)}})}
   a.addEventListener('click',function(){is(true)});g.addEventListener('click',function(){is(false)});
-  goster();K.fiyatYenile().then(function(){goster()});document.addEventListener('click',function(e){if(e.target&&e.target.closest&&e.target.closest('.dil'))setTimeout(goster,50)},true)})();
+  goster();K.fiyatYenile().then(function(){goster()});document.addEventListener('click',function(e){if(e.target&&e.target.closest&&e.target.closest('.dil')){gelis=performance.now();setTimeout(goster,50)}},true)})();
 </script><script src="vitrin.js"></script>
 <script>if (window.Vitrin) /* Vitrin (P06): Diğer oyunlarımız */ Vitrin.kur({ urun: 'kaptanmecit', dil: () => { try { return localStorage.getItem('km.dil') === 'en' ? 'en' : 'tr'; } catch (e) { return 'tr'; } }, menuDugmesi: '#dilDon', renk: { zemin: '#0f1a13', yazi: '#f3ead6', vurgu: '#ffcf4a' } });</script>
 </body>

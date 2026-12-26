@@ -430,14 +430,28 @@ async function kmPuanVer(){const p=kmOku('km.puan',{g:0,n:0,tamam:false});p.tama
   try{window.open(kmMagaza(),'_blank')}catch(e){location.href=kmMagaza()}}
 function kmPuanKutusu(){return `<div class="rh-ort" id="puanKutu"><div class="card"><h3>KAPTAN MECİT HOŞUNA GİTTİ Mİ?</h3><p>Beğendiysen mağazada birkaç yıldızla destek olur musun? Bir önerin varsa onu da dinleriz.</p>
   <button class="big" data-act="puanVer">★ PUAN VER</button><div class="row"><button class="alt dark" data-act="puanOneri">ÖNERİM VAR</button><button class="alt ghost" data-act="puanSonra">SONRA</button></div></div></div>`}
-/* Tam Sürüm (G70, 1,99 $): ücretsiz indirme; hızlı maç her zaman, ligde ilk sezonun ilk yarısı. Sezonun kalanı, sonraki
-   sezonlar ve kupalar Tam Sürüm'le. Kilit hafta aralarında lig ekranında; maçın ortasında hiçbir şey açılmaz. Ortak dosya: ../tam-surum.js */
+/* Tam Sürüm (G70, 1,99 $; 38 kuralı G146): hızlı maç her zaman, kariyerde ilk 38 lig maçı ücretsiz (simüle edilenler dahil, sezonlar ve
+   kariyerler arası sayılır). Devamı ve kupalar Tam Sürüm'le. Kilit maç bitince çıkar, maçın ortasında hiçbir şey açılmaz. Ortak dosya: ../tam-surum.js
+   Kayıt: S.mac38 = biten lig maçı, S.sinir38 = sınır; ikisi de yalnız gerçek kayıt anında (hafta bitince, kariyer kurulunca) yazılır.
+   Açılışta yazılmaz: iCloud eşitlemesi (esitle.js) eski cihazın açılış yazışını yeni kayıt sanardı. */
+const ADIM38=38;
 function kmKilit(){return !!(window.KMTam&&KMTam.kilitVar())}
-function kmLigKilit(c){c=c||S.car;return kmKilit()&&!!c&&!c.done&&c.week>Math.floor(c.fx.length/2)}  /* sonraki sezona ancak sezon bitince geçilir; sezonun ikinci yarısı da kilitli */
-function kmTamKart(kupa){const f=esc(window.KMTam?KMTam.fiyat:'1,99 $');return `<div class="card"><h3>★ TAM SÜRÜM</h3><p>${kupa?'Kupalar Tam Sürüm\'le açılır.':'Sezonun ilk yarısı bitti. Sezonun kalanı, sonraki sezonlar ve kupalar Tam Sürüm\'le açılır; kariyerin kayıtlı, kaldığın yerden sürer.'} Tek seferlik ödeme, reklam yok.</p>${UI.tamMsg?`<p style="font-weight:800">${esc(UI.tamMsg)}</p>`:''}<button class="big" data-act="tamAl">TAM SÜRÜM · ${f}</button><button class="alt dark" data-act="tamGeri">SATIN ALIMI GERİ YÜKLE</button></div>`}
-function kmTamAyar(){if(!window.KMTam||!KMTam.satisVar())return'';return `<div class="card"><h3>★ TAM SÜRÜM</h3>${KMTam.tamMi()?'<p class="dim" style="font-size:13px">Tam Sürüm açık. Teşekkürler!</p>':`<p class="dim" style="font-size:13px">Sezonun tamamı, sonraki sezonlar ve kupalar. Tek seferlik ${esc(KMTam.fiyat)}.</p>${UI.tamMsg?`<p style="font-weight:800">${esc(UI.tamMsg)}</p>`:''}<button class="alt" data-act="tamAl">★ TAM SÜRÜM · ${esc(KMTam.fiyat)}</button><button class="alt dark" data-act="tamGeri">SATIN ALIMI GERİ YÜKLE</button>`}</div>`}
+const kmSezonHafta=lg=>LEAGUES[lg]?(LEAGUES[lg].t.length-1)*2:34;
+/* biten lig maçı: biten sezonlar (history; biten son sezon da oradadır) + bu sezonun oynanan haftaları. Bırakılan yarım sezonlar mac38'de kalır */
+function kmLigToplam(){const c=S.car,g=c?(c.history||[]).reduce((a,h)=>a+kmSezonHafta(h.lg),0)+(c.done?0:c.week-1):0;return Math.max(+S.mac38||0,g)}
+/* sinir = 38 * max(1, ceil(h / 38)), h = ulaşılan maç (biten + 1; Modern'deki Lig.sinir38 ile aynı). Bir kez yazılır, sonra büyümez.
+   Sınırı henüz yazılmamış eski kayıtta h, önceki kuralın (sezonun ilk yarısı) açık bıraktığı son maçtan küçük alınmaz: kimse eskisinden erken kilitlenmez */
+function kmSinir38(){if(+S.sinir38>=ADIM38)return +S.sinir38;const c=S.car,t=kmLigToplam();
+  const h=c?Math.max(t+1,t-(c.done?0:c.week-1)+Math.floor(c.fx.length/2)):t+1;return ADIM38*Math.max(1,Math.ceil(h/ADIM38))}
+function kmKaydet38(oynanan){const s=kmSinir38(),t=kmLigToplam();S.sinir38=s;S.mac38=t+oynanan}   /* S.car değişmeden önce çağrılır; yazmayı çağıranın persist()'i yapar */
+function kmLigKilit(){return kmKilit()&&kmLigToplam()>=kmSinir38()}
+function kmTamKart(kupa){const f=esc(window.KMTam?KMTam.fiyat:'1,99 $');return `<div class="card"><h3>★ TAM SÜRÜM</h3><p>${kupa?'Kupalar Tam Sürüm\'le açılır.':`İlk ${kmSinir38()} lig maçı ücretsizdi, hepsini oynadın! Ligin devamı, yeni sezonlar ve kupalar Tam Sürüm'le açılır; kariyerin kayıtlı, kaldığın yerden sürer.`} Tek seferlik ödeme, reklam yok.</p>${UI.tamMsg?`<p style="font-weight:800">${esc(UI.tamMsg)}</p>`:''}<button class="big" data-act="tamAl">TAM SÜRÜM · ${f}</button><button class="alt dark" data-act="tamGeri">SATIN ALIMI GERİ YÜKLE</button></div>`}
+const kmTamOzet=()=>`Kariyerin ilk ${kmSinir38()} lig maçı ücretsiz (simüle ettiklerin de sayılır). Ligin devamı, yeni sezonlar ve kupalar Tam Sürüm'le açılır.`;
+function kmTamAyar(){if(!window.KMTam||!KMTam.satisVar())return'';return `<div class="card"><h3>★ TAM SÜRÜM</h3>${KMTam.tamMi()?'<p class="dim" style="font-size:13px">Tam Sürüm açık. Teşekkürler!</p>':`<p class="dim" style="font-size:13px">${kmTamOzet()} Tek seferlik ${esc(KMTam.fiyat)}.</p>${UI.tamMsg?`<p style="font-weight:800">${esc(UI.tamMsg)}</p>`:''}<button class="alt" data-act="tamAl">★ TAM SÜRÜM · ${esc(KMTam.fiyat)}</button><button class="alt dark" data-act="tamGeri">SATIN ALIMI GERİ YÜKLE</button>`}</div>`}
 function kmTamIslem(al){if(!window.KMTam||KMTam.mesgul())return;UI.tamMsg=al?'Mağaza açılıyor…':'Satın alım aranıyor…';render();
-  (al?KMTam.satinAl():KMTam.geriYukle()).then(ok=>{UI.tamMsg=ok?(al?'Tam Sürüm açıldı. Teşekkürler!':'Tam Sürüm geri yüklendi.'):(al?'Satın alma tamamlanmadı.':'Bu hesapta Tam Sürüm bulunamadı.');render()})}
+  (al?KMTam.satinAl():KMTam.geriYukle()).then(ok=>{UI.tamMsg=ok?(al?'Tam Sürüm açıldı. Teşekkürler!':'Tam Sürüm geri yüklendi.'):(al?'Satın alma tamamlanmadı.':'Bu hesapta Tam Sürüm bulunamadı.');render();if(ok)kmTost(UI.tamMsg)})}
+/* arka planda geri yüklenen ya da başka cihazda alınan Tam Sürüm: kilit kartı ekrandaysa hemen kalkar */
+let kilitCizildi=false;setInterval(()=>{if(!M&&kilitCizildi&&!kmKilit())render()},1000);
 /* verilerimi sil: kariyer, ayarlar, rehber ve puan bilgisi bu cihazdan silinir (Tam Sürüm hakkı korunur) */
 function kmVerileriSil(){try{for(const k of Object.keys(localStorage))if(k===SAVE_KEY||/^km\./.test(k))localStorage.removeItem(k)}catch(e){}try{sessionStorage.clear()}catch(e){}location.reload()}
 function kmTost(t){let el=$('#kmTost');if(!el){el=document.createElement('div');el.id='kmTost';el.className='km-tost';document.body.appendChild(el)}el.textContent=t;el.hidden=false;clearTimeout(kmTost.to);kmTost.to=setTimeout(()=>el.hidden=true,2600)}
@@ -455,6 +469,7 @@ function fixturesFor(ids){
   return rounds.concat(second);
 }
 function newCareer(lg,id){
+  kmKaydet38(0);
   const ids=LEAGUES[lg].t.map(r=>r[0]);
   const R=rng(Date.now()&0xffffffff);const sh=ids.slice();for(let i=sh.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[sh[i],sh[j]]=[sh[j],sh[i]]}
   S.car={lg,id,year:(S.car&&S.car.lg===lg&&S.car.id===id)?S.car.year+1:2026,week:1,fx:gercekFx(lg)||fixturesFor(sh),goals:{},last:null,done:false,history:(S.car&&S.car.history)||[]};
@@ -470,7 +485,7 @@ function simScore(h,a){const lh=clamp(1.4+(h.str-a.str)*.16+.15,.25,4),la=clamp(
 function addGoals(c,tm,n){if(!n)return;const sq=squad(tm);const w={K:0,D:1,O:3,F:6};for(let i=0;i<n;i++){const tot=sq.reduce((s,p)=>s+w[p.pos],0);let r=Math.random()*tot;let pick=sq[10];for(const p of sq){r-=w[p.pos];if(r<=0){pick=p;break}}c.goals[pick.id]=(c.goals[pick.id]||0)+1}}
 function myMatch(c){c=c||S.car;if(!c||c.week>c.fx.length)return null;return c.fx[c.week-1].find(m=>m.h===c.id||m.a===c.id)}
 function finishWeek(myH,myA,scorers){
-  const c=S.car,w=c.fx[c.week-1];
+  const c=S.car,w=c.fx[c.week-1];kmKaydet38(1);
   for(const m of w){const H=team(c.lg,m.h),A=team(c.lg,m.a);
     if(m.h===c.id||m.a===c.id){m.hs=myH;m.as=myA;
       if(scorers){for(const pid of scorers.h)c.goals[pid]=(c.goals[pid]||0)+1;for(const pid of scorers.a)c.goals[pid]=(c.goals[pid]||0)+1}
@@ -535,7 +550,7 @@ function kupaScreen(){if(S.kupa&&(!kupaTakim(S.kupa.ben)||S.kupa.esle.some(t=>t.
    <div class="card kupa">${son}${turlar}</div>
    <div class="stack">${bm?`<button class="big" data-act="kmac">MAÇA ÇIK<small>${kupaTurAdi(k,k.tur)} · ${esc(ben.short)} - ${esc(rak.short)}</small></button><button class="alt dark" data-act="ksim">MAÇI SİMÜLE ET</button>`:''}
    ${kupaKazandi(k)?'<button class="alt ghost" data-act="kpaylas">📣 ŞAMPİYONLUĞU PAYLAŞ</button>':''}
-   <button class="alt ghost" data-act="kbirak">${k.bitti||k.elendi?'YENİ KUPA':UI.kbirakOnay?'EMİN MİSİN? KUPA SİLİNİR · BİR DAHA BAS':'KUPAYI BIRAK'}</button></div></section>`}
+   <button class="alt ghost" data-act="kbirak" data-v="${UI.kbirakOnay?'onay':''}">${k.bitti||k.elendi?'YENİ KUPA':UI.kbirakOnay?'EMİN MİSİN? KUPA SİLİNİR · BİR DAHA BAS':'KUPAYI BIRAK'}</button></div></section>`}
 function homeScreen(){
   const c=S.car;
   const carSub=c?(c.done?`${esc(team(c.lg,c.id).short)} · sezon bitti`:`${esc(team(c.lg,c.id).short)} · ${Math.min(c.week,c.fx.length)}. hafta`):(l=>l.length+' lig · '+l.reduce((a,k)=>a+LEAGUES[k].t.length,0)+' kulüp')(LG_ORDER.filter(k=>LEAGUES[k].kita!=='Milli'));
@@ -572,7 +587,7 @@ function quickScreen(){
 function careerNewScreen(){
   return `<section class="screen">${topbar('LİG KARİYERİ','Ligini ve kulübünü seç')}
    <div class="card"><h3>LİG</h3>${leagueChips(UI.clg,'clg')}<h3>KULÜP</h3>${teamGrid(UI.clg,UI.cteam,'cteam')}</div>
-   <div class="sticky"><button class="big" data-act="cstart" style="width:100%"${UI.cteam?'':' disabled'}>${UI.cteam?'BAŞLA<small>'+esc(team(UI.clg,UI.cteam).name)+' · '+(LEAGUES[UI.clg].t.length-1)*2+' hafta</small>':'KULÜP SEÇ'}</button></div></section>`;
+   ${kmLigKilit()?`<div class="stack">${kmTamKart(false)}</div>`:`<div class="sticky"><button class="big" data-act="cstart" data-v="${UI.cOnay?'onay':''}" style="width:100%"${UI.cteam?'':' disabled'}>${UI.cOnay?'EMİN MİSİN? KARİYERİN SİLİNİR<small>Yeni kariyer için bir daha bas</small>':UI.cteam?'BAŞLA<small>'+esc(team(UI.clg,UI.cteam).name)+' · '+(LEAGUES[UI.clg].t.length-1)*2+' hafta</small>':'KULÜP SEÇ'}</button></div>`}</section>`;
 }
 function tableHtml(c){
   const t=table(c);
@@ -583,8 +598,8 @@ function careerScreen(){
   const c=S.car;if(!c)return careerNewScreen();
   const me=team(c.lg,c.id),t=table(c),pos=t.findIndex(r=>r.id===c.id)+1,row=t[pos-1];
   let next;
-  if(c.done){const h=c.history[c.history.length-1];next=`<div class="card"><h3>SEZON BİTTİ</h3><p><b>${esc(me.name)}</b> ligi <b>${pos}.</b> sırada bitirdi. Şampiyon: <b>${esc(h.champ)}</b>.</p><button class="big" data-act="newseason">YENİ SEZON</button>${pos<=3?`<button class="alt dark" data-act="paylasSezon">${pos===1?'🏆 ŞAMPİYONLUĞU PAYLAŞ':'📣 SEZONU PAYLAŞ'}</button>`:''}</div>`}
-  else if(kmLigKilit(c))next=kmTamKart(false);
+  if(c.done){const h=c.history[c.history.length-1];next=`<div class="card"><h3>SEZON BİTTİ</h3><p><b>${esc(me.name)}</b> ligi <b>${pos}.</b> sırada bitirdi. Şampiyon: <b>${esc(h.champ)}</b>.</p>${kmLigKilit()?'':'<button class="big" data-act="newseason">YENİ SEZON</button>'}${pos<=3?`<button class="alt dark" data-act="paylasSezon">${pos===1?'🏆 ŞAMPİYONLUĞU PAYLAŞ':'📣 SEZONU PAYLAŞ'}</button>`:''}</div>${kmLigKilit()?kmTamKart(false):''}`}
+  else if(kmLigKilit())next=kmTamKart(false);
   else{const m=myMatch(c),H=team(c.lg,m.h),A=team(c.lg,m.a),isH=m.h===c.id;
     next=`<div class="card"><h3>${c.week}. HAFTA · ${isH?'İÇ SAHA':'DEPLASMAN'}</h3><div class="vs"><div class="side">${KIT(H)}${esc(H.name)}</div><div class="mid">VS</div><div class="side">${KIT(A)}${esc(A.name)}</div></div>
      <button class="big" data-act="cplay">MAÇA ÇIK</button><button class="alt dark" data-act="csim">SİMÜLE ET</button></div>`}
@@ -605,10 +620,10 @@ function resultScreen(){
    <div class="card"><div class="vs"><div class="side">${KIT(r.H)}${esc(r.H.name)}</div><div class="mid sc">${r.hs}-${r.as}</div><div class="side">${KIT(r.A)}${esc(r.A.name)}</div></div>
    <span class="verdict ${won?'w':draw?'':'l'}">${won?'GALİBİYET':draw?'BERABERLİK':'MAĞLUBİYET'}</span>
    ${r.events.length?`<div class="res">${r.events.map(e=>`<div><span>${e.side==='h'?`${e.min}' ${esc(e.n)}${e.as?`<small> (${esc(e.as)})</small>`:''}`:''}</span><b>⚽</b><span>${e.side==='a'?`${e.as?`<small>(${esc(e.as)}) </small>`:''}${esc(e.n)} ${e.min}'`:''}</span></div>`).join('')}</div>`:'<p class="dim" style="text-align:center">Gol yok.</p>'}</div>
-   ${raporHtml(r.rapor,r.tak||[0,1],r.tk)}
+   ${r.career&&kmLigKilit()?kmTamKart(false):''}${raporHtml(r.rapor,r.tak||[0,1],r.tk)}
    <div class="stack"><button class="big" data-act="${r.kupa?'kupa':r.career?'career':'quick'}">DEVAM</button>${r.career||r.kupa?'':'<button class="alt dark" data-act="qplay">RÖVANŞ</button>'}${won?'<button class="alt ghost" data-act="paylasMac">📣 GALİBİYETİ PAYLAŞ</button>':''}</div></section>`;
 }
-function howtoScreen(){return `<section class="screen">${topbar('NASIL OYNANIR?','Altın çerçeveliler henüz görmediğin ipuçları',UI.howBack||'home')}<div class="card howto"><h3>KONTROLLER</h3>${ctrlHtml()}<p class="dim">${KURALLAR}</p></div>
+function howtoScreen(){return `<section class="screen">${topbar('NASIL OYNANIR?','Altın çerçeveliler henüz görmediğin ipuçları',UI.howBack||'home')}<div class="card howto"><h3>KONTROLLER</h3>${ctrlHtml()}<p class="dim">${KURALLAR}</p></div>${kmKilit()?`<div class="card"><h3>★ TAM SÜRÜM</h3><p class="dim">Hızlı maç her zaman ücretsiz. ${kmTamOzet()} Tek seferlik ödeme, reklam yok.</p></div>`:''}
    <div class="card"><h3>REHBER</h3>${rhListe()}<button class="alt dark" data-act="rhBastan">↺ REHBERİ BAŞTAN GÖSTER</button></div>
    <div class="row" style="width:100%;max-width:440px"><button class="alt ghost" data-act="paylas">ARKADAŞINA ÖNER</button><button class="alt ghost" data-act="bizeYaz">BİZE YAZ</button></div>
    <p class="credit">Bir Mr. Anduv! yapımıdır.</p></section>`}
@@ -663,12 +678,19 @@ function render0(){
   if(kart)h=h.replace(/^(<section[^>]*>(?:<div class="topbar">.*?<\/h2><\/div>)?)/s,'$1'+kart);
   if(UI.puanAc&&UI.screen==='result')h+=kmPuanKutusu();
   $('#app').innerHTML=h;
+  kilitCizildi=kmKilit();const y={};for(const b of $('#app').querySelectorAll(KORUMALI)){const k=korAd(b);y[k]=KORU[k]||performance.now()}KORU=y;
 }
-function go(s){UI.screen=s;render();window.scrollTo(0,0)}
+/* satın alma ve silme düğmeleri ekrana geldikten sonra 0,7 sn dokunmaya kapalıdır: önceki düğmeye çift dokunuş (ya da kolda art arda basış)
+   altında beliren bu düğmeye düşmesin. Erken dokunuş süreyi baştan başlatır */
+let KORU={};
+const KORUMALI=['tamAl','tamGeri','veriSilEvet','cstart','newseason','kbirak','kmdHepsiEvet'].map(a=>`[data-act=${a}]:not([disabled])`).join();
+const korAd=b=>UI.screen+' '+b.dataset.act+' '+(b.dataset.v||'');
+function korunur(b){const k=korAd(b);if(performance.now()-(KORU[k]||0)>=700)return false;KORU[k]=performance.now();return true}
+function go(s){UI.screen=s;UI.cOnay=false;render();window.scrollTo(0,0)}
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.id)return;
   if(t.id==='kmdLig'){UI.dlg=t.value;UI.dt=null;UI.kmdMsg='';render()}else if(t.id==='kmdT'){UI.dt=t.value;UI.kmdMsg='';render()}});
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-act]');if(!b||b.closest('#game'))return;const a=b.dataset.act,v=b.dataset.v;SND.click();
+  const b=e.target.closest('[data-act]');if(!b||b.closest('#game'))return;const a=b.dataset.act,v=b.dataset.v;SND.click();if(b.matches(KORUMALI)&&korunur(b))return;
   if(a==='okart'){oyuncuKart(b.dataset.lg,b.dataset.id,+b.dataset.no,b.dataset.ad);return}
   if(a==='okartKapat'){const o=$('#okart');if(o)o.remove();return}
   switch(a){
@@ -717,15 +739,15 @@ document.addEventListener('click',e=>{
     case'qh':if(UI.qalg===UI.qlg&&v===UI.qa)break;UI.qh=v;render();break;
     case'qa':if(UI.qalg===UI.qlg&&v===UI.qh)break;UI.qa=v;render();break;
     case'qplay':startMatch(team(UI.qlg,UI.qh),team(UI.qalg,UI.qa),null);break;
-    case'clg':UI.clg=v;UI.cteam=null;render();break;
-    case'cteam':UI.cteam=v;render();break;
-    case'cstart':if(UI.cteam){newCareer(UI.clg,UI.cteam);UI.tab='tablo';go('career')}break;
-    case'newseason':if(S.car){newCareer(S.car.lg,S.car.id);UI.tab='tablo';go('career')}break;
+    case'clg':UI.clg=v;UI.cteam=null;UI.cOnay=false;render();break;
+    case'cteam':UI.cteam=v;UI.cOnay=false;render();break;
+    case'cstart':if(kmLigKilit()){render();break}if(S.car&&UI.cteam&&v!=='onay'){UI.cOnay=true;render();break}if(UI.cteam){UI.cOnay=false;newCareer(UI.clg,UI.cteam);UI.tab='tablo';go('career')}break;
+    case'newseason':if(kmLigKilit()){render();break}if(S.car){newCareer(S.car.lg,S.car.id);UI.tab='tablo';go('career')}break;
     case'ctab':UI.tab=v;render();break;
     case'tamAl':kmTamIslem(true);break;
     case'tamGeri':kmTamIslem(false);break;
-    case'cplay':{const c=S.car,m=myMatch(c);if(!m||kmLigKilit(c)){render();break}const me=team(c.lg,c.id),opp=team(c.lg,m.h===c.id?m.a:m.h);startMatch(me,opp,{week:c.week,home:m.h===c.id});break}
-    case'csim':{const c=S.car,m=myMatch(c);if(!m||kmLigKilit(c)){render();break}const H=team(c.lg,m.h),A=team(c.lg,m.a);const[x,y]=simScore(H,A);finishWeek(x,y,null);render();break}
+    case'cplay':{const c=S.car,m=myMatch(c);if(!m||kmLigKilit()){render();break}const me=team(c.lg,c.id),opp=team(c.lg,m.h===c.id?m.a:m.h);startMatch(me,opp,{week:c.week,home:m.h===c.id});break}
+    case'csim':{const c=S.car,m=myMatch(c);if(!m||kmLigKilit()){render();break}const H=team(c.lg,m.h),A=team(c.lg,m.a);const[x,y]=simScore(H,A);finishWeek(x,y,null);render();break}
   }
 });
 
@@ -1705,7 +1727,7 @@ function endMatch(quit){try{window.kmMuzik&&kmMuzik(1)}catch(e){}
   UI.result.hs=hs;UI.result.as=as;
   UI.puanAc=false;
   if(myScore>opScore&&window.BildirimOrtak)(BildirimOrtak.basari(), window.Titresim && Titresim.basari());
-  if(myScore>opScore){const g=kmGalibiyet(),c=S.car,h=m.career&&c&&c.done&&c.history[c.history.length-1];
+  if(myScore>opScore&&!(m.career&&kmLigKilit())){const g=kmGalibiyet(),c=S.car,h=m.career&&c&&c.done&&c.history[c.history.length-1];
     if(h&&h.pos<=3&&kmPuanSor(g,true)){kmPuanSoruldu('s'+c.year);UI.puanAc=true}
     else if(kmPuanSor(g)){kmPuanSoruldu('g'+g);UI.puanAc=true}}
   go('result');
