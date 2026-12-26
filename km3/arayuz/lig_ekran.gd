@@ -16,10 +16,14 @@ const SATIR_A := Color("#fffaf0")
 const SATIR_B := Color("#f5ecd9")
 const BIZ_RENK := Color("#d3e9cc")
 const YAZI := Color("#22302c")
-const SOLUK := Color("#6f6a5c")
-const ALTIN := Color("#9a6400")    # vurgu yazısı (kremde okunur koyu altın)
-const YESIL := Color("#2e8b3e")
-const KIRMIZI := Color("#c0392b")
+const SOLUK := Color("#5f5a4d")
+const ALTIN := Color("#7a4f00")    # vurgu yazısı: bütün krem zeminlerde (bölüm bandı, zebra satır, bizim satır) en az 4,5:1 (G154)
+const YESIL := Color("#1d6a2c")
+const KIRMIZI := Color("#a52f24")
+# dolgu, çerçeve ve çizgi tonları (yazı değil): yazı rengi olarak kullanılmaz
+const ALTIN_DOLGU := Color("#9a6400")
+const YESIL_DOLGU := Color("#2e8b3e")
+const KIRMIZI_DOLGU := Color("#c0392b")
 const KOYU := Color("#1f3b38")     # başlık ve sekme şeridi (CBM koyu yeşil)
 const KOYU2 := Color("#2c4f4b")
 const TURUNCU := Color("#e8762c")  # ana eylem
@@ -347,11 +351,8 @@ func _hap(t: String, acik: bool) -> Button:
 	var b := Button.new(); b.text = t; b.focus_mode = Control.FOCUS_NONE; b.add_theme_font_size_override("font_size", 17)
 	b.custom_minimum_size = Vector2(0, 44)
 	var st := _kutu(Color("#e3f1df") if acik else PANEL, 22, 0); st.content_margin_left = 18; st.content_margin_right = 18
-	st.border_color = YESIL if acik else CERCEVE; st.set_border_width_all(2)
-	var sh := st.duplicate(); sh.bg_color = Color("#f3ead6")
-	for d in ["normal", "focus"]: b.add_theme_stylebox_override(d, st)
-	b.add_theme_stylebox_override("hover", sh); b.add_theme_stylebox_override("pressed", sh)
-	for d in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: b.add_theme_color_override(d, YESIL if acik else YAZI)
+	st.border_color = YESIL_DOLGU if acik else CERCEVE; st.set_border_width_all(2)
+	Renk.dugme(b, st, YESIL if acik else YAZI, Color("#f3ead6"), Color("#f3ead6"))
 	return b
 
 # ---------- üst şerit: ◀ · kulüp · bilgi · ana eylemler ----------
@@ -402,11 +403,12 @@ func _sira_kisa() -> String:
 func _rozet() -> Control:
 	var t := _biz_takim()
 	if t.is_empty(): return Control.new()
-	var p := PanelContainer.new(); var st := _kutu(Color(t.c1), 8, 0)
+	var kr := Renk.kulup(t.c1, t.c2)
+	var p := PanelContainer.new(); var st := _kutu(kr[0], 8, 0)
 	st.content_margin_left = 12; st.content_margin_right = 12; st.content_margin_top = 6; st.content_margin_bottom = 6
-	st.border_color = Color(t.c2); st.border_width_bottom = 4
+	st.border_color = Renk.veri(t.c2); st.border_width_bottom = 4
 	p.add_theme_stylebox_override("panel", st); p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var yazi_renk := Color(t.c2) if Mac.renk_farki(t.c1, t.c2) > 128 else Color.WHITE
+	var yazi_renk: Color = kr[1]
 	var ad := str(t.get("kisa", "")) if dikey else str(t.ad)
 	var l := _etiket(ad, 20, yazi_renk)
 	p.add_child(l)
@@ -555,11 +557,12 @@ func _mac_karti() -> Control:
 	return kp
 
 func _takim_kutu(t: Dictionary) -> Control:
-	var p := PanelContainer.new(); var st := _kutu(Color(t.c1), 8, 0)
+	var kr := Renk.kulup(t.c1, t.c2)
+	var p := PanelContainer.new(); var st := _kutu(kr[0], 8, 0)
 	st.content_margin_left = 10; st.content_margin_right = 10; st.content_margin_top = 8; st.content_margin_bottom = 8
-	st.border_color = Color(t.c2); st.border_width_bottom = 4
+	st.border_color = Renk.veri(t.c2); st.border_width_bottom = 4
 	p.add_theme_stylebox_override("panel", st); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var yazi_renk := Color(t.c2) if Mac.renk_farki(t.c1, t.c2) > 128 else Color.WHITE
+	var yazi_renk: Color = kr[1]
 	var l := _etiket(str(t.ad), 18, yazi_renk); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(l); return p
 
@@ -709,10 +712,7 @@ func _dugme(t: String, zemin: Color, yazi: Color, boy: int) -> Button:
 	var b := Button.new(); b.text = t; b.focus_mode = Control.FOCUS_NONE; b.add_theme_font_size_override("font_size", boy)
 	var st := _kutu(zemin, 8, 0); st.content_margin_left = 14; st.content_margin_right = 14
 	if zemin == PANEL: st.border_color = CERCEVE; st.set_border_width_all(1)
-	var sh := st.duplicate(); sh.bg_color = zemin.lightened(0.08) if zemin != PANEL else Color("#f3ead6")
-	var sp := st.duplicate(); sp.bg_color = zemin.darkened(0.12)
-	b.add_theme_stylebox_override("normal", st); b.add_theme_stylebox_override("hover", sh); b.add_theme_stylebox_override("pressed", sp)
-	for d in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: b.add_theme_color_override(d, yazi)
+	Renk.dugme(b, st, yazi, Color("#f3ead6") if zemin == PANEL else null)
 	b.set_meta("st", st)
 	return b
 
@@ -888,7 +888,7 @@ func _kadro_satir(vals: Array, k: int, baslik: bool, yet: int) -> Control:
 			var arka := Panel.new(); arka.custom_minimum_size = Vector2(80, 10); arka.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			arka.add_theme_stylebox_override("panel", _kutu(SERIT, 3, 0))
 			var dolu := Panel.new(); dolu.position = Vector2.ZERO; dolu.size = Vector2(80.0 * clampf(yet / 100.0, .03, 1.0), 10)
-			dolu.add_theme_stylebox_override("panel", _kutu(YESIL if yet >= 70 else (ALTIN if yet >= 50 else KIRMIZI), 3, 0))
+			dolu.add_theme_stylebox_override("panel", _kutu(YESIL_DOLGU if yet >= 70 else (ALTIN_DOLGU if yet >= 50 else KIRMIZI_DOLGU), 3, 0))
 			arka.add_child(dolu); kutu.add_child(arka)
 			l.custom_minimum_size = Vector2(30, 0); kutu.add_child(l); hb.add_child(kutu); continue
 		l.custom_minimum_size = Vector2([34, 54, 0, 120, 36, 36, 32, 38][i], 0)
@@ -1074,7 +1074,7 @@ func _fik_satir(vals: Array, k: int, baslik: bool, vurgu: bool, harf: String) ->
 	for i in vals.size():
 		var renk := ALTIN if baslik else (SOLUK if i == 1 else YAZI)
 		if i == 3 and not baslik: renk = ALTIN if vurgu else (YAZI if harf != "" else SOLUK)
-		if i == 4 and harf != "": renk = YESIL if harf == "G" else (Color("#b07d00") if harf == "B" else KIRMIZI)
+		if i == 4 and harf != "": renk = YESIL if harf == "G" else (ALTIN if harf == "B" else KIRMIZI)
 		var l := _etiket(str(vals[i]), boy, renk)
 		if i == 2 or (baslik and i == 0):
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.clip_text = true
@@ -1096,10 +1096,10 @@ func _tablo_satir(vals: Array, sira: int, baslik: bool, biz: bool, form: String,
 	cizgi.color = Color(0, 0, 0, 0)
 	if not baslik and n > 0:
 		var alt := lig.kip == "lig" and lig.var_mi() and lig.alt_mi()   # G40: 2. ligde ilk üç çıkar, düşme yok
-		if sira == 1: cizgi.color = ALTIN
-		elif sira <= (Lig.KUME_N if alt else 4): cizgi.color = YESIL
-		elif sira > n - 3 and not alt: cizgi.color = KIRMIZI
-	if gec: cizgi.color = YESIL     # Milletler Kupası: gruptan çıkan
+		if sira == 1: cizgi.color = ALTIN_DOLGU
+		elif sira <= (Lig.KUME_N if alt else 4): cizgi.color = YESIL_DOLGU
+		elif sira > n - 3 and not alt: cizgi.color = KIRMIZI_DOLGU
+	if gec: cizgi.color = YESIL_DOLGU     # Milletler Kupası: gruptan çıkan
 	hb.add_child(cizgi)
 	var boy := 14 if baslik else 15
 	var renk := SOLUK if baslik else YAZI
@@ -1116,7 +1116,7 @@ func _tablo_satir(vals: Array, sira: int, baslik: bool, biz: bool, form: String,
 			var rt := RichTextLabel.new(); rt.bbcode_enabled = true; rt.fit_content = true; rt.scroll_active = false
 			rt.custom_minimum_size = Vector2(96, 0); rt.add_theme_font_size_override("normal_font_size", 14)
 			var s := "[center]"
-			for h in form: s += "[color=%s]%s[/color] " % [("#2e8b3e" if h == "G" else ("#b07d00" if h == "B" else "#c0392b")), Dil.harf(h)]
+			for h in form: s += "[color=%s]%s[/color] " % [(YESIL if h == "G" else (ALTIN if h == "B" else KIRMIZI)).to_html(false).insert(0, "#"), Dil.harf(h)]
 			rt.text = s + "[/center]"
 			hb.add_child(rt); continue
 		if k == 9 and not baslik: l.add_theme_color_override("font_color", ALTIN if biz else YAZI)
@@ -1135,7 +1135,7 @@ func _yonetim_panel() -> Control:
 	var cubuk := HBoxContainer.new(); cubuk.add_theme_constant_override("separation", 8)
 	var zemin := PanelContainer.new(); zemin.size_flags_horizontal = Control.SIZE_EXPAND_FILL; zemin.custom_minimum_size = Vector2(0, 12)
 	zemin.add_theme_stylebox_override("panel", _kutu(SERIT, 4, 0))
-	var dolu := ColorRect.new(); dolu.color = YESIL if g >= 60 else (ALTIN if g >= 40 else KIRMIZI)
+	var dolu := ColorRect.new(); dolu.color = YESIL_DOLGU if g >= 60 else (ALTIN_DOLGU if g >= 40 else KIRMIZI_DOLGU)
 	dolu.size_flags_horizontal = Control.SIZE_EXPAND_FILL; dolu.size_flags_stretch_ratio = g
 	var bos := Control.new(); bos.size_flags_horizontal = Control.SIZE_EXPAND_FILL; bos.size_flags_stretch_ratio = 100 - g
 	var ic := HBoxContainer.new(); ic.add_theme_constant_override("separation", 0); ic.add_child(dolu); ic.add_child(bos); zemin.add_child(ic)
@@ -1153,7 +1153,7 @@ func _yonetim_panel() -> Control:
 	tc.add_child(_etiket("Taraftar", 14, SOLUK))
 	var tz := PanelContainer.new(); tz.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tz.custom_minimum_size = Vector2(0, 10)
 	tz.add_theme_stylebox_override("panel", _kutu(SERIT, 4, 0))
-	var td := ColorRect.new(); td.color = YESIL if t >= 60 else (ALTIN if t >= 40 else KIRMIZI); td.size_flags_horizontal = Control.SIZE_EXPAND_FILL; td.size_flags_stretch_ratio = t
+	var td := ColorRect.new(); td.color = YESIL_DOLGU if t >= 60 else (ALTIN_DOLGU if t >= 40 else KIRMIZI_DOLGU); td.size_flags_horizontal = Control.SIZE_EXPAND_FILL; td.size_flags_stretch_ratio = t
 	var tb := Control.new(); tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tb.size_flags_stretch_ratio = 100 - t
 	var ti := HBoxContainer.new(); ti.add_theme_constant_override("separation", 0); ti.add_child(td); ti.add_child(tb); tz.add_child(ti)
 	tc.add_child(tz); tc.add_child(_etiket(Lig.yuzde(t), 14, SOLUK)); v.add_child(_ic(tc))
@@ -1191,10 +1191,11 @@ func _kupa_baslik() -> Control:
 	if t.is_empty():
 		var KK: Array = lig.kupa_katilim(K.id)
 		t = lig.kupa_takim(KK[posmod(lig.kur_kupa_takim, KK.size())])
+	var kr := Renk.kulup(t.c1, t.c2)
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", _kutu(Color(t.c1), 0, 12))
+	p.add_theme_stylebox_override("panel", _kutu(kr[0], 0, 12))
 	var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 16); p.add_child(hb)
-	var yazi_renk := Color(t.c2) if Mac.renk_farki(t.c1, t.c2) > 128 else Color.WHITE
+	var yazi_renk: Color = kr[1]
 	hb.add_child(_etiket(t.ad, 26, yazi_renk))
 	var al := _etiket((Lig._hb("MİLLİ TAKIM  ·  %d dönemi  ·  ", "NATIONAL TEAM  ·  %d cycle  ·  ") % lig.mk_yil() if lig.mk_var() else "KUPA  ·  ") + K.ad + " · " + K.kita + ("  ·  " + lig.kupa_tur_adi(int(lig.kupa.tur)) if lig.kupa_var() and not lig.kupa.bitti and not lig.kupa.elendi else ""), 17, yazi_renk)
 	al.size_flags_horizontal = Control.SIZE_EXPAND_FILL; al.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -1361,7 +1362,7 @@ class SeyirGrafik extends Control:
 		var hy: float = nokta.call(1, hs).y
 		var xx := sol
 		while xx < sol + w:
-			draw_line(Vector2(xx, hy), Vector2(minf(xx + 8, sol + w), hy), Color(LigEkran.ALTIN, .55), 1.5); xx += 14
+			draw_line(Vector2(xx, hy), Vector2(minf(xx + 8, sol + w), hy), Color(LigEkran.ALTIN_DOLGU, .55), 1.5); xx += 14
 		# lider ve biz
 		for kim in [["lider", Color(0, 0, 0, .35), 2.0], ["biz", Color("#1f6fb5"), 3.0]]:
 			var L: Array = g.get(kim[0], [])
@@ -1374,7 +1375,7 @@ class SeyirGrafik extends Control:
 		var lx := sol
 		var ogeler: Array = [[Color("#1f6fb5"), Dil.cevir("Biz")]]
 		if not (g.get("lider", []) as Array).is_empty(): ogeler.append([Color(0, 0, 0, .45), Dil.cevir("Lider") + ": " + str(g.lider_ad)])
-		ogeler.append([Color(LigEkran.ALTIN, .8), Dil.cevir("Hedef")])
+		ogeler.append([Color(LigEkran.ALTIN_DOLGU, .8), Dil.cevir("Hedef")])
 		for o in ogeler:
 			draw_line(Vector2(lx, 11), Vector2(lx + 16, 11), o[0], 3.0)
 			draw_string(yazi, Vector2(lx + 22, 16), o[1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, LigEkran.YAZI)

@@ -8,7 +8,7 @@
 <script>/* uygulama içinde ekran yönü: açılış ve Klasik dik */try{var so=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.ScreenOrientation;if(so)so.lock({orientation:'portrait'}).catch(function(){})}catch(e){}</script>
 <style>
 /* Kaptan Mecit — açılış: önce dil (Türkçe / English), sonra oyun (Klasik / Modern / Efsane Kafalar). Klasik: klasik/index.html, Modern: modern/ (Kaptan Mecit 3 web derlemesi), Efsane Kafalar: kafatopu/ (Legend Heads, araclar/kafatopu-al.sh). */
-:root{--night:#0d2416;--grass:#2f7a34;--grass-2:#378a3b;--gold:#f0b232;--gold-d:#9a5f0e;--navy:#1d3f6e;--navy-d:#122a4b;--paper:#fff8ea;--ink:#16202e;
+:root{--night:#0d2416;--grass:#25662a;--grass-2:#2d7332;--gold:#f0b232;--gold-d:#9a5f0e;--navy:#1d3f6e;--navy-d:#122a4b;--paper:#fff8ea;--ink:#16202e;
   --f:'Trebuchet MS','Arial Rounded MT Bold',system-ui,-apple-system,sans-serif;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -16,11 +16,11 @@ html,body{height:100%;margin:0}
 body{background:var(--night);color:#fff;font-family:var(--f);-webkit-user-select:none;user-select:none;overscroll-behavior:none}
 main{min-height:100%;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
   padding:calc(24px + var(--safe-t)) 16px calc(24px + var(--safe-b));
-  background:radial-gradient(ellipse at 50% 30%,rgba(255,255,255,.10),transparent 60%),repeating-linear-gradient(180deg,var(--grass) 0 56px,var(--grass-2) 56px 112px)}
+  background:radial-gradient(ellipse at 50% 30%,rgba(255,255,255,.05),transparent 60%),repeating-linear-gradient(180deg,var(--grass) 0 56px,var(--grass-2) 56px 112px)}
 .logo{text-align:center;margin-bottom:6px}
 .logo h1{margin:0;font-size:clamp(38px,11vw,64px);line-height:.95;letter-spacing:2px;font-weight:900;color:var(--paper);
   text-shadow:0 4px 0 #0b2a12,0 8px 18px rgba(0,0,0,.45)}
-.logo p{margin:10px 0 0;font-weight:800;font-size:15px;color:#e9f3e3;opacity:.9}
+.logo p{margin:10px 0 0;font-weight:800;font-size:15px;color:#e9f3e3}
 .stack{width:100%;max-width:440px;display:flex;flex-direction:column;gap:12px}
 button{font-family:var(--f);color:inherit;cursor:pointer;border:0}
 .dil{display:flex;align-items:center;justify-content:center;gap:12px;min-height:72px;border-radius:16px;font-size:24px;font-weight:900;letter-spacing:.5px;
@@ -30,17 +30,17 @@ button{font-family:var(--f);color:inherit;cursor:pointer;border:0}
 .bayrak{font-size:28px}
 .oyun{display:block;text-align:left;width:100%;border-radius:18px;padding:18px 18px 16px;position:relative;overflow:hidden;
   box-shadow:0 5px 0 rgba(0,0,0,.35),0 12px 26px rgba(0,0,0,.3)}
-.oyun b{display:block;font-size:13px;letter-spacing:2px;opacity:.85}
+.oyun b{display:block;font-size:13px;letter-spacing:2px}
 .oyun strong{display:block;font-size:28px;font-weight:900;line-height:1.1;margin-top:2px}
-.oyun small{display:block;font-size:14px;font-weight:700;margin-top:6px;opacity:.92}
+.oyun small{display:block;font-size:14px;font-weight:700;margin-top:6px}
 .oyun.klasik{background:linear-gradient(135deg,#ffd15c,var(--gold) 60%,#d98f17);color:var(--ink)}
-.oyun.modern{background:linear-gradient(135deg,#3c78c2,var(--navy) 60%,#0f2442);color:#fff}
-.oyun.kafa{background:linear-gradient(135deg,#ff4fa3,#c2307f 55%,#5a1f6e);color:#fff}
+.oyun.modern{background:linear-gradient(135deg,#3168ae,var(--navy) 60%,#0f2442);color:#fff}
+.oyun.kafa{background:linear-gradient(135deg,#cc3785,#c2307f 55%,#5a1f6e);color:#fff}
 .oyun i{position:absolute;right:-8px;bottom:-18px;font-style:normal;font-size:96px;opacity:.18;pointer-events:none}
 .oyun.son::after{content:'';position:absolute;inset:0;border:3px solid #fff;border-radius:18px;opacity:.75}
 .alt{background:rgba(0,0,0,.28);color:#fff;border-radius:12px;min-height:46px;font-weight:800;font-size:15px}
 .hata{margin:0;padding:12px 14px;border-radius:12px;background:rgba(125,26,33,.85);font-weight:800;font-size:14px;text-align:center}
-.credit{margin:6px 0 0;text-align:center;font-size:13px;font-weight:700;color:#e9f3e3;opacity:.85}
+.credit{margin:6px 0 0;text-align:center;font-size:13px;font-weight:700;color:#e9f3e3}
 .yukle{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--night);font-weight:800;font-size:18px}
 </style>
 </head>

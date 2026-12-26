@@ -271,7 +271,7 @@ func kur(renk: Dictionary, no: int, boy := 1.0, ad := "") -> Futbolcu:
 	ba.bone_name = "gogus"
 	iskelet.add_child(ba)
 	var fc := Color(renk.forma)
-	var yazi := Color("#141414") if fc.get_luminance() > .6 else Color("#f4f4f4")
+	var yazi := Renk.okunur(fc, Color("#141414") if fc.get_luminance() > .6 else Color("#f4f4f4"), 3.0)   # büyük yazı: en az 3:1 (turuncu forma, G154)
 	if no > 0:
 		_forma_yazi(ba, str(no), yazi, 64, .0026, Vector3(0, .06, _sirt_z), Vector3(0, PI, 0))      # sırt numarası
 		_forma_yazi(ba, str(no), yazi, 48, .0021, Vector3(0, .06, -_sirt_z), Vector3.ZERO)          # göğüs numarası
