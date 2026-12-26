@@ -1,3 +1,4 @@
+# REGRESYON: sinir=60   (kare aracı: başsız çalışınca frame_post_draw gelmez, hiç bitmez; ekranlı çalıştırılır)
 # Deneme: kafa vuruşu karesi karesine (üst sıra eski el yapımı, alt sıra CMU sıçrama kaydı). -- --ekran=x.png
 extends SceneTree
 func _init() -> void:

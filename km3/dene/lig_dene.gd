@@ -1,11 +1,19 @@
 # Lig modu denemesi: godot --headless --path km3 -s dene/lig_dene.gd
 # Sezonu baştan sona oynatır (kullanıcı maçları da hızlı simüle), fikstür dengesini, tabloyu, kaydı ve silmeyi denetler.
+# REGRESYON: parca=4
+# (araclar/km3-regresyon.sh dört parçayı yan yana koşar: "-- --parca=2/4" yalnız sırası 4'e bölününce 1 kalan ligler; seçeneksiz hepsi)
 extends SceneTree
 
 func _init() -> void:
 	var veri: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://veri/takimlar.json"))
 	var hata := 0
+	var parca := 1; var kac := 1; var bakilan: Array = []
+	for x in OS.get_cmdline_user_args():
+		if x.begins_with("--parca="): parca = int(x.get_slice("=", 1).get_slice("/", 0)); kac = int(x.get_slice("/", 1))
+	if kac < 1 or parca < 1 or parca > kac: hata += 1; print("  HATA parça ", parca, "/", kac); kac = 1
 	for li in veri.ligler.size():
+		if li % kac != parca - 1: continue
+		bakilan.append(li)
 		var L := Lig.new(veri)
 		L.sil()
 		var t0 := Time.get_ticks_msec()
@@ -110,5 +118,7 @@ func _init() -> void:
 		if li == 0: print("   tarihçe: ", L.tarih_ozet(), " · ", TS)
 		L.sil()
 		if FileAccess.file_exists(Lig.KAYIT): hata += 1; print("  HATA silinmedi")
+	print("parça %d/%d, bakılan ligler: %s" % [parca, kac, bakilan])
+	if bakilan.is_empty(): hata += 1; print("  HATA hiç lige bakılmadı")
 	print("LİG DENEMESİ: ", "TAMAM" if hata == 0 else str(hata) + " HATA")
 	quit()
