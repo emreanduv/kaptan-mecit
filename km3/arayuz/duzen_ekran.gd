@@ -140,8 +140,7 @@ func _yazi(s: String, b: int, c: Color, sar := false) -> Label:
 
 func _dugme(s: String, c: Color, b: int) -> Button:
 	var d := Button.new(); d.text = s; d.add_theme_font_size_override("font_size", b)
-	d.add_theme_stylebox_override("normal", ana._kutu(c, 10)); d.add_theme_stylebox_override("hover", ana._kutu(c.lightened(.12), 10))
-	d.add_theme_stylebox_override("pressed", ana._kutu(c.darkened(.15), 10)); d.add_theme_color_override("font_color", Color.WHITE)
+	Renk.dugme(d, ana._kutu(c, 10))
 	d.size_flags_horizontal = Control.SIZE_EXPAND_FILL; d.custom_minimum_size = Vector2(0, 50)
 	return d
 
@@ -162,9 +161,7 @@ func _girdi(al: Callable, ver: Callable, maks: int, sayi := false) -> Control:
 		return le
 	var b := Button.new(); b.text = str(al.call()); b.custom_minimum_size = Vector2(0, 44); b.add_theme_font_size_override("font_size", 18)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED; b.clip_text = true
-	b.add_theme_stylebox_override("normal", ana._kutu(Color.WHITE, 8)); b.add_theme_stylebox_override("hover", ana._kutu(Color("#fffaf0"), 8))
-	b.add_theme_stylebox_override("pressed", ana._kutu(Color("#f3d35a"), 8)); b.add_theme_color_override("font_color", Color("#1a1a1a"))
-	b.add_theme_color_override("font_hover_color", Color("#1a1a1a")); b.add_theme_color_override("font_pressed_color", Color("#1a1a1a"))
+	Renk.dugme(b, ana._kutu(Color.WHITE, 8), Color("#1a1a1a"), Color("#fffaf0"), Color("#f3d35a"))
 	b.pressed.connect(func():
 		var r = JavaScriptBridge.eval("(function(){var r=prompt('', " + JSON.stringify(str(al.call())) + ");return r===null?'\\u0000':r})()", true)
 		var s := str(r)
