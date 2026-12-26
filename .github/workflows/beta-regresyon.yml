@@ -20,7 +20,7 @@ jobs:
       urun: ${{ steps.u.outputs.urun }}
       surum: ${{ steps.u.outputs.surum }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
       - name: Ürün, dal ve sürüm
         id: u
@@ -36,7 +36,7 @@ jobs:
           echo "::notice::$URUN $SURUM · $DAL · ${{ github.event.pull_request.head.sha || github.sha }}"
       - name: Araçlar (CBM için beta dalından; CBM dalında yalnız www var)
         if: steps.u.outputs.urun == 'cbm'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with: { ref: beta, path: _km, fetch-depth: 1 }
       - name: Yayın öncesi kontrol (beta kipi)
         env: { KIP: beta }
@@ -89,10 +89,10 @@ jobs:
             if [ "$U" = km ]; then echo "- KM3 stadyum çizimi: geçti"; echo; cat $RUNNER_TEMP/km3-regresyon.md; fi
           } > $N
           cat $N
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with: { name: beta-not, path: "${{ runner.temp }}/beta-not.md" }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with: { name: km3-web, path: "${{ runner.temp }}/km3-web" }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always() && steps.u.outputs.urun == 'km'
         with: { name: regresyon-gunluk, path: "km3-regresyon-gunluk\n${{ runner.temp }}/stadyum", if-no-files-found: ignore }

@@ -1,0 +1,68 @@
+name: Google Play'e yükle
+# Yüzde yüz otomasyon (G141): Kaptan Mecit ya da Champion Battle Manager Android paketi main'deki iş akışıyla derlenince
+# imzalı AAB, anahtarsız girişle (GitHub OIDC -> Workload Identity -> mranduv-play-yayin) ürünün en ileri Play kanalına gider.
+# Android derlemesi yalnız Emre'nin onayıyla elle başlatılır; bu iş onun devamıdır.
+# Ortak betik: emreanduv/emreanduv-tamga-yolu ortak/play/play-yukle.py (birebir kopyalanır). Repoda anahtar yoktur.
+# İncelemedeki sürüme dokunulmaz; imzalı paket yoksa iş uyarı yazıp durur.
+on:
+  workflow_run:
+    workflows: ["Android (Google Play paketi)", "Champion Battle Manager Android (Google Play paketi)"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      urun: { description: "km (Kaptan Mecit) ya da cbm (Champion Battle Manager)", type: choice, options: [km, cbm], default: km }
+      kanal: { description: "otomatik (en ileri kanal), production, beta, alpha, internal", default: "otomatik" }
+      deneme: { description: "Yalnız bağlantı denemesi (yükleme yok)", type: boolean, default: true }
+permissions:
+  contents: read
+  id-token: write
+concurrency: { group: play-yukle, cancel-in-progress: false }
+jobs:
+  yukle:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KANAL: ${{ github.event.inputs.kanal || vars.PLAY_KANAL || 'otomatik' }}
+      DENEME: ${{ github.event.inputs.deneme || 'false' }}
+      URUN: ${{ github.event.inputs.urun || (startsWith(github.event.workflow_run.name, 'Champion') && 'cbm' || 'km') }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: main }
+      - name: Ürün
+        run: |
+          case "$URUN" in
+            km)  echo "PAKET=com.anduv.kaptanmecit";        echo "DAL=builds";          echo "METIN=store/km/metin.json" ;;
+            cbm) echo "PAKET=com.championchess.manager";    echo "DAL=builds-champion"; echo "METIN=store/champion/metin.json" ;;
+            *) exit 1 ;;
+          esac >> "$GITHUB_ENV"
+      - name: Google'a anahtarsız giriş
+        id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/1049118961281/locations/global/workloadIdentityPools/github/providers/github-actions
+          service_account: mranduv-play-yayin@malazgirt-511900.iam.gserviceaccount.com
+      - name: İmzalı paket ve sürüm notu
+        id: aab
+        if: env.DENEME != 'true'
+        run: |
+          git fetch -q --depth 1 origin "$DAL"
+          AD=$(git ls-tree -r --name-only FETCH_HEAD | grep -E -- '-imzali\.aab$' | while read -r f; do b=$(basename "$f" -imzali.aab); echo "${b##*-} $f"; done | sort -n | tail -1 | cut -d' ' -f2)
+          [ -n "$AD" ] || { echo "::error::$DAL dalında imzalı AAB yok; Play'e gönderilmedi."; exit 1; }
+          git show "FETCH_HEAD:$AD" > "$RUNNER_TEMP/app.aab"
+          SURUM=$(basename "$AD" | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1)
+          echo "Paket: $AD (sürüm $SURUM)"
+          python3 araclar/play-notlari.py "$METIN" "$SURUM" store/play-yenilikler
+          for n in store/play-yenilikler/*.txt; do
+            [ -f "$n" ] || continue
+            python3 araclar/marka-denetimi.py --liste araclar/YASAK-ADLAR.txt --metin "$(cat "$n")"
+          done
+          echo "yol=$RUNNER_TEMP/app.aab" >> "$GITHUB_OUTPUT"; echo "surum=$SURUM" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - name: Google Play
+        run: |
+          pip install -q google-auth requests
+          if [ "$DENEME" = true ]; then python3 araclar/play-yukle.py --deneme "$KANAL"
+          else python3 araclar/play-yukle.py "${{ steps.aab.outputs.yol }}" "$KANAL" "${{ steps.aab.outputs.surum }}"; fi
