@@ -1572,7 +1572,7 @@ func _ciz(dt: float) -> void:
 	_kamera_guncelle(dt)
 
 # maç saati yazısı: KM3 maçında dakika:saniye (Mac.saat_label); CBM izleme modunda (DisMac) CBM yalnız dakika gönderir ("45+1"),
-# DisMac'ta saat_label yok: dakika yazılır (her karede betik hatası vermesin)
+# DisMac.saat_label de aynı dakikayı verir (kesme işaretsiz)
 func _saat_yazi() -> String: return M.min_label() + "'" if M is DisMac else M.saat_label()
 
 var _yavas := 0.0
