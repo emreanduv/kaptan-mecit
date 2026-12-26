@@ -49,6 +49,14 @@ func _init(a, v: Dictionary) -> void:
 	mv.add_child(a2)
 	visible = false
 
+# ana._yerlesim: panel ekrana sığar (dik telefonda mantıksal genişlik 600), yön değişince renk paleti yeniden dizilir
+var _dikey := false
+func yerlestir(gen: float) -> void:
+	custom_minimum_size.x = minf(860, gen - 24)
+	if _dikey != ana.dikey:
+		_dikey = ana.dikey
+		if visible: _goster_koru()
+
 func ac() -> void:
 	sec_lig.clear()
 	for l in veri.ligler: sec_lig.add_item(str(l.ad) + " · " + str(l.ulke))
@@ -140,9 +148,9 @@ func _yazi(s: String, b: int, c: Color, sar := false) -> Label:
 
 func _dugme(s: String, c: Color, b: int) -> Button:
 	var d := Button.new(); d.text = s; d.add_theme_font_size_override("font_size", b)
-	d.add_theme_stylebox_override("normal", ana._kutu(c, 10)); d.add_theme_stylebox_override("hover", ana._kutu(c.lightened(.12), 10))
-	d.add_theme_stylebox_override("pressed", ana._kutu(c.darkened(.15), 10)); d.add_theme_color_override("font_color", Color.WHITE)
+	Renk.dugme(d, ana._kutu(c, 10))
 	d.size_flags_horizontal = Control.SIZE_EXPAND_FILL; d.custom_minimum_size = Vector2(0, 50)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return d
 
 func _alan_satiri(baslik: String, al: Callable, ver: Callable, maks: int) -> Control:
@@ -162,9 +170,7 @@ func _girdi(al: Callable, ver: Callable, maks: int, sayi := false) -> Control:
 		return le
 	var b := Button.new(); b.text = str(al.call()); b.custom_minimum_size = Vector2(0, 44); b.add_theme_font_size_override("font_size", 18)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED; b.clip_text = true
-	b.add_theme_stylebox_override("normal", ana._kutu(Color.WHITE, 8)); b.add_theme_stylebox_override("hover", ana._kutu(Color("#fffaf0"), 8))
-	b.add_theme_stylebox_override("pressed", ana._kutu(Color("#f3d35a"), 8)); b.add_theme_color_override("font_color", Color("#1a1a1a"))
-	b.add_theme_color_override("font_hover_color", Color("#1a1a1a")); b.add_theme_color_override("font_pressed_color", Color("#1a1a1a"))
+	Renk.dugme(b, ana._kutu(Color.WHITE, 8), Color("#1a1a1a"), Color("#fffaf0"), Color("#f3d35a"))
 	b.pressed.connect(func():
 		var r = JavaScriptBridge.eval("(function(){var r=prompt('', " + JSON.stringify(str(al.call())) + ");return r===null?'\\u0000':r})()", true)
 		var s := str(r)
@@ -179,7 +185,7 @@ func _renk(baslik: String, deger: String, ver: Callable) -> Control:
 	var v := VBoxContainer.new(); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(_yazi(baslik, 15, Color("#3a3a3a")))
 	# hazır renk paleti: dokunmatikte açılır renk seçiciden güvenilir
-	var g := GridContainer.new(); g.columns = 8; g.add_theme_constant_override("h_separation", 4); g.add_theme_constant_override("v_separation", 4)
+	var g := GridContainer.new(); g.columns = 4 if ana.dikey else 8; g.add_theme_constant_override("h_separation", 4); g.add_theme_constant_override("v_separation", 4)
 	var secili := Color.html(deger) if Color.html_is_valid(deger) else Color.WHITE
 	for h in RENKLER:
 		var c := Color.html(h)
