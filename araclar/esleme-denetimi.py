@@ -88,6 +88,16 @@ elif panolar != cbm_pano:
     fazla = [p[0] for p in cbm_pano if p not in panolar]; yok = [p[0] for p in panolar if p not in cbm_pano]
     kritik.append('Reklam panoları farklı. CBM\'de eksik: ' + (', '.join(yok) or '—') + ' · CBM\'de fazla/farklı: ' + (', '.join(fazla) or '—') + ' → kaynak takimlar.json, CBM egik.js ADS güncellenmeli.')
 else: tamam.append(f'Reklam panoları ({len(panolar)}) iki tarafta aynı.')
+# Klasik (www/klasik ADS) da aynı kaynaktan: her panosu takimlar.json'da aynı metin + renkle bulunur
+m = re.search(r'const ADS=(\[.*?\]);', oku(os.path.join(A.km, 'www', 'klasik', 'index.html')) or '', re.S)
+try: kl_pano = [tuple(x) for x in json.loads(m.group(1).replace("'", '"'))] if m else []
+except Exception: kl_pano = []
+if not panolar or not kl_pano: uyari.append('Pano listesi okunamadı (takimlar.json ya da Klasik ADS).')
+elif any(p not in panolar for p in kl_pano):
+    kritik.append('Klasik reklam panoları kaynaktan farklı: ' + ', '.join(p[0] for p in kl_pano if p not in panolar) + ' → kaynak takimlar.json, www/klasik ADS güncellenmeli.')
+else:
+    yok = [p[0] for p in panolar if p not in kl_pano]
+    (uyari.append('Klasik\'te olmayan pano: ' + ', '.join(yok)) if yok else tamam.append(f'Klasik reklam panoları ({len(kl_pano)}) kaynakla aynı.'))
 stad = oku(os.path.join(A.cbm_src, 'src', 'mac', 'stadyum.js')) or ''
 t = re.search(r'\bT:\s*(\d+)\s*\}', stad)
 if t and t.group(1) != '7': kritik.append(f'CBM stadyum panoları {t.group(1)} sn\'de bir dönüyor; kural 7 sn (src/mac/stadyum.js ledKur T).')

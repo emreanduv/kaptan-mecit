@@ -40,7 +40,8 @@ OLC = r"""() => {
   const bak = (el, t) => {
     const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return;
     let gizli = false, pasif = false; for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity === 0) gizli = true; if (e.disabled) pasif = true; }
-    if (gizli || pasif || !/[\p{L}\p{N}]/u.test(t)) return;
+    // simge yazılar (★, ‹, ▶︎) da ölçülür; yalnız renkli emoji (⚽, 🏟️) atlanır, onu CSS rengi değil kendi resmi çizer
+    if (gizli || pasif || !/\S/u.test(t.replace(/\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F|[\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]/gu, ''))) return;
     let k = el; while (k && !k.id) k = k.parentElement;
     const yer = `#${k ? k.id : '?'} .${(''+el.className).slice(0,20)}  "${t.slice(0,40)}"`;
     const cs = getComputedStyle(el), y = renkler(cs.color)[0], q = zeminler(el, r); if (!y || y[3] === 0) return;
