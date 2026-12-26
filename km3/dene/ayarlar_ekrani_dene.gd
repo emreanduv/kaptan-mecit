@@ -20,4 +20,5 @@ func _init():
 	if a.grafik_sec != g1: print("HATA kaydet saklamadı"); hata += 1
 	if not a.menu.visible: print("HATA menü dönmedi"); hata += 1
 	print("ayarlar_ekrani_dene hata=%d" % hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit()

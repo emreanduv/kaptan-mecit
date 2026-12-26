@@ -91,4 +91,5 @@ func _init() -> void:
 		var L3 := Lig.new(veri)
 		if L3.var_mi() or not L3.cezalilar().is_empty(): hata += 1; print("HATA silme")
 	print("disiplin_dene hata=", hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(hata)

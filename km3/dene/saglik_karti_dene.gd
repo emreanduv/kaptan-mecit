@@ -50,4 +50,5 @@ func _init() -> void:
 	_h(not _yazilar(E, []).any(func(t): return str(t).begins_with("SAĞLIK EKİBİ")), "sezon sonunda kart var")
 	L.sil()
 	print("saglik_karti_dene: ", "TAMAM" if hata == 0 else "%d HATA" % hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata else 0)

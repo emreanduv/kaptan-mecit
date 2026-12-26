@@ -115,4 +115,5 @@ func _init() -> void:
 		# silme
 		L.sil(); var L4 := Lig.new(veri); _h(not L4.var_mi() and L4.transferler().is_empty(), "silinmedi")
 	print("transfer_dene hata=", hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata > 0 else 0)

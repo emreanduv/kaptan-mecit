@@ -74,4 +74,5 @@ func _init() -> void:
 	L.verileri_sil()
 	if FileAccess.file_exists(Yol.KAYIT): hata += 1; print("HATA verilerimi sil yolu silmedi")
 	print("YOL DENEMESİ: ", "TAMAM" if hata == 0 else "HATA %d" % hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit()

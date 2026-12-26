@@ -23,4 +23,4 @@ func _init() -> void:
 	_h(not Y.genel_kurul_acik(), "oylanmış Genel Kurul yüklenen kayıtta yeniden açıldı")
 	_h(str(Y.d.sezon) == str(L.d.sezon) and str(Y.d.hafta) == str(L.d.hafta), "sezon/hafta metni kayıttan sonra değişti")
 	Y.sil()
-	print("json_oku_dene hata=%d" % hata); quit(1 if hata > 0 else 0)
+	print("json_oku_dene hata=%d" % hata); print("SON-SONUC hata=%d" % hata); quit(1 if hata > 0 else 0)

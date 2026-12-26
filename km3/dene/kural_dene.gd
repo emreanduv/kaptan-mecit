@@ -29,4 +29,9 @@ func _init() -> void:
 	for i in 60: M2.step(1.0 / 60.0)
 	var skor1: int = M2.T[0].score + M2.T[1].score
 	print("KURAL baraj=", baraj, " kisi=", bkisi, " ihlal=", bihlal, " tac_gol=", skor1 - skor0, " sonra=", M2.state, " aut=", M2.set_piece != null and M2.set_piece.get("aut", false), " korner=", M2.korner)
+	var hata := bihlal
+	if not (baraj == 12 and bkisi >= 12): hata += 1; print("  HATA her serbest vuruşta baraj kurulmadı")
+	if not (bihlal == 0): hata += 1; print("  HATA baraj 9,15 m içinde")
+	if not (skor1 == skor0): hata += 1; print("  HATA taçtan doğrudan gol sayıldı")
+	print("SON-SONUC hata=%d" % hata)
 	quit()

@@ -19,4 +19,5 @@ func _init() -> void:
 	print("satırlar: ", L.satirlar(), " · ", L.satir_metni(0, true), " · ", L.satir_metni(1, false))
 	L.sil()
 	print("KUPA DENEMESİ: ", "TAMAM" if hata == 0 else "HATA %d" % hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit()

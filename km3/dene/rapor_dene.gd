@@ -10,4 +10,5 @@ func _init() -> void:
 	for x in R: print("  ", x[0], " | ", x[1], " | ", x[2])
 	L.sil()
 	print("kulüp raporu " + ("tamam" if hata == 0 else "HATA"))
+	print("SON-SONUC hata=%d" % hata)
 	quit(hata)

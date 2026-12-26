@@ -52,5 +52,7 @@ func _initialize() -> void:
 	_h(a.dakika.text.begins_with("45+1"), "dakika CBM'den gelmiyor: " + a.dakika.text)
 	OS.remove_logger(sayac)
 	_h(sayac.n == 0, "%d betik hatası, ilki %s" % [sayac.n, sayac.ilk])
+	_h(bakilan == 2 * 3 * a.KAMERALAR.size() and bakilan > 0, "bakılan konum eksik: %d" % bakilan)
 	print("izleme_modu_dene bakılan=%d hata=%d" % [bakilan, hata])
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata > 0 else 0)

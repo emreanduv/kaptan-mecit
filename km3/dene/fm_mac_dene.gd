@@ -57,4 +57,5 @@ func _init() -> void:
 	for k in M.kartlar:
 		if (k as Array).size() < 4 or int(k[3]) < 1: hata += 1; print("HATA: kartta dakika yok: ", k)
 	print("fm_mac " + ("TAMAM" if hata == 0 else "HATA"))
+	print("SON-SONUC hata=%d" % hata)
 	quit(hata)

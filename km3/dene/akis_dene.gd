@@ -33,4 +33,7 @@ func _init() -> void:
 		sonuc.append(top / maxf(n, 1))
 		print("ara=%s ekran hizi ortalama sicrama=%.2f m/s" % [ara, top / maxf(n, 1)])
 	print("SONUC: ", "GECTI" if sonuc[1] < sonuc[0] * .3 else "KALDI")
+	var hata := 0
+	if not (sonuc[0] > 0.0 and sonuc[1] < sonuc[0] * .3): hata += 1; print("  HATA ara değer titremeyi azaltmıyor")
+	print("SON-SONUC hata=%d" % hata)
 	quit()

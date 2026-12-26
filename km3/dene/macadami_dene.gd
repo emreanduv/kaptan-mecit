@@ -74,4 +74,5 @@ func _init() -> void:
 		L.sil()
 	if ma_say == 0: hata += 1
 	print("macadami_dene maçın adamı=", ma_say, " hata=", hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(hata)

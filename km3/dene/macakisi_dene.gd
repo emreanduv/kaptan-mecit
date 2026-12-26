@@ -88,4 +88,5 @@ func _init() -> void:
 	if FileAccess.file_exists(Lig.KAYIT) or Lig.new(v).xg_sezon()[4] != 0: hata += 1; print("HATA: silinmedi")
 	print("oranlar ", oran_top)
 	print("macakisi " + ("TAMAM" if hata == 0 else "HATA") + " hata=", hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(hata)
