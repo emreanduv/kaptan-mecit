@@ -96,8 +96,11 @@ def yukle(locid,disp,files):
     return f'{n} görsel'
 for loc,lid in vlocs.items():
     if loc not in meta: continue
-    ok(f'{loc} iPhone: '+yukle(lid,'APP_IPHONE_67',sorted(glob.glob('store/screenshots-ios/iphone-*.png'))))
-    ok(f'{loc} iPad: '+yukle(lid,'APP_IPAD_PRO_3GEN_129',sorted(glob.glob('store/screenshots-ios/ipad-*.png'))))
+    kl='store/screenshots-ios/' if loc.startswith('tr') else 'store/screenshots-ios/en/'   # Türkçe kareler yalnız Türkçe sayfaya
+    for ad,disp,on in (('iPhone','APP_IPHONE_67','iphone'),('iPad','APP_IPAD_PRO_3GEN_129','ipad')):
+        f=sorted(glob.glob(f'{kl}{on}-*.png'))
+        if not f: raise SystemExit(f'{loc} {ad}: {kl} içinde kare yok')
+        ok(f'{loc} {ad}: '+yukle(lid,disp,f))
 
 # Fiyat: ücretsiz
 pp=api('GET',f'v1/apps/{AID}/appPricePoints?filter[territory]=USA&limit=200')

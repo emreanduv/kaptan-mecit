@@ -538,7 +538,7 @@ function kupaScreen(){if(S.kupa&&(!kupaTakim(S.kupa.ben)||S.kupa.esle.some(t=>t.
    <button class="alt ghost" data-act="kbirak">${k.bitti||k.elendi?'YENİ KUPA':UI.kbirakOnay?'EMİN MİSİN? KUPA SİLİNİR · BİR DAHA BAS':'KUPAYI BIRAK'}</button></div></section>`}
 function homeScreen(){
   const c=S.car;
-  const carSub=c?(c.done?`${esc(team(c.lg,c.id).short)} · sezon bitti`:`${esc(team(c.lg,c.id).short)} · ${Math.min(c.week,c.fx.length)}. hafta`):LG_ORDER.length+' lig · '+LG_ORDER.reduce((a,k)=>a+LEAGUES[k].t.length,0)+' kulüp';
+  const carSub=c?(c.done?`${esc(team(c.lg,c.id).short)} · sezon bitti`:`${esc(team(c.lg,c.id).short)} · ${Math.min(c.week,c.fx.length)}. hafta`):(l=>l.length+' lig · '+l.reduce((a,k)=>a+LEAGUES[k].t.length,0)+' kulüp')(LG_ORDER.filter(k=>LEAGUES[k].kita!=='Milli'));
   let meta='';
   if(c){const t=table(c),pos=t.findIndex(r=>r.id===c.id)+1,tm=team(c.lg,c.id);meta=`<div class="meta"><div class="pill"><i style="background:${tm.c1}"></i>${esc(tm.name)}</div><div class="pill">${pos}. sıra · ${t[pos-1].p} puan</div></div>`}
   return `<section class="screen veil">
