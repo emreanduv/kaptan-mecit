@@ -213,7 +213,12 @@ func sil_onayla() -> bool:    # basış bitti; true: silme çalıştı
 	sil_sonuc = _veri_sil()
 	if ana.has_method("sil_ekrani"): ana.sil_ekrani()
 	return true
+var sil_web := OS.has_feature("web")   # web'de ses / grafik seçimi sayfaların ortak ayarıdır (Klasik ile)
 func sil_metni() -> Array:
+	var m := _sil_metni()
+	if sil_web: m.insert(2, "Sound and graphics settings are shared with the Classic game; they go back to default there too." if Dil.en else "Ses ve grafik ayarları Klasik oyunla ortaktır; orada da varsayılana döner.")
+	return m
+func _sil_metni() -> Array:
 	if Dil.en: return ["Delete your data?",
 		"Will be deleted: all your careers (league, cup, national team, 1923 Road), your settings and the tips you have seen. A match in progress ends too.",
 		"Will stay: your Full Version purchase and the club and player names you edited.",

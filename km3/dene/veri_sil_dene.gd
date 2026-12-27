@@ -21,6 +21,7 @@ func _initialize() -> void:
 	if OS.get_environment("XDG_DATA_HOME") == "":   # gerçek kayıtlar silinmesin
 		print("XDG_DATA_HOME gerekli"); print("SON-SONUC hata=1"); quit(1); return
 	await _dene()
+	if bitti: bitti = false; await _gezinti()
 	_h(bitti, "deneme yarıda kesildi")
 	print("veri_sil_dene hata=", hata)
 	print("SON-SONUC hata=%d" % hata)
@@ -88,7 +89,8 @@ func _dene() -> void:
 	a = load("res://ana.tscn").instantiate(); a._arg = {"dilsorma": "1", "tohum": "38"}
 	root.add_child(a); await _kare(8)
 	Dil.ayarla(false, false); a.menu_goster(true); await _kare()
-	_kur(); a.muzik_acik = false
+	varsayilan = _ayarlar()
+	_kur(); _ayar_boz()
 	var hepsi := _ozet(DOSYALAR + KALAN); var kalan := _ozet(KALAN)
 
 	# 1) art arda hızlı dokunuş: aynı yere, sonra çıkan her düğmeye
@@ -107,6 +109,8 @@ func _dene() -> void:
 		a.yardim_goster(false); a.ayar_goster(false); await _kare()
 
 	# 2) metin, odak, düğme boyu; TR/EN ve telefon ölçüleri
+	a.olcek_sec = "oto"; a.olcek_uygula(false)   # telefonda Ekran ölçeği satırı yok
+	a.mola.sil_web = true   # en uzun metin sığmalı
 	for en in [false, true]:
 		Dil.ayarla(en, false)
 		for boy in [Vector2i(390, 844), Vector2i(844, 390), Vector2i(1280, 720)]:
@@ -116,7 +120,7 @@ func _dene() -> void:
 			if not _soru_var(): _h(false, ad + ": soru yok"); continue
 			var t := ""
 			for l: Label in a._sil_perde.find_children("*", "Label", true, false): t += l.text + "\n"
-			for k in (["Will be deleted", "careers", "settings", "Will stay", "Full Version"] if en else ["Silinecek", "kariyerlerin", "ayarların", "Kalacak", "Tam Sürüm"]): _h(t.contains(k), ad + ": metinde yok: " + k)
+			for k in (["Will be deleted", "careers", "settings", "Will stay", "Full Version", "Classic"] if en else ["Silinecek", "kariyerlerin", "ayarların", "Kalacak", "Tam Sürüm", "Klasik"]): _h(t.contains(k), ad + ": metinde yok: " + k)
 			if en: _h(Dil.cevir(t) == t and not t.contains("Tam "), ad + ": yarım çeviri")
 			var v := _dugme(["Cancel" if en else "Vazgeç"], a._sil_perde); var o := _dugme(["Yes, delete" if en else "Evet, sil"], a._sil_perde)
 			_h(v != null and o != null, ad + ": düğmeler yok")
@@ -136,6 +140,7 @@ func _dene() -> void:
 			a.yardim_goster(false)
 	Dil.ayarla(false, false); a._arg.erase("css"); root.size = Vector2i(1280, 720); a._yerlesim(); await _kare(4)
 	_dolu("sorular", hepsi)
+	a.mola.sil_web = false; _h(not " ".join(a.mola.sil_metni()).contains("Klasik"), "web dışında Klasik notu var")
 
 	# 3) basış beklerken başladı, bekleme bitince bırakıldı: silmez; Esc ve Enter vazgeçer
 	await _soru_ac("ayar")
@@ -163,6 +168,7 @@ func _dene() -> void:
 	# 4) hızlı maçta moladan: vazgeç → maç durur, devam eder; kolla baştan sona sil → maç biter, hiçbir şey geri yazılmaz
 	a.basla(); await _kare(4)
 	var mac = a.M
+	_ayar_boz()
 	a.menu_goster(true); a.yardim_goster(true); await _kare()
 	for tur in 2:
 		_h(await _kolla_odakla(SIL), "kolla Verilerimi sil düğmesine gidilemedi")
@@ -182,7 +188,7 @@ func _dene() -> void:
 	await _sn(.8); await _kol_bas(JOY_BUTTON_A)
 	_silinmis("kolla onay"); _dolu("kolla onay", kalan)
 	_h(TamSurum.alindi, "Tam Sürüm bellekte gitti")
-	_h(a.muzik_acik and a.olcek_sec == "oto" and a.grafik_sec == "oto", "ayarlar varsayılana dönmedi")
+	_varsayilan_mi("süren maçta")
 	_h(_dugme(["Tamam"], a._sil_perde) != null, "sonuç yazılmadı")
 	await _kol_bas(JOY_BUTTON_A)
 	_h(not _soru_var(), "sonuç kapanmadı")
@@ -212,10 +218,10 @@ func _dene() -> void:
 		_dolu(tur, kalan)
 
 	# 6) Ayarlar'da değişiklik varken sil → "Kaydetmeden çık" eski ayarları geri yazmaz
-	_kur(); a.muzik_acik = false
+	_kur(); _ayar_boz()
 	a.ayar_goster(true); a.mola.kay(13, 1); a._ayar_yaz(); await _soru_sil()
 	a.ayar_kapat_iste(); a._ayar_geri_al(); a.ayar_goster(false)
-	_silinmis("Ayarlar"); _h(a.muzik_acik, "eski ayar geri geldi")
+	_silinmis("Ayarlar"); _varsayilan_mi("Ayarlar'da")
 
 	# 7) VR: aynı kurallar (sol X açar; çubukla sil seçilir; A / tetik; B vazgeçer)
 	_kur(); hepsi = _ozet(DOSYALAR + KALAN)
@@ -233,6 +239,109 @@ func _dene() -> void:
 	V._sag_bas("ax_button"); _h(not a.mola.sil_acik, "VR: sonuç kapanmadı")
 	V.free()
 	bitti = true
+
+# ---------- ayarlar: hepsi tek tek varsayılana döner ----------
+var varsayilan := {}
+func _ayarlar() -> Dictionary:
+	return {"müzik": a.muzik_acik, "efekt": a.ses.acik, "spiker": a.spiker.acik, "canlı tablo": a.canli_acik, "grafik": a.grafik_sec,
+		"3B çözünürlük": a.get_viewport().scaling_3d_scale, "gölge": a.gunes.shadow_enabled, "ölçek": a.olcek_sec, "ölçek (pencere)": root.content_scale_size, "izleme": a.izle_kip}
+func _ayar_boz() -> void:
+	a.muzik_acik = false; a.ses.acik = false; a.spiker.acik = false; a.canli_acik = false; a.izle_ayarla(1)
+	a.grafik_sec = "dusuk"; a.grafik_uygula(false); a.olcek_sec = "800x600"; a.olcek_uygula(false)
+	var s := _ayarlar()
+	for k in s: _h(s[k] != varsayilan[k], "deneme kurulumu: %s bozulmadı" % k)
+func _varsayilan_mi(ne: String) -> void:
+	var s := _ayarlar()
+	for k in s: _h(s[k] == varsayilan[k], "%s silince %s varsayılana dönmedi: %s" % [ne, k, s[k]])
+
+# ---------- kol: A ile açılan her ekrandan B ile çıkılır ----------
+func _ekran() -> String:
+	if _soru_var(): return "silme sorusu"
+	if a._cikis_kutu and a._cikis_kutu.visible: return "çıkış sorusu"
+	if a.yardim_panel.is_visible_in_tree(): return "yardım"
+	if a.ayar_panel.is_visible_in_tree(): return "Ayarlar sorusu" if a._ayar_soru.visible else "Ayarlar"
+	if a.duzen_ekran.is_visible_in_tree(): return "Düzenleme"
+	if a.lig_ekran.is_visible_in_tree(): return "kariyerler" if a.lig.secim else "lig " + a.lig.kip + "/" + a.lig_ekran.sekme + "/" + a.lig.gorunum
+	if a.mola_panel.is_visible_in_tree(): return "mola"
+	if a.menu.is_visible_in_tree(): return "ana menü"
+	return "maç" if not a.menu_acik else "BOŞ"
+func _kok(mola: bool) -> void:
+	if a.mola.sil_acik: a.mola.sil_kapat()
+	a.yardim_goster(false); a.duzen_ekran.visible = false
+	if a.ayar_acik: a._ayar_geri_al(); a.ayar_goster(false)
+	Dil.ayarla(false, false); a._dil_yaz()
+	if mola:
+		if a.M.demo: a.basla()
+	elif not a.M.demo: a.maci_birak()
+	a.lig_goster(false); a.menu_goster(true); await _kare(2)
+func _dugmeler() -> Array:   # ekrandaki, kolla basılabilir düğmeler
+	var R: Array = []
+	var kap: Node = a._sil_perde if _soru_var() else a
+	for b: BaseButton in kap.find_children("*", "BaseButton", true, false):
+		if b.is_visible_in_tree() and not b.disabled and b.focus_mode == Control.FOCUS_ALL: R.append(b)
+	return R
+func _bas(i: int) -> void:
+	var D := _dugmeler()
+	if i >= D.size(): return
+	D[i].grab_focus(); await _kol_bas(JOY_BUTTON_A)
+func _b_ile_cik(ne: String) -> void:   # her B bir ekran kapatır; kökte (ana menü / maç) biter
+	var gecen: Array = [_ekran()]
+	while not gecen[-1] in ["ana menü", "maç"]:
+		await _kol_bas(JOY_BUTTON_B)
+		if _ekran() in gecen or gecen.size() > 5: _h(false, "%s: B çıkarmadı %s → %s" % [ne, gecen, _ekran()]); return
+		gecen.append(_ekran())
+func _gezinti() -> void:
+	a._sil_perde = null; a.lig.sil(); a.mola.sil_web = false
+	if a.lig.yuva_var(): _h(false, "gezinti boş cihazda başlamadı")
+	var bulunan := {}
+	for mola in [false, true]:
+		var sira: Array = [[]]
+		while not sira.is_empty():
+			var yol: Array = sira.pop_front()
+			await _kok(mola)
+			for i in yol: await _bas(i)
+			var ben := _ekran(); var n := _dugmeler().size()
+			for i in n:
+				await _kok(mola)
+				for j in yol: await _bas(j)
+				if _ekran() != ben or i >= _dugmeler().size(): continue
+				var t: String = str(_dugmeler()[i].get("text"))
+				if t in ["Bize yaz"]: continue   # posta uygulamasını açar, oyun ekranı değil
+				await _bas(i)
+				var yeni := _ekran()
+				_h(yeni != "BOŞ", "%s › %s: boş ekran" % [ben, t])
+				if yeni == "maç":   # maçta B şuttur; çıkış Start (mola)
+					bulunan["maç"] = true
+					if ben != "mola": a._seremoni_t = -1.0; await _kol_bas(JOY_BUTTON_START); _h(_ekran() == "mola", "maçta Start mola açmadı: " + _ekran())
+					continue
+				if not bulunan.has(yeni) and yeni != "ana menü": sira.append(yol + [i])
+				bulunan[yeni] = true
+				await _b_ile_cik("%s › %s" % [ben, t])
+	for e in ["Ayarlar", "yardım", "Düzenleme", "silme sorusu", "mola", "maç"]: _h(bulunan.has(e), "gezintide açılmayan ekran: " + e)
+	_h(bulunan.keys().any(func(e): return e.begins_with("lig ")), "gezintide lig ekranı açılmadı")
+	# Ayarlar'da değişiklik: B sorar (Kaydet öne seçili), ikinci B kaydetmeden çıkar
+	await _kok(false); a.ayar_goster(true); a._kol_kaydir(true); var once: bool = a.ses.acik; a.mola.kay(13, 1); a._ayar_yaz()
+	await _kol_bas(JOY_BUTTON_B); _h(_ekran() == "Ayarlar sorusu" and root.gui_get_focus_owner() == a._ayar_soru.get_child(1), "B değişiklikte sormadı")
+	await _b_ile_cik("Ayarlar sorusu"); _h(a.ses.acik == once, "kaydetmeden çıkınca değişiklik kaldı")
+	# lig ekranının bütün bölümleri, kupa ve yol kurulumu, KARİYERLER, maç raporu
+	a.lig.yeni_sezon(0, 1); a.lig.haftayi_simule()
+	for s in a.lig_ekran.SEKMELER:
+		for g in a.lig_ekran.ALT[s[0]]:
+			await _kok(false); a.lig_goster(true)
+			if not a.lig_ekran._alt_var(g): continue
+			a.lig_ekran.sekme = s[0]; a.lig.gorunum = g[0]; a.lig_ekran.yenile(); await _kare()
+			_h(_ekran() == "lig lig/%s/%s" % [s[0], g[0]], "bölüm açılmadı: %s %s" % [s[0], _ekran()])
+			await _kol_bas(JOY_BUTTON_B); _h(_ekran() == "lig lig/ana/tablo", "B bölümden lig menüsüne dönmedi: " + _ekran())
+			await _b_ile_cik("lig " + g[0])
+	await _kok(false); await _ac_metin("Lig · Kupalar"); _h(_ekran() == "kariyerler", "KARİYERLER açılmadı: " + _ekran()); await _b_ile_cik("kariyerler")
+	for k in ["kupa", "yol"]:
+		await _kok(false); a.lig.kip = k; a.lig_goster(true); await _kare(); _h(_ekran().begins_with("lig " + k), k + " açılmadı"); await _b_ile_cik(k); a.lig.kip = "lig"
+	await _kok(false); a.lig_goster(true); a.son_rapor = "RAPOR"; a.rapor_goster(); await _kare()
+	_h(_ekran() == "yardım", "rapor açılmadı"); await _b_ile_cik("maç raporu")
+	print("A ile açılan ekranlar: ", bulunan.keys())
+	bitti = true
+func _ac_metin(t: String) -> void:
+	var b := _dugme([t]); b.grab_focus(); await _kol_bas(JOY_BUTTON_A)
 
 func _soru_var() -> bool: return a.get("_sil_perde") != null and a._sil_perde.is_visible_in_tree()
 func _soru_sil() -> void:

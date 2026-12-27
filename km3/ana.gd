@@ -1424,6 +1424,7 @@ func veri_silindi() -> void:
 	ses_ayar_web()
 	grafik_sec = "oto"; grafik_web(); grafik_uygula(false)
 	olcek_sec = "oto"; olcek_uygula(false)
+	izle_ayarla(0)
 	if M != null and not M.demo:
 		_gosterim_kur(); menu_goster(true)
 	elif ayar_acik: ayar_goster(true)   # açılış değerleri de yenilenir: "Kaydetmeden çık" eski ayarları geri yazmaz
@@ -1502,8 +1503,7 @@ func _ekran_ileri() -> Vector3:
 func _unhandled_input(e: InputEvent) -> void:
 	if _sil_perde: return   # soru açıkken arkadaki ekranın kısayolları çalışmaz
 	if e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_B and menu_acik and vr == null:   # kolda B: açık pencereyi kapat
-		if yardim_acik: yardim_goster(false); return
-		if ayar_acik: ayar_kapat_iste(); return
+		if yardim_acik or ayar_acik or lig_acik or duzen_ekran.visible or mola_mi(): geri_tusu(); return   # ana menü kök ekrandır
 	if e is InputEventKey and e.pressed and lig_ekran.visible:
 		lig_ekran.klavye_kullan()   # odak çerçevesi klavye / kolla görünür
 		match e.physical_keycode:
@@ -2097,7 +2097,9 @@ func _ayar_geri_al() -> void:
 		var i: int = x[0]; var n := 0
 		while mola.deger(i) != str(_ayar_ilk.get(i, "")) and n < 12: mola.kay(i, 1); n += 1
 func ayar_kapat_iste() -> void:
-	if _ayar_degisti(): _ayar_soru.visible = true; _ayar_alt.visible = false
+	if _ayar_degisti():
+		_ayar_soru.visible = true; _ayar_alt.visible = false
+		if _kol_son: (_ayar_soru.get_child(1) as Button).grab_focus()   # Kaydet öne seçili
 	else: ayar_goster(false)
 func _ayar_kur() -> void:
 	ayar_panel = PanelContainer.new(); ayar_panel.visible = false
@@ -2431,6 +2433,10 @@ func geri_tusu() -> String:   # ne yapıldığını döndürür (deneme için)
 	if _cikis_kutu and _cikis_kutu.visible: _cikis_kutu.hide(); return "hayir"
 	if mola.sil_acik: mola.sil_kapat(); return "sil"
 	if yardim_acik: yardim_goster(false); return "yardim"
+	if ayar_acik:   # değişiklik varsa önce sorar; soruda geri = kaydetmeden çık
+		if _ayar_soru.visible: _ayar_geri_al(); ayar_goster(false)
+		else: ayar_kapat_iste()
+		return "ayar"
 	if duzen_ekran and duzen_ekran.visible: duzen_ekran.kapat(); return "duzen"
 	if lig_ekran and lig_ekran.visible:
 		if not lig_ekran.geri(): lig_goster(false)
