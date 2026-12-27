@@ -1,6 +1,7 @@
 extends SceneTree
 # Çalım: topla rakibe giden oyuncu sert yön değiştirince çalım başlar; çalım varken top daha zor kaptırılır.
 func _init() -> void:
+	seed(38)   # motor genel üreteci kullanır: her koşu aynı maç
 	var v = JSON.parse_string(FileAccess.get_file_as_string("res://veri/takimlar.json"))
 	var t0 = Taktik.kadro_kur(v.ligler[0].takimlar[0], "tr"); var t1 = Taktik.kadro_kur(v.ligler[0].takimlar[1], "tr")
 	var basla := 0; var kayip_calim := 0; var kayip_duz := 0

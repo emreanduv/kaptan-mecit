@@ -1,6 +1,7 @@
 extends SceneTree
 # xG ayarı: yapay zekâ maçlarında toplam xG ile gol karşılaştırılır (XG_K buna göre seçilir)
 func _init() -> void:
+	seed(38)   # motor genel üreteci kullanır: her koşu aynı maç
 	var v = JSON.parse_string(FileAccess.open("res://veri/takimlar.json", FileAccess.READ).get_as_text())
 	var xg := 0.0; var gol := 0; var sut := 0
 	for m in 10:
