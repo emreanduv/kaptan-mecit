@@ -1,5 +1,5 @@
 # App Store sürümünü hazırlar (CI): sürüm yoksa açar, "Yenilikler" metnini yazar, derlemeyi bağlar.
-# İncelemeye GÖNDERMEZ ("Add for Review / Submit" App Store Connect'te elle). Durum özetini durum.json'a yazar.
+# İncelemeye GÖNDERMEZ (gönderim: malazgirt-akincilari > magaza-gonder). Hata olan ya da yapılamayan iş kırmızı biter. Durum özetini durum.json'a yazar.
 import jwt, time, json, os, urllib.request, urllib.error
 KID=os.environ['ASC_KEY_ID']; ISS=os.environ['ASC_ISSUER_ID']; BUNDLE=os.environ['BUNDLE']
 VER=os.environ['VERSION']; BNO=os.environ.get('BUILD_NO',''); NOT_TR=os.environ.get('NOT_TR',''); NOT_EN=os.environ.get('NOT_EN','')
@@ -18,7 +18,7 @@ for v in vs: out['surumler'].append([v['attributes']['versionString'],v['attribu
 duzenlenebilir={'PREPARE_FOR_SUBMISSION','DEVELOPER_REJECTED','REJECTED','METADATA_REJECTED','INVALID_BINARY','WAITING_FOR_REVIEW'}
 v=next((x for x in vs if x['attributes']['platform']=='IOS' and x['attributes']['appStoreState'] in duzenlenebilir),None)
 if v and v['attributes']['appStoreState']=='WAITING_FOR_REVIEW' and v['attributes']['versionString']!=VER:
-    out['hatalar']=[f"{v['attributes']['versionString']} incelemede bekliyor; {VER} onun onayından sonra hazırlanır"]; json.dump(out,open('durum.json','w'),ensure_ascii=False,indent=1); print(json.dumps(out,ensure_ascii=False)); raise SystemExit(0)
+    out['hatalar']=[f"{v['attributes']['versionString']} incelemede bekliyor; {VER} onun onayından sonra hazırlanır"]; json.dump(out,open('durum.json','w'),ensure_ascii=False,indent=1); print(json.dumps(out,ensure_ascii=False)); raise SystemExit('::error::'+out['hatalar'][0])
 if v and v['attributes']['versionString']!=VER:
     api('PATCH',f'v1/appStoreVersions/{v["id"]}',{'data':{'type':'appStoreVersions','id':v['id'],'attributes':{'versionString':VER}}})
 if not v:
@@ -40,9 +40,10 @@ if v:
             if r and r['data'] and r['data'][0]['attributes']['processingState']=='VALID': b=r['data'][0]; break
             time.sleep(30)
         if b:
-            api('PATCH',f'v1/builds/{b["id"]}',{'data':{'type':'builds','id':b['id'],'attributes':{'usesNonExemptEncryption':False}}})
+            if b['attributes'].get('usesNonExemptEncryption') is None: api('PATCH',f'v1/builds/{b["id"]}',{'data':{'type':'builds','id':b['id'],'attributes':{'usesNonExemptEncryption':False}}})
             api('PATCH',f'v1/appStoreVersions/{v["id"]}/relationships/build',{'data':{'type':'builds','id':b['id']}})
             out['derleme']=BNO
-        else: out['derleme']='hazır değil'
+        else: out['derleme']='hazır değil'; log.append(f'derleme {BNO} işlenmiş olarak bulunamadı, bağlanmadı')
 out['hatalar']=log
 json.dump(out,open('durum.json','w'),ensure_ascii=False,indent=1); print(json.dumps(out,ensure_ascii=False))
+if log: raise SystemExit('::error::'+str(len(log))+' hata: '+log[0][:300].replace('\n',' '))
