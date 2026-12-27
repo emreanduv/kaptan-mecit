@@ -8,7 +8,7 @@
   - Kategori: Oyun
   - Şiddet, korku, cinsellik, çıplaklık, küfür, uyuşturucu/alkol/tütün, kumar: Hayır (oyunda yalnızca futbol var; kayarak müdahale bir futbol hareketi)
   - Kullanıcı etkileşimi, sohbet, içerik paylaşımı, konum paylaşımı: Hayır
-  - Dijital satın alma: Hayır
+  - Dijital satın alma: Evet (tek seferlik Tam Sürüm, 1,99 $; rastgele içerik yok)
   - Beklenen sonuç: PEGI 3 / ESRB Everyone
 - **Hedef kitle:** 13 yaş ve üzeri (13–15, 16–17, 18+). Çocuklara yönelik değil.
 - **Veri güvenliği:** Uygulama kullanıcı verisi toplamıyor ya da paylaşmıyor → "Hayır".
@@ -32,5 +32,6 @@
 - **İçerik hakları:** Üçüncü taraf içerik yok. Görseller ve sesler oyunda üretiliyor. Açık kaynak: Press Start 2P yazı tipi (SIL OFL 1.1).
 - **Fiyat:** Mağaza formunda "Ücretsiz" (indirme ücretsiz); oyun içinde Tam Sürüm 1,99 $ · **Erişilebilirlik:** Tüm ülkeler
 - **TestFlight testçileri:** test ekibi (adresler depoda durmaz: App Store Connect › "Mr. Anduv! Testçileri")
-- **İnceleme notu (Review Notes):** "Kaptan Mecit is a fully offline top-down football game. Drag on the left half of the screen to run; use the PASS and SHOOT buttons. No login, no ads, no in-app purchases, no data collection. Stadium boards show names of public-benefit institutions as decoration only."
+- **Uygulama içi satın alma:** `com.anduv.kaptanmecit.tamsurum`, tüketilmeyen, 1,99 $. Sürümle birlikte incelemeye eklenir.
+- **İnceleme notu (Review Notes):** App Store'a giden tam metin `store/km/metin.json` içinde (`inceleme_notu`). Kısası: "Kaptan Mecit is a football game with three modes, Modern, Classic and Head Ball, in Turkish and English. It works offline. No account or login is needed; no ads, no data collection. Quick matches, friendlies and Head Ball are always free, and so are the first 38 league weeks of a career. One non-consumable in-app purchase, Full Version (com.anduv.kaptanmecit.tamsurum, USD 1.99), unlocks later league weeks and seasons, and the cups. To find it: tap ★ Full Version on the first screen; 'Restore purchase' is next to it, and both are also in Classic mode's Settings. The offer appears between matchdays, never during a match."
 - **Telif:** © 2026 Emre Anduv
