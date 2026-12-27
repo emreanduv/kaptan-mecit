@@ -6,8 +6,9 @@ Giriş anahtarsız: GitHub OIDC -> Workload Identity -> mranduv-play-yayin (hesa
 
 Kullanım: play-yukle.py <aab|--deneme> [kanal] [sürüm adı]
 Ortam: PAKET (zorunlu), KANAL (otomatik | production | beta | alpha | internal | <özel kanal>)
-- otomatik: üretimde sürüm varsa production; yoksa en büyük sürüm kodunu taşıyan test kanalı
-  (kapalı test önce), hiçbiri yoksa internal. Yani ürünün "en ileri kanalı" (G135).
+- otomatik: üretimde yayımlanmış sürüm varsa production; yoksa en büyük yayımlanmış sürüm kodunu taşıyan test kanalı
+  (kapalı test önce), hiçbiri yoksa internal. Yani ürünün "en ileri kanalı" (G135). Taslak sürüm hiçbir kanalda
+  sayılmaz: üretimde yalnız taslağı olan ürün oyunculara açılmaz.
 - Yenilikler: store/play-yenilikler/{tr,en-US}.txt, yoksa store/appstore-metadata/<dil>/release_notes.txt
   ("1.2.3:" başlık satırı atılır, Play sınırı 500).
 - İncelemedeki sürüme dokunulmaz (ERROR_IF_IN_REVIEW). Gönderilemeyen her sürüm, "zaten incelemede" yanıtı dahil,
@@ -76,18 +77,20 @@ def main():
     duzen = kontrol(s.post(f"{API}/{paket}/edits"), f"{paket}: düzenleme açılamadı")["id"]
     E = f"{API}/{paket}/edits/{duzen}"
     kanallar = kontrol(s.get(f"{E}/tracks"), "Kanallar okunamadı").get("tracks", [])
-    en_buyuk = {}
+    en_buyuk, yayimlanan = {}, {}   # yayimlanan: taslaklar sayılmaz, kanal seçimi yalnız buna bakar
     for t in kanallar:
         kodlar = [int(k) for rel in t.get("releases", []) for k in rel.get("versionCodes", [])]
-        en_buyuk[t["track"]] = max(kodlar) if kodlar else 0
+        en_buyuk[t["track"]] = max(kodlar, default=0)
+        yayimlanan[t["track"]] = max((int(k) for rel in t.get("releases", []) if rel.get("status") in ("completed", "inProgress", "halted")
+                                      for k in rel.get("versionCodes", [])), default=0)
     for t in kanallar:
         for rel in t.get("releases", []):
             print(f"  {t['track']:>12}: {rel.get('name')} kod {rel.get('versionCodes')} {rel.get('status')}")
     if kanal == "otomatik":
-        if en_buyuk.get("production"):
+        if yayimlanan.get("production"):
             kanal = "production"
         else:
-            testler = {k: v for k, v in en_buyuk.items() if v and k != "internal"}
+            testler = {k: v for k, v in yayimlanan.items() if v and k != "internal"}
             kanal = max(testler, key=lambda k: (testler[k], k != "alpha")) if testler else "internal"
     eski = en_buyuk.get(kanal, 0)
     print(f"Hedef kanal: {kanal} (orada en büyük kod {eski})")
