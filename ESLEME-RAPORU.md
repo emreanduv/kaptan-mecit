@@ -1,12 +1,15 @@
 # KM ↔ CBM eşleme raporu
 
-25.12.2026 22:27 (İstanbul) · durum: **KIRMIZI**
+27.12.2026 08:18 (İstanbul) · durum: **KIRMIZI**
 
 Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak kümenin iki tarafa da yansıyıp yansımadığını denetler. Kaynak: `araclar/esleme-denetimi.py`, iş akışı `esleme-denetimi.yml` (her gün, her main/champion-4 gönderiminde).
 
 ## Kritik (düzeltilmeden yayın yok)
 
+- ✗ Reklam panoları farklı. CBM'de eksik: KIRMIZI YALI, HİSAR: KARA GECE, LEGEND HEADS, TOPÇULAR, GEZİ PASAPORTU, SAAT VİTRİNİ, FUTBOL VİTRİNİ, BORSA VİTRİNİ, FIRSAT VİTRİNİ, BİLGİ VİTRİNİ · CBM'de fazla/farklı: KERVAN YOLU, YEL KANADI, DÖNEN SOFRA → kaynak takimlar.json, CBM egik.js ADS güncellenmeli.
 - ✗ Ortak özellik "Menajer kamerası (FM2010 3B maç görünümü)" CBM'te yok → karşı tarafa derç edilmeden yayın yok.
+- ✗ Ortak özellik "Dakika:saniye maç saati" CBM'te yok → karşı tarafa derç edilmeden yayın yok.
+- ✗ Ortak özellik "FM2010 2B saha (bütün maç üstten, numaralı oyuncular)" CBM'te yok → karşı tarafa derç edilmeden yayın yok.
 
 ## Uyarı
 
@@ -38,7 +41,6 @@ Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak k
 - ✓ vitrin.js iki tarafta birebir aynı.
 - ✓ ses-ayar.js iki tarafta birebir aynı.
 - ✓ grafik-ayar.js iki tarafta birebir aynı.
-- ✓ Reklam panoları (32) iki tarafta aynı.
 - ✓ KM: Türkçe yazı ve iOS işaretleri doğru.
 - ✓ CBM: Türkçe yazı ve iOS işaretleri doğru.
-- ✓ Ortak özelliklerden 26/28 tanesi iki tarafta da var.
+- ✓ Ortak özelliklerden 24/28 tanesi iki tarafta da var.
