@@ -26,6 +26,8 @@ def km3_veri(klasor):
                 if isinstance(alan, list):
                     for o in alan:
                         if isinstance(o, dict) and 'n' in o: o['n'] = no.get((f"{l['id']}:{k['id']}", o.get('no'))) or ad(i, t); i += 1; n += 1
+    # mağaza karesinde başka marka adı olmaz: hesap panoları ('YOUTUBE / MR. ANDUV!') ve site adresi çıkar, imza ve yayındaki ürünler kalır. Oyunun kendi panoları değişmez
+    T['panolar'] = [p for p in T['panolar'] if '/' not in p[0] and '.GITHUB.' not in p[0]]; print('pano:', ', '.join(p[0] for p in T['panolar']))
     os.makedirs(klasor, exist_ok=True)
     for f, d in (('takimlar.json', T), ('taktik.json', H)): json.dump(d, open(os.path.join(klasor, f), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print(n, 'ad değişti:', klasor)
