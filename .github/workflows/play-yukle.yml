@@ -1,0 +1,52 @@
+name: Google Play (elle)
+# Kaptan Mecit ve Champion Battle Manager'ın imzalı paketini Google Play'e yükler. YALNIZ ELLE başlar.
+# Varsayılanı "yalnız oku": kanalları ve sürümleri yazar, hiçbir şey göndermez.
+# Paket: Kaptan Mecit "builds" dalından (android.yml), CBM "builds-champion" dalından (champion-android.yml).
+# Betik: emreanduv/emreanduv-tamga-yolu ortak/play/play-yukle.py (birebir kopya). Giriş anahtarsız (GitHub OIDC), depoda anahtar yok.
+# Kanal "otomatik" ise ürünün Play'deki en ileri kanalı (G135). Bir şey gönderilemediyse iş kırmızı biter.
+on:
+  workflow_dispatch:
+    inputs:
+      urun: { description: "Oyun", type: choice, options: [kaptan-mecit, champion-battle], required: true }
+      islem: { description: "yalniz-oku: hiçbir şey göndermez", type: choice, options: [yalniz-oku, gonder], default: yalniz-oku }
+      surum: { description: "Gönderirken: beklenen sürüm (ör. 1.8.5). Paket ve metin buna uymazsa durur.", default: "" }
+      kanal: { description: "otomatik (en ileri kanal), production, beta, alpha, internal", default: otomatik }
+permissions:
+  contents: read
+  id-token: write
+concurrency: { group: play-yukle, cancel-in-progress: false }
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      URUN: ${{ inputs.urun }}
+      ISLEM: ${{ inputs.islem }}
+      BEKLENEN: ${{ inputs.surum }}
+      KANAL: ${{ inputs.kanal }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - name: Oyun
+        run: |
+          case "$URUN" in
+            kaptan-mecit) P=com.anduv.kaptanmecit; D=builds; O=kaptanmecit ;;
+            champion-battle) P=com.championchess.manager; D=builds-champion; O=champion-battle ;;
+            *) echo "::error::Bilinmeyen oyun: $URUN"; exit 1 ;;
+          esac
+          { echo "PAKET=$P"; echo "DAL=$D"; echo "ONEK=$O"; } >> "$GITHUB_ENV"
+      - name: Paket ve metin
+        if: inputs.islem == 'gonder'
+        run: bash araclar/play-paket-hazirla.sh
+      - name: Google'a anahtarsız giriş
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/1049118961281/locations/global/workloadIdentityPools/github/providers/github-actions
+          service_account: mranduv-play-yayin@malazgirt-511900.iam.gserviceaccount.com
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Google Play
+        run: |
+          pip install -q google-auth requests
+          if [ "$ISLEM" = gonder ]; then GITHUB_WORKSPACE="$RUNNER_TEMP/play" python3 araclar/play-yukle.py "$RUNNER_TEMP/play/app.aab" "$KANAL" "$BEKLENEN"
+          else python3 araclar/play-yukle.py --deneme "$KANAL"; fi
