@@ -40,12 +40,12 @@ func _init(a, v: Dictionary) -> void:
 	_uyari = _yazi("", 16, Color("#a33a1a"), true); mv.add_child(_uyari)
 	var a1 := HBoxContainer.new(); a1.add_theme_constant_override("separation", 10)
 	var kd := _dugme("Kaydet", Color("#2f7d4a"), 22); kd.pressed.connect(_kaydet); a1.add_child(kd)
-	var sf := _dugme("Bu kulübü özgün haline döndür", Color("#706b63"), 17); sf.pressed.connect(_sifirla); a1.add_child(sf)
+	var sf := _dugme("Bu kulübü özgün haline döndür", Color("#706b63"), 17); sf.pressed.connect(func(): _sorarak([["Reset this club?" if Dil.en else "Kulüp özgün haline dönsün mü?", "The names, colours and squad edits of this club are deleted." if Dil.en else "Bu kulüpteki ad, renk ve kadro düzenlemelerin silinir."], "Yes, reset" if Dil.en else "Evet, döndür"], _sifirla)); a1.add_child(sf)
 	mv.add_child(a1)
 	var a2 := HBoxContainer.new(); a2.add_theme_constant_override("separation", 10)
 	var pp := _dugme("Paketimi paylaş", Color("#2f5d8c"), 18); pp.pressed.connect(_paylas); a2.add_child(pp)
 	var pi := _dugme("Paket yükle", Color("#2f5d8c"), 18); pi.pressed.connect(_yukle); a2.add_child(pi)
-	var hs := _dugme("Bütün düzenlemeleri sil", Color("#8c2f2f"), 16); hs.pressed.connect(_hepsini_sil); a2.add_child(hs)
+	var hs := _dugme("Bütün düzenlemeleri sil", Color("#8c2f2f"), 16); hs.pressed.connect(func(): _sorarak([["Delete all edits?" if Dil.en else "Bütün düzenlemeler silinsin mi?", "All edited club and player names go back to the original." if Dil.en else "Değiştirdiğin bütün kulüp ve oyuncu adları özgün haline döner."], "Yes, delete" if Dil.en else "Evet, sil"], _hepsini_uygula, _hepsini_sil)); a2.add_child(hs); _hs = hs
 	mv.add_child(a2)
 	visible = false
 
@@ -61,11 +61,12 @@ func ac() -> void:
 	sec_lig.clear()
 	for l in veri.ligler: sec_lig.add_item(str(l.ad) + " · " + str(l.ulke))
 	sec_lig.select(0); _takimlar(); _goster()
-	_degisti = false; _sil_onay = false; _uyari.text = ""
+	_degisti = false; _onay_birak(); _uyari.text = ""
 	visible = true
 	if get_parent() and get_parent().get_parent() is ScrollContainer: (get_parent().get_parent() as ScrollContainer).scroll_vertical = 0
 
 func kapat() -> void:
+	_onay_birak()
 	visible = false
 	kapandi.emit(_degisti)
 
@@ -94,6 +95,13 @@ func _kaydet() -> void:
 	ac(); sec_lig.select(ls); _takimlar(); sec_t.select(ts); _goster(); _degisti = true
 	_uyari.text = "Kaydedildi."
 
+# klavye / kolla basınca önce görünür soru (dokunuşta eskisi gibi)
+# f: onaylanınca yapılacak iş · dokun: dokunuş / farede çağrılan (kendi ikinci basışını isteyen işler için)
+func _sorarak(soru: Array, f: Callable, dokun := Callable()) -> void:
+	if ana._kol_son and ana.vr == null: _onay_birak(); ana.mola.soru_sor(soru[0], soru[1], f)
+	elif dokun.is_valid(): dokun.call()
+	else: f.call()
+
 func _sifirla() -> void:
 	Duzen.takim_sifirla(_t()); Duzen.lig_yaz(_lg(), "")
 	Duzen.kaydet(); Duzen.uygula(veri); _degisti = true
@@ -101,11 +109,26 @@ func _sifirla() -> void:
 	ac(); sec_lig.select(ls); _takimlar(); sec_t.select(ts); _goster(); _degisti = true
 	_uyari.text = "Kulüp özgün haline döndü."
 
-var _sil_onay := false
+# ikinci dokunuş 4 sn içinde ve arada başka hiçbir şeye basılmadan geçer
+const ONAY_YAZI := "Emin misin? Bütün düzenlemeler silinir; bir kez daha bas"
+var _hs: Button
+var _sil_son := -1
+func _onay_birak() -> void:
+	if _sil_son < 0: return
+	_sil_son = -1
+	if _uyari.text == ONAY_YAZI: _uyari.text = ""
+func _input(e: InputEvent) -> void:
+	if _sil_son < 0 or not e.is_pressed(): return
+	if e is InputEventMouseButton or e is InputEventScreenTouch:
+		if visible and _hs.get_global_rect().has_point(e.position): return
+	_onay_birak()
 func _hepsini_sil() -> void:
-	if not _sil_onay:
-		_sil_onay = true; _uyari.text = "Emin misin? Bütün düzenlemeler silinir; bir kez daha bas"
+	if Time.get_ticks_msec() > _sil_son:
+		_sil_son = Time.get_ticks_msec() + Lig.ONAY_MS; _uyari.text = ONAY_YAZI
 		return
+	_hepsini_uygula()
+func _hepsini_uygula() -> void:
+	_onay_birak()
 	Duzen.hepsini_sifirla(); Duzen.kaydet(); Duzen.uygula(veri); _degisti = true
 	ac(); _degisti = true
 	_uyari.text = "Bütün düzenlemeler silindi."

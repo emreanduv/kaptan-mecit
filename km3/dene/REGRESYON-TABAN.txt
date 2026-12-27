@@ -78,3 +78,7 @@ json_oku_dene.gd
 izleme_modu_dene.gd
 # 27 Ara 2026: Verilerimi sil sorusu (hızlı dokunuş silmez, süren maç geri yazmaz, kolla ulaşılır).
 veri_sil_dene.gd
+# 27 Ara 2026: her menü ekranında her düğme kol ve klavyeyle (1280x720, 960x600).
+kol_gezinti_dene.gd
+# 27 Ara 2026: bir işin onayı başka geri dönüşsüz düğmeyi çalıştırmaz (her çift × kol, klavye, fare, dokunuş).
+kol_onay_dene.gd

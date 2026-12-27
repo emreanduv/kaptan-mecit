@@ -28,6 +28,17 @@ func _init() -> void:
 	var sag := _ok(">")
 	sag.pressed.connect(func(): _kay(1))
 	add_child(sag)
+	_sol = sol; _sag = sag
+
+var _sol: Button; var _sag: Button
+# yönle gezinti: ‹ ve › birbirine bağlı; yan yana duran seçicide › sonrakinin ‹'ine geçer (kendiliğinden aramada atlanıyordu)
+func _ready() -> void:
+	_sol.focus_neighbor_right = _sol.get_path_to(_sag); _sag.focus_neighbor_left = _sag.get_path_to(_sol)
+static func yan_yana(a: Secici, b: Secici) -> void:
+	a._sag.focus_neighbor_right = a._sag.get_path_to(b._sol); b._sol.focus_neighbor_left = b._sol.get_path_to(a._sag)
+
+func dar(v: bool) -> void:   # küçük masaüstü penceresinde üçlü sıra: oklar daralır, yazıya yer kalır
+	for b: Button in [_sol, _sag]: b.custom_minimum_size.x = 34 if v else 52
 
 func _ok(t: String) -> Button:
 	var b := Button.new(); b.text = t; b.custom_minimum_size = Vector2(52, 46)

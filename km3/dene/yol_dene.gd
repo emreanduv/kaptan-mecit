@@ -58,7 +58,7 @@ func _init() -> void:
 	if L.bas(0) != "tam_al" and L.satirlar()[0] == "TAM SÜRÜM": pass
 	TamSurum.alindi = true
 	if L.yol_kilit(): hata += 1; print("HATA satın alınca kilit kalktı mı")
-	L._birak_onay = Time.get_ticks_msec() / 1000.0
+	L.onay_ver("Kupayı bırak")
 	L.bas(L.satirlar().find("Yolu bırak"))
 	if not L.yol_var(): hata += 1; print("HATA başka modun onayı yolu sildi")
 	else:
