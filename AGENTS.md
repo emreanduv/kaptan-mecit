@@ -44,7 +44,7 @@ Bu depo **Mr. Anduv! Studio ortak çalışma protokolüne** bağlıdır: ChatGPT
 ## Emre onayları
 1. **Beta gönderimi** (TestFlight): şimdilik Claude'a devredildi (Emre, 13 Aralık 2026).
 2. **`main` birleştirmesi:** `beta` → `main` PR'ı (CBM: `champion-beta` → `champion-4`).
-3. **Üretim yayını:** mağaza incelemesine gönderim (`asc-gonder`, Play yayını).
+3. **Üretim yayını:** mağaza incelemesine gönderim (`malazgirt-akincilari` deposundaki `magaza-gonder` akışı, Play yayını).
 Onaylanan commit değişirse onay yeniden alınır.
 
 ## Devir (her oturum sonu)
