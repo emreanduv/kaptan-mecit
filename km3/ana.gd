@@ -2402,6 +2402,7 @@ func _yerlesim() -> void:
 	w.content_scale_factor = f
 	var s0 := minf(ps.x / tb.x, ps.y / tb.y) * f
 	var mantik := ps / s0
+	var kucuk: bool = not dikey and mantik.x < 1100 and olcek_goster()
 	var ust: float = float(c.get("t", 0.0)) * mantik.y / ch
 	var alt: float = float(c.get("b", 0.0)) * mantik.y / ch
 	var sol: float = float(c.get("l", 0.0)) * mantik.x / cw
@@ -2423,7 +2424,7 @@ func _yerlesim() -> void:
 		var iki := not dikey and mantik.x >= 1000
 		if _menu_kolon: _menu_kolon.vertical = not iki
 		for x: Secici in [sec_sure, sec_zor, sec_kam]:
-			if x: x.dar(iki and mantik.x < 1100 and not dokunmatik)
+			if x: x.dar(kucuk)
 		menu.custom_minimum_size.x = minf(1240.0 if iki else 800.0, mantik.x - 24)
 	if mola_panel: mola_panel.custom_minimum_size.x = minf(760, mantik.x - 24)
 	if ayar_panel: ayar_panel.custom_minimum_size.x = minf(760, mantik.x - 24)
@@ -2438,7 +2439,7 @@ func _yerlesim() -> void:
 		_yardim_yazi.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_yardim_yazi.custom_minimum_size.x = minf(mantik.x - 60 - sol - sag, 1100.0)
 	if dok: dok.ust = ust; dok.alt = alt; dok.sag = sag0; dok.queue_redraw()
-	if lig_ekran: lig_ekran.dikey = dikey; lig_ekran.ust = ust; if lig_ekran.visible: lig_ekran.yenile()
+	if lig_ekran: lig_ekran.dikey = dikey; lig_ekran.kucuk = kucuk; lig_ekran.ust = ust; if lig_ekran.visible: lig_ekran.yenile()
 func _dil_yaz() -> void:
 	if dil_dugme: dil_dugme.text = "Dil / Language: " + Dil.ad()
 	if _ayar_dugme: _ayar_dugme.text = "Settings" if Dil.en else "Ayarlar"

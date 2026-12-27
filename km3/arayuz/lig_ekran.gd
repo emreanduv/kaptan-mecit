@@ -383,7 +383,7 @@ func _ust_serit() -> Control:
 	var r1 := HBoxContainer.new(); r1.add_theme_constant_override("separation", 10); v.add_child(r1)
 	var sol := HBoxContainer.new(); sol.add_theme_constant_override("separation", 10); sol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var orta := Control.new(); orta.custom_minimum_size = Vector2(240 if dikey else 270, 0)
-	if not dikey and not OS.has_feature("web") and get_viewport_rect().size.x < 1100: orta.custom_minimum_size.x = 12   # küçük masaüstü penceresinde FM düğmesi yok: boşluk ana eylemlere kalır, taşmaz
+	if kucuk and not OS.has_feature("web"): orta.custom_minimum_size.x = 12   # küçük masaüstü penceresinde FM düğmesi yok: boşluk ana eylemlere kalır, taşmaz
 	var sag := HBoxContainer.new(); sag.add_theme_constant_override("separation", 8); sag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sag.alignment = BoxContainer.ALIGNMENT_END
 	r1.add_child(sol); r1.add_child(orta); r1.add_child(sag)
@@ -499,7 +499,7 @@ func _ana_eylemler() -> Control:
 # ---------- genel bakış: sonraki maç, bu hafta (antrenman, basın, prim), kararlar, yönetim, son hafta, puan durumu ----------
 func _genel_panel() -> Control:
 	# küçük pencerede puan durumu alta iner: yan yana takım adları iki harfe düşüyordu
-	var bx := BoxContainer.new(); bx.vertical = dikey or get_viewport_rect().size.x < 1100; bx.add_theme_constant_override("separation", 12)
+	var bx := BoxContainer.new(); bx.vertical = dikey or kucuk; bx.add_theme_constant_override("separation", 12)
 	var sol := VBoxContainer.new(); sol.add_theme_constant_override("separation", 10)
 	sol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if not dikey: sol.custom_minimum_size.x = 470; sol.size_flags_stretch_ratio = 0.75
@@ -670,7 +670,7 @@ func _mesaj_kutu() -> Control:
 
 # kupa / milli takım / kulüp seçimi: kısa eylem listesi (ana eylemler üst şeritte)
 func _liste_panel() -> Control:
-	var v := VBoxContainer.new(); v.custom_minimum_size = Vector2(0 if dikey else (420 if get_viewport_rect().size.x >= 1100 else 360), 0); v.add_theme_constant_override("separation", 8)
+	var v := VBoxContainer.new(); v.custom_minimum_size = Vector2(0 if dikey else (360 if kucuk else 420), 0); v.add_theme_constant_override("separation", 8)
 	var S := lig.satirlar()
 	var geri_ad := "Lige dön" if (lig.kip in ["kupa", "yol"] and S.has("Lige dön")) else "Ana menü"
 	for ad in S:
@@ -794,6 +794,7 @@ func ciz() -> void:
 		b.add_theme_stylebox_override("normal", s2)
 		if odak and _sc and is_instance_valid(_sc) and _sc.is_ancestor_of(b): _sc.ensure_control_visible.call_deferred(b)   # klavyeyle aşağıdaki düğmeye gelince kaydır
 
+var kucuk := false   # küçük masaüstü penceresi (ana.gd _yerlesim); telefon ve tablette hep false: dokunmatik düzen değişmez
 var _klavye := false   # odak çerçevesi yalnız klavye / kol kullanılınca görünür (dokunuşta gereksiz)
 func klavye_kullan(k := false) -> bool:   # true: odak şimdi göründü (ilk tuş yalnız yeri gösterir, görünmeyen düğmeye basmaz)
 	var ilk := not _klavye
