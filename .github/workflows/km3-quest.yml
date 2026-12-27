@@ -1,11 +1,12 @@
 name: Kaptan Mecit 3 (Meta Quest APK)
 # km3/ Godot 4.3 projesini OpenXR + Meta yükleyicisiyle Quest için derler (gradle derlemesi).
-# APK GitHub Secrets'taki Quest anahtarıyla imzalanır (araclar/imzala.sh); anahtar depoya girmez. İmzasız kopya da yedek olarak yayınlanır.
+# APK GitHub Secrets'taki Quest anahtarıyla imzalanır; anahtar yoksa iş kırmızı biter, depoya girmez.
 on:
   workflow_dispatch:
     inputs:
       version_name: { description: "Sürüm adı", default: "0.1.0" }
       version_code: { description: "Sürüm kodu", default: "1" }
+      commit: { description: "Emre'nin tamam dediği commit (40 hane)", required: true }
       package: { description: "Paket adı", default: "com.anduv.kaptanmecit3" }
 permissions:
   contents: write
@@ -18,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.commit }}" }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - name: Godot ve dışa aktarma şablonları
@@ -98,15 +100,15 @@ jobs:
           mkdir -p /tmp/g && cp /tmp/gunluk.txt /tmp/g/ 2>/dev/null || echo yok > /tmp/g/gunluk.txt; cd /tmp/g
           git init -q -b km3-gunluk && git config user.name gha && git config user.email gha@x && git add . && git commit -qm gunluk
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" km3-gunluk
-      - name: İmzala (Secrets'taki Quest anahtarıyla; anahtar yoksa imzasız kalır)
-        env: { K: "${{ secrets.QUEST_KM3_KEYSTORE_B64 }}", P: "${{ secrets.QUEST_KM3_KEYSTORE_PASS }}" }
-        run: bash araclar/imzala.sh apk build/km3-quest.apk /tmp/imzali.apk
-      - name: Yayınla
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          T=km3-${{ inputs.version_name }}-${{ inputs.version_code }}-${{ github.run_number }}
-          F="/tmp/kaptan-mecit-3-${{ inputs.version_name }}-${{ inputs.version_code }}-unsigned.apk"
-          cp build/km3-quest.apk "$F"
-          S="${F%-unsigned.apk}-imzali.apk"; [ -f /tmp/imzali.apk ] && cp /tmp/imzali.apk "$S" || S=""
-          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          gh release create "$T" -R "${{ github.repository }}" --title "Kaptan Mecit 3 Quest ${{ inputs.version_name }} (${{ inputs.version_code }})" --notes "Meta Quest APK: -imzali.apk Meta'ya yüklenir (GitHub Secrets'taki anahtarla imzalandı); -unsigned.apk yedek" "$F" "$BT/lib/apksigner.jar" $S
+      - name: İmzala, denetle, Releases'a koy
+        uses: emreanduv/emreanduv-tamga-yolu/.github/actions/quest-paket@main
+        with:
+          apk: build/km3-quest.apk
+          ad: kaptan-mecit-3
+          baslik: Kaptan Mecit 3
+          paket: ${{ inputs.package }}
+          surum: ${{ inputs.version_name }}
+          kod: ${{ inputs.version_code }}
+          kaynak: ${{ inputs.commit }}
+          anahtar: ${{ secrets.QUEST_KM3_KEYSTORE_B64 }}
+          sifre: ${{ secrets.QUEST_KM3_KEYSTORE_PASS }}

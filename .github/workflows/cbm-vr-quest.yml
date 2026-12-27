@@ -1,6 +1,6 @@
 name: Champion Battle VR (Meta Quest APK)
 # emreanduv.github.io/cbm-vr PWA'sını Meta'nın bubblewrap'iyle Quest uygulamasına (TWA, immersive) paketler.
-# İmzasız APK yayınlanır; imza (cbm-vr-quest.jks) depoya girmez, yerelde atılır.
+# İmza depodaki sırla atılır; imzalı APK Releases'a konur (quest-...).
 on:
   workflow_dispatch:
     inputs:
@@ -79,9 +79,16 @@ jobs:
           mkdir -p /tmp/g && cp /tmp/gunluk.txt /tmp/g/ 2>/dev/null || echo yok > /tmp/g/gunluk.txt; cd /tmp/g
           git init -q -b vr-gunluk && git config user.name gha && git config user.email gha@x && git add . && git commit -qm gunluk
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" vr-gunluk
-      - name: Yayınla
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          T=cbm-vr-${{ inputs.version_name }}-${{ inputs.version_code }}-${{ github.run_number }}
-          cp proje/app-release-unsigned-aligned.apk "/tmp/champion-battle-vr-${{ inputs.version_name }}-${{ inputs.version_code }}-unsigned.apk"
-          gh release create "$T" -R "${{ github.repository }}" --title "Champion Battle VR ${{ inputs.version_name }} (${{ inputs.version_code }}) imzasız" --notes "Meta Quest imzasız APK" "/tmp/champion-battle-vr-${{ inputs.version_name }}-${{ inputs.version_code }}-unsigned.apk"
+      - name: İmzala, denetle, Releases'a koy
+        uses: emreanduv/emreanduv-tamga-yolu/.github/actions/quest-paket@main
+        with:
+          apk: proje/app-release-unsigned-aligned.apk
+          ad: cbm-vr
+          baslik: Champion Battle VR
+          paket: com.anduv.championbattle.vr
+          surum: ${{ inputs.version_name }}
+          kod: ${{ inputs.version_code }}
+          kaynak: https://emreanduv.github.io/cbm-vr/
+          anahtar: ${{ secrets.QUEST_CBM_KEYSTORE_B64 }}
+          sifre: ${{ secrets.QUEST_CBM_KEYSTORE_PASS }}
+          assetlinks: "true"
