@@ -1,72 +1,67 @@
 name: Kaptan Mecit 3 (Meta Quest APK)
-# km3/ Godot 4.3 projesini OpenXR + Meta yükleyicisiyle Quest için derler (gradle derlemesi).
-# APK GitHub Secrets'taki Quest anahtarıyla imzalanır (araclar/imzala.sh); anahtar depoya girmez. İmzasız kopya da yedek olarak yayınlanır.
+# km3/ (Godot 4.7.2, onaylanan sürümle aynı) OpenXR + Meta eklentileriyle Quest için derlenir (gradle).
+# Elle: verilen commit derlenir, depodaki Quest anahtarıyla imzalanır, Releases'a konur. Meta'ya yükleme ayrı akış: km3-quest-yukle.yml.
+# PR'da (yalnız bu akış ya da dışa aktarma ayarı değişince): imzasız deneme derlemesi; sır, Releases ve yükleme yok.
 on:
   workflow_dispatch:
     inputs:
-      version_name: { description: "Sürüm adı", default: "0.1.0" }
-      version_code: { description: "Sürüm kodu", default: "1" }
-      package: { description: "Paket adı", default: "com.anduv.kaptanmecit3" }
+      version_name: { description: "Sürüm adı", required: true }
+      version_code: { description: "Sürüm kodu (Meta'da 9 yayında, 10 denemede kullanıldı)", required: true, default: "11" }
+      commit: { description: "Emre'nin tamam dediği commit (40 hane, main'de)", required: true }
+  pull_request:
+    paths: ['.github/workflows/km3-quest.yml', 'km3/export_presets.cfg']
 permissions:
-  contents: write
+  contents: read
 env:
-  GODOT: "4.3"
-  VENDORS: "3.1.2-stable"
-  META_TOOLKIT: ""   # boş: son sürüm
+  GODOT: "4.7.2"
+  VENDORS: "5.2.1-stable"      # Godot 4.6 ve üstü
+  META_TOOLKIT: "1.0.3-stable"
+  AD: ${{ inputs.version_name || '0.0.0' }}
+  KOD: ${{ inputs.version_code || '11' }}
 jobs:
   apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - name: Girdiler
+        if: github.event_name == 'workflow_dispatch'
+        env: { C: "${{ inputs.commit }}" }
+        run: |
+          [[ "$C" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Commit 40 hane olmalı: $C"; exit 1; }
+          [[ "$KOD" =~ ^[0-9]+$ ]] && [ "$KOD" -gt 9 ] || { echo "::error::Sürüm kodu 9'dan büyük olmalı: $KOD"; exit 1; }
+          [[ "$AD" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Sürüm adı a.b.c olmalı: $AD"; exit 1; }
+      - uses: actions/checkout@v5
+        with: { ref: "${{ inputs.commit || github.sha }}", persist-credentials: false }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - name: Godot ve dışa aktarma şablonları
+      - name: Godot ve Android şablonları
         run: |
-          set -e
+          set -euo pipefail
           mkdir -p ~/godot && cd ~/godot
-          curl -sSL -o g.zip https://github.com/godotengine/godot/releases/download/${GODOT}-stable/Godot_v${GODOT}-stable_linux.x86_64.zip
-          unzip -q g.zip && mv Godot_v${GODOT}-stable_linux.x86_64 godot && chmod +x godot
-          curl -sSL -o t.tpz https://github.com/godotengine/godot/releases/download/${GODOT}-stable/Godot_v${GODOT}-stable_export_templates.tpz
-          D=~/.local/share/godot/export_templates/${GODOT}.stable; mkdir -p $D
-          unzip -q -o t.tpz "templates/android_*" "templates/version.txt" -d x && mv x/templates/* $D/ && rm -rf x t.tpz
-          ls -la $D
-      - name: OpenXR satıcı eklentisi (Meta yükleyicisi)
+          U=https://github.com/godotengine/godot/releases/download/$GODOT-stable/Godot_v$GODOT-stable
+          curl -fsSL --retry 3 -o g.zip ${U}_linux.x86_64.zip; unzip -q g.zip; mv Godot_v$GODOT-stable_linux.x86_64 godot
+          curl -fsSL --retry 3 -o t.tpz ${U}_export_templates.tpz
+          D=~/.local/share/godot/export_templates/$GODOT.stable; mkdir -p $D
+          unzip -q -o -j t.tpz "templates/android_*" "templates/version.txt" -d $D; rm t.tpz g.zip
+          grep -qx "$GODOT.stable" $D/version.txt
+      - name: Meta eklentileri (OpenXR yükleyicisi, satın alma için Platform SDK)
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          set -e
-          mkdir -p /tmp/v && cd /tmp/v
-          gh release download "$VENDORS" -R GodotVR/godot_openxr_vendors -p "*.zip"
-          ls -la; for z in *.zip; do unzip -q -o "$z"; done
-          A=$(find . -type d -name godotopenxrvendors -path "*addons*" | head -1); echo "eklenti: $A"
-          mkdir -p "$GITHUB_WORKSPACE/km3/addons" && cp -r "$A" "$GITHUB_WORKSPACE/km3/addons/"
-          ls "$GITHUB_WORKSPACE/km3/addons/godotopenxrvendors"
-      - name: Meta Toolkit (Platform SDK; Tam Sürüm uygulama içi satın alma)
-        env: { GH_TOKEN: "${{ github.token }}" }
+          set -euo pipefail
+          T=$(mktemp -d)
+          gh release download "$VENDORS" -R GodotVR/godot_openxr_vendors -p godotopenxrvendorsaddon.zip -D $T
+          gh release download "$META_TOOLKIT" -R godot-sdk-integrations/godot-meta-toolkit -p godotmetatoolkitaddon.zip -D $T
+          for z in $T/*.zip; do unzip -q -o $z -d $T/x; done
+          mkdir -p km3/addons; cp -r $T/x/asset/addons/{godotopenxrvendors,godot_meta_toolkit} km3/addons/
+      - name: Android şablonu, düzenleyici ayarları, sürüm
         run: |
-          # İndirilemez ya da yüklenemezse oyun satın almasız derlenir: TamSurum.magaza "" kalır, kilit hiç görünmez.
-          mkdir -p /tmp/mt && cd /tmp/mt
-          R=godot-sdk-integrations/godot-meta-toolkit
-          gh api "repos/$R/releases?per_page=8" --jq '.[] | [.tag_name, .prerelease, (.assets|map(.name)|join(","))] | @tsv' > /tmp/mt.txt 2>&1 || echo "sürüm listesi alınamadı" >> /tmp/mt.txt
-          TAG=${META_TOOLKIT:-$(gh api "repos/$R/releases?per_page=8" --jq '[.[]|select(.assets|map(.name)|any(endswith(".zip")))][0].tag_name' 2>/dev/null || true)}
-          echo "seçilen: $TAG" >> /tmp/mt.txt
-          if [ -n "$TAG" ] && gh release download "$TAG" -R $R -p "*.zip" >> /tmp/mt.txt 2>&1; then
-            ls -la | tee -a /tmp/mt.txt; for z in *.zip; do unzip -q -o "$z"; done
-            E=$(find . -name "*.gdextension" -path "*addons*" | grep -vi openxr | head -1); echo "gdextension: $E" | tee -a /tmp/mt.txt
-            if [ -n "$E" ]; then A=$(dirname "$E"); cp -r "$A" "$GITHUB_WORKSPACE/km3/addons/"; cat "$E" | head -30 | tee -a /tmp/mt.txt; fi
-            ls "$GITHUB_WORKSPACE/km3/addons" | tee -a /tmp/mt.txt
-          else echo "Meta Toolkit indirilemedi: satın almasız derlenir" | tee -a /tmp/mt.txt; fi
-          cat /tmp/mt.txt
-      - name: Android derleme şablonu, düzenleyici ayarları, sürüm
-        run: |
-          set -e
+          set -euo pipefail
           cd km3
-          mkdir -p android/build
-          unzip -q -o ~/.local/share/godot/export_templates/${GODOT}.stable/android_source.zip -d android/build
-          echo "${GODOT}.stable" > android/.build_version
-          touch android/build/.gdignore
-          keytool -genkeypair -v -keystore ~/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" >/dev/null
-          mkdir -p ~/.config/godot
-          cat > ~/.config/godot/editor_settings-${GODOT}.tres <<EOT
+          mkdir -p android/build ~/.config/godot
+          unzip -q -o ~/.local/share/godot/export_templates/$GODOT.stable/android_source.zip -d android/build
+          echo "$GODOT.stable" > android/.build_version; touch android/build/.gdignore
+          keytool -genkeypair -keystore ~/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          cat > ~/.config/godot/editor_settings-${GODOT%.*}.tres <<EOT
           [gd_resource type="EditorSettings" format=3]
 
           [resource]
@@ -76,37 +71,65 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOT
-          sed -i 's/^version\/code=.*/version\/code=${{ inputs.version_code }}/; s/^version\/name=.*/version\/name="${{ inputs.version_name }}"/; s/^package\/unique_name="com.anduv.kaptanmecit3"/package\/unique_name="${{ inputs.package }}"/' export_presets.cfg
+          sed -i "s/^version\/code=.*/version\/code=$KOD/; s/^version\/name=.*/version\/name=\"$AD\"/" export_presets.cfg
           grep -nE "^(version|package/unique_name)" export_presets.cfg
+          # Godot 4.7'de göz takipli netleştirme varsayılan açık ve göz takibi izni istetir; oyun kullanmıyor
+          sed -i 's/^\[xr\]$/[xr]\nopenxr\/foveation_eye_tracked=false\nopenxr\/extensions\/eye_gaze_interaction=false/' project.godot
+          grep -q '^openxr/foveation_eye_tracked=false$' project.godot
       - name: İçe aktar ve dışa aktar
         run: |
-          set -o pipefail
-          cd km3
-          cat /tmp/mt.txt > /tmp/gunluk.txt 2>/dev/null || true
-          ~/godot/godot --headless --path . --import 2>&1 | tail -20 | tee -a /tmp/gunluk.txt || true
-          ~/godot/godot --headless --path . --import 2>&1 | tail -5 | tee -a /tmp/gunluk.txt || true
-          mkdir -p ../build
-          ~/godot/godot --headless --path . --export-release "Quest" ../build/km3-quest.apk 2>&1 | tee -a /tmp/gunluk.txt || true
-          ls -la ../build | tee -a /tmp/gunluk.txt
-          find android/build/build/outputs -name "*.apk" 2>/dev/null | tee -a /tmp/gunluk.txt || true
-          echo "--- APK içinde Meta Toolkit / Platform SDK:" | tee -a /tmp/gunluk.txt
-          unzip -l ../build/km3-quest.apk | grep -iE "meta_toolkit|ovrplatform|platformsdk" | tee -a /tmp/gunluk.txt || echo "YOK: satın alma bu derlemede çalışmaz" | tee -a /tmp/gunluk.txt
-          test -f ../build/km3-quest.apk
-      - name: Günlüğü km3-gunluk dalına yaz
+          set -euo pipefail
+          chmod +x ~/godot/godot; cd km3; mkdir -p ../build
+          for i in 1 2; do ~/godot/godot --headless --path . --import > ../build/ice-aktar-$i.txt 2>&1 || true; done
+          ~/godot/godot --headless --path . --export-release Quest ../build/km3-quest.apk > ../build/disa-aktar.txt 2>&1 || true
+          tail -40 ../build/disa-aktar.txt; test -s ../build/km3-quest.apk
+      - name: APK denetimi
+        run: |
+          set -euo pipefail
+          dur() { echo "::error::$1"; exit 1; }
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); A=build/km3-quest.apk
+          "$BT/aapt" dump badging $A > build/kunye.txt; "$BT/aapt" dump xmltree $A AndroidManifest.xml > build/manifest.txt
+          grep -m1 '^package:' build/kunye.txt; grep -iE 'sdkVersion|targetSdk' build/kunye.txt
+          grep -q "^package: name='com.anduv.kaptanmecit3' versionCode='$KOD' versionName='$AD'" build/kunye.txt || dur "Paket adı, sürüm ya da kod beklenenden farklı"
+          I=$(sed -nE "s/^uses-permission: name='([^']+)'.*/\1/p" build/kunye.txt | grep -vE '^org\.khronos\.openxr\.permission\.OPENXR(_SYSTEM)?$' || true)
+          [ -z "$I" ] || dur "Beklenmeyen izin: $(echo $I)"
+          ! grep -q eye_tracking build/manifest.txt || dur "Manifestte göz takibi var"
+          unzip -l $A > build/icerik.txt
+          for k in libgodot_android.so libgodotopenxrvendors.so libopenxr_loader.so libgodot_meta_toolkit.so libovrplatformloader.so; do
+            grep -q "lib/arm64-v8a/$k" build/icerik.txt || dur "$k pakette yok"
+          done
+          grep -q com.oculus.intent.category.VR build/manifest.txt || dur "Manifestte VR kategorisi yok"
+          grep -q com.oculus.supportedDevices build/manifest.txt || dur "Manifestte desteklenen Quest modelleri yok"
+      - uses: actions/upload-artifact@v4
         if: always()
+        with: { name: km3-quest, path: build, retention-days: 7 }
+  imzala:
+    if: github.event_name == 'workflow_dispatch'
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: "${{ inputs.commit }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: km3-quest, path: build }
+      - name: Meta uygulama numarası kayıttakiyle aynı
         run: |
-          mkdir -p /tmp/g && cp /tmp/gunluk.txt /tmp/g/ 2>/dev/null || echo yok > /tmp/g/gunluk.txt; cd /tmp/g
-          git init -q -b km3-gunluk && git config user.name gha && git config user.email gha@x && git add . && git commit -qm gunluk
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" km3-gunluk
-      - name: İmzala (Secrets'taki Quest anahtarıyla; anahtar yoksa imzasız kalır)
-        env: { K: "${{ secrets.QUEST_KM3_KEYSTORE_B64 }}", P: "${{ secrets.QUEST_KM3_KEYSTORE_PASS }}" }
-        run: bash araclar/imzala.sh apk build/km3-quest.apk /tmp/imzali.apk
-      - name: Yayınla
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          T=km3-${{ inputs.version_name }}-${{ inputs.version_code }}-${{ github.run_number }}
-          F="/tmp/kaptan-mecit-3-${{ inputs.version_name }}-${{ inputs.version_code }}-unsigned.apk"
-          cp build/km3-quest.apk "$F"
-          S="${F%-unsigned.apk}-imzali.apk"; [ -f /tmp/imzali.apk ] && cp /tmp/imzali.apk "$S" || S=""
-          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          gh release create "$T" -R "${{ github.repository }}" --title "Kaptan Mecit 3 Quest ${{ inputs.version_name }} (${{ inputs.version_code }})" --notes "Meta Quest APK: -imzali.apk Meta'ya yüklenir (GitHub Secrets'taki anahtarla imzalandı); -unsigned.apk yedek" "$F" "$BT/lib/apksigner.jar" $S
+          set -euo pipefail
+          B=$(curl -fsS https://raw.githubusercontent.com/emreanduv/emreanduv-tamga-yolu/main/ortak/quest-onay.json | python3 -c 'import json,sys; print(json.load(sys.stdin)["com.anduv.kaptanmecit3"]["uygulama"])')
+          O=$(sed -nE 's/^const META_APP := "([0-9]+)"$/\1/p' km3/motor/tam_surum.gd)
+          [ -n "$O" ] && [ "$O" = "$B" ] || { echo "::error::Oyundaki Meta numarası '$O', kayıttaki '$B'"; exit 1; }
+      - name: İmzala, denetle, Releases'a koy
+        uses: emreanduv/emreanduv-tamga-yolu/.github/actions/quest-paket@main
+        with:
+          apk: build/km3-quest.apk
+          ad: kaptan-mecit-3
+          baslik: Kaptan Mecit 3
+          paket: com.anduv.kaptanmecit3
+          surum: ${{ inputs.version_name }}
+          kod: ${{ inputs.version_code }}
+          kaynak: ${{ inputs.commit }}
+          anahtar: ${{ secrets.QUEST_KM3_KEYSTORE_B64 }}
+          sifre: ${{ secrets.QUEST_KM3_KEYSTORE_PASS }}

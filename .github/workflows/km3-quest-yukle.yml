@@ -1,0 +1,22 @@
+name: Kaptan Mecit 3 (Meta Quest'e yükle)
+# Yalnız elle, Emre'nin "tamam" dediği sürüm için. Uygulama numarası, imza, sürüm kodu ve onay ortak/quest-onay.json'dan (tamga-yolu) denetlenir. Ortak akış: emreanduv/emreanduv-tamga-yolu quest-yukle.yml (sır ya da paket eksikse kırmızı).
+on:
+  workflow_dispatch:
+    inputs:
+      etiket: { description: "Releases etiketi (quest-...)", required: true }
+      surum: { description: "Sürüm adı (paketle aynı olmalı)", required: true }
+      kanal: { description: "Meta kanalı (LIVE herkese açılır)", type: choice, options: [ALPHA, BETA, RC, LIVE], default: ALPHA }
+      not: { description: "İngilizce sürüm notu", default: "Improvements and fixes." }
+permissions:
+  contents: write # gönderilen sürüme işaret konur
+jobs:
+  yukle:
+    uses: emreanduv/emreanduv-tamga-yolu/.github/workflows/quest-yukle.yml@main
+    with:
+      etiket: ${{ inputs.etiket }}
+      paket: com.anduv.kaptanmecit3
+      surum: ${{ inputs.surum }}
+      kanal: ${{ inputs.kanal }}
+      not: ${{ inputs.not }}
+    secrets:
+      META_APP_SECRET: ${{ secrets.META_APP_SECRET_KM3 }}
