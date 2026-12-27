@@ -127,7 +127,7 @@ for x in (ev or {}).get('data',[]):
     if d and d.get('data'): src=d['data']['attributes']; break
 if src:
     attrs={k:src.get(k) for k in ('contactFirstName','contactLastName','contactPhone','contactEmail')}
-    attrs.update({'demoAccountRequired':False,'notes':'Kaptan Mecit is a fully offline top-down football game. Drag on the left half of the screen to run; use the PASS and SHOOT buttons (they become SELECT and SLIDE when the opponent has the ball). No login, no ads, no in-app purchases, no data collection. Stadium boards only show names of public-benefit institutions as decoration.'})
+    attrs.update({'demoAccountRequired':False,'notes':'Kaptan Mecit is a fully offline top-down football game. Drag on the left half of the screen to run; use the PASS and SHOOT buttons (they become SELECT and SLIDE when the opponent has the ball). No login, no ads, no data collection. In-app purchase: one non-consumable product, com.anduv.kaptanmecit.tamsurum (Full Version). Quick matches are always free; in league mode the first 38 league weeks of a career are free, then the Full Version is offered between matchdays, never during a match. Cups need the Full Version. Stadium boards only show our own games and our own social media and music accounts.'})
     d=api('GET',f'v1/appStoreVersions/{VID}/appStoreReviewDetail')
     if d and d.get('data'):
         r=api('PATCH',f'v1/appStoreReviewDetails/{d["data"]["id"]}',{'data':{'type':'appStoreReviewDetails','id':d['data']['id'],'attributes':attrs}})
