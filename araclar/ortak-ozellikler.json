@@ -3,7 +3,7 @@
   "ozellikler": [
     {
       "ad": "Menajer kamerası (FM2010 3B maç görünümü)",
-      "durum": "esit",
+      "durum": "uymaz",
       "km": [
         "km3/ana.gd",
         "\"Menajer\""
@@ -11,7 +11,8 @@
       "cbm": [
         "src/mac/modern.js",
         "'Menajer'"
-      ]
+      ],
+      "not": "Uymaz (Emre, 25 Ara 2026): CBM'de 3B (Modern) görünüm iPhone'da maç sırasında oyunu kapattığı için kaldırıldı (legend-heads #68); Menajer kamerası ve src/mac/modern.js onunla gitti, maçlar hep Klasik. Menajer oyunu bakışının iki oyundaki ortak karşılığı aşağıdaki 'FM2010 2B saha' satırıdır. KM'de 3B Menajer kamerası sürer."
     },
     {
       "ad": "Dakika:saniye maç saati",
