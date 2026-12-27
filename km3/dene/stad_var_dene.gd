@@ -11,6 +11,7 @@ func _bekle(sn: float) -> void:   # gerçek zaman (başsız koşuda kareler hız
 	await create_timer(sn).timeout
 
 func _initialize() -> void:
+	seed(38)   # hangi parça ve anons çalacağı sabit
 	var S := StadMuzik.new(); root.add_child(S)
 	await process_frame
 	# 1) çalarken VAR → kısılır → iptal → susar, anons kuyruğu boşalır
