@@ -1,10 +1,11 @@
-name: App Store durumu / incelemeye gönder
+name: App Store durumu (göndermez)
+# İncelemeye gönderim burada yok: malazgirt-akincilari > magaza-gonder. Herhangi bir istek hata verirse iş kırmızı biter.
 on:
   workflow_dispatch:
     inputs:
       bundle: { description: "Paket kimliği (hepsi: bütün uygulamalar)", default: "com.championchess.manager" }
-      kip: { description: "durum, bagla, gonder ya da iptal", default: "durum" }
-      version: { description: "Gönderilecek sürüm (gonder için)", required: false, default: "" }
+      kip: { description: "durum, bagla ya da iptal", default: "durum" }
+      version: { description: "Sürüm (bagla için; boşsa hazırlanan)", required: false, default: "" }
 permissions:
   contents: write
 env:
