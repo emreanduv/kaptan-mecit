@@ -17,4 +17,7 @@ func _init() -> void:
 			elif M.state == "play" and M.set_piece == null and M.ball.owner != null and i > 30:
 				break
 	print("DURAN ornek=", ornek, " ihlal=", hata)
+	if not (ornek > 0): hata += 1; print("  HATA hiç duran top örneği yok")
+	if not (hata == 0): hata += 1; print("  HATA rakip 9,15 m içine girdi")
+	print("SON-SONUC hata=%d" % hata)
 	quit()

@@ -69,4 +69,5 @@ func _init() -> void:
 	_h(str(_bul(v2, "tr2", "tr2-1").get("ad", "")) == "Benim 2. Lig Kulübüm", "2. lig düzenlemesi uygulanmadı")
 	Duzen.hepsini_sifirla()
 	print("duzen_anahtar_dene: ", "TAMAM" if hata == 0 else "%d HATA" % hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata else 0)

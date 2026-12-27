@@ -112,4 +112,5 @@ func _init() -> void:
 		L.sil()
 	var K := Lig.new(veri); _h(not K.is_hayati_acik, "denemede iş hayatı varsayılan açık")
 	print("iş hayatı: hata=", hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata > 0 else 0)

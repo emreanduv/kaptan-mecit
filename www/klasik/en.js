@@ -13,12 +13,15 @@
   document.documentElement.lang='en';
 
   var D=[
+  ['Bir Mr. Anduv! yapımıdır.','Made by Mr. Anduv!'],
   // Tam Sürüm
   ['★ TAM SÜRÜM','★ FULL VERSION'],['TAM SÜRÜM','FULL VERSION'],['SATIN ALIMI GERİ YÜKLE','RESTORE PURCHASE'],
   ["Kupalar Tam Sürüm'le açılır.",'Cups unlock with the Full Version.'],
-  ["Sezonun ilk yarısı bitti. Sezonun kalanı, sonraki sezonlar ve kupalar Tam Sürüm'le açılır; kariyerin kayıtlı, kaldığın yerden sürer.",'The first half of the season is over. The rest of the season, later seasons and cups unlock with the Full Version; your career is saved and continues where you left off.'],
+  ["Ligin devamı, yeni sezonlar ve kupalar Tam Sürüm'le açılır; kariyerin kayıtlı, kaldığın yerden sürer.",'The rest of the league, new seasons and cups unlock with the Full Version; your career is saved and continues where you left off.'],
+  ["Ligin devamı, yeni sezonlar ve kupalar Tam Sürüm'le açılır.",'The rest of the league, new seasons and cups unlock with the Full Version.'],['Hızlı maç her zaman ücretsiz.','Quick matches are always free.'],
+  ['EMİN MİSİN? KARİYERİN SİLİNİR','SURE? YOUR CAREER WILL BE DELETED'],['Yeni kariyer için bir daha bas','Press again to start a new career'],
   ['Tek seferlik ödeme, reklam yok.','One-time payment, no ads.'],['tek seferlik','one-time'],['reklam yok','no ads'],
-  ['Tam Sürüm açık. Teşekkürler!','Full Version unlocked. Thank you!'],['Sezonun tamamı, sonraki sezonlar ve kupalar. Tek seferlik','The whole season, later seasons and cups. One-time'],
+  ['Tam Sürüm açık. Teşekkürler!','Full Version unlocked. Thank you!'],['Tek seferlik','One-time'],
   ['Mağaza açılıyor…','Opening the store…'],['Satın alım aranıyor…','Looking for your purchase…'],['Tam Sürüm açıldı. Teşekkürler!','Full Version unlocked. Thank you!'],
   ['Tam Sürüm geri yüklendi.','Full Version restored.'],['Satın alma tamamlanmadı.','The purchase was not completed.'],['Bu hesapta Tam Sürüm bulunamadı.','No Full Version found on this account.'],
   ['Oyun hiçbir veri toplamaz. Kariyerin, ayarların ve rehber ilerlemen yalnız bu cihazda durur; Tam Sürüm hakkın silinmez.','The game collects no data. Your career, settings and tips progress stay on this device only; your Full Version is kept.'],
@@ -33,7 +36,7 @@
   // kupalar
   ['KUPALAR','CUPS'],['🏆 Kupalar','🏆 Cups'],['Bir kıta kupası ya da Kıtalar Arası Kupa seç, kulübünle tek maçlık elemelerde finale yürü. Berabere biterse uzatma ve penaltılar var. Maçı oynayabilir ya da simüle edebilirsin.','Pick a continental cup or the Intercontinental Cup and march to the final in single-match knockouts. Extra time and penalties if level. Play the match or simulate it.'],['Kıta kupaları · Kıtalar Arası Kupa','Continental cups · Intercontinental Cup'],['Kupanı ve kulübünü seç','Pick your cup and club'],['KUPA','CUP'],
   ['Yıldızlar Kupası','Stars Cup'],['Kondor Kupası','Condor Cup'],['Kuzey Yıldızı Kupası','North Star Cup'],['İpek Yolu Kupası','Silk Road Cup'],['Savana Kupası','Savanna Cup'],['Kıtalar Arası Kupa','Intercontinental Cup'],
-  ['ŞAMPİYONLAR LİGİ','LEAGUE OF CHAMPIONS'],['KONDOR KUPASI','CONDOR CUP'],['KUZEY YILDIZI KUPASI','NORTH STAR CUP'],['İPEK YOLU KUPASI','SILK ROAD CUP'],['SAVANA KUPASI','SAVANNA CUP'],['KITALAR ARASI KUPA','INTERCONTINENTAL CUP'],
+  ['KONDOR KUPASI','CONDOR CUP'],['KUZEY YILDIZI KUPASI','NORTH STAR CUP'],['İPEK YOLU KUPASI','SILK ROAD CUP'],['SAVANA KUPASI','SAVANNA CUP'],['KITALAR ARASI KUPA','INTERCONTINENTAL CUP'],
   ['Güney Amerika','South America'],['Kuzey Amerika','North America'],['Dünya','World'],
   ['tek maçlık eleme, berabere biterse uzatma ve penaltılar','single-match knockout, extra time and penalties if level'],['kıta kupalarının en güçlü kulüpleri','the strongest clubs of the continental cups'],
   ['KUPAYA BAŞLA','START THE CUP'],['MAÇI SİMÜLE ET','SIMULATE MATCH'],['KUPAYI BIRAK','QUIT THE CUP'],['YENİ KUPA','NEW CUP'],['EMİN MİSİN? KUPA SİLİNİR · BİR DAHA BAS','SURE? THE CUP WILL BE DELETED · TAP AGAIN'],
@@ -143,7 +146,9 @@
     var t=s.trim(),r;
     if(esle.has(t))r=s.replace(t,esle.get(t));
     else{
-      r=s.replace(/(\d+)\. (hafta|HAFTA)/g,function(x,n,h){return (h==='HAFTA'?'WEEK ':'week ')+n})
+      r=s.replace(/İlk (\d+) lig maçı ücretsizdi, hepsini oynadın!/g,'You played all $1 free league matches!')
+         .replace(/Kariyerin ilk (\d+) lig maçı ücretsiz \(simüle ettiklerin de sayılır\)\./g,'The first $1 league matches of your career are free (simulated ones count too).')
+         .replace(/(\d+)\. (hafta|HAFTA)/g,function(x,n,h){return (h==='HAFTA'?'WEEK ':'week ')+n})
          .replace(/(\d+)\. sıra/g,function(x,n){return n+(n%10==1&&n%100!=11?'st':n%10==2&&n%100!=12?'nd':n%10==3&&n%100!=13?'rd':'th')+' place'})
          .replace(/(\d+)\. bitirdim/g,function(x,n){return 'finished '+n+(n%10==1&&n%100!=11?'st':n%10==2&&n%100!=12?'nd':n%10==3&&n%100!=13?'rd':'th')});
       r=r.replace(desen,function(x){return esle.get(x)});
@@ -153,11 +158,12 @@
   }
   window.kmCevir=cevir;
 
-  var TH={O:'P',G:'W',B:'D',M:'L',AV:'GD',P:'Pts'};
+  var TH={O:'P',G:'W',B:'D',M:'L',AV:'GD',P:'Pts'},FORM={G:'W',B:'D',M:'L'},basligi=new WeakSet();
   var OZ=['title','aria-label','placeholder'];
   function dugum(n){
     if(n.nodeType===3){var p=n.parentNode;if(p&&(p.nodeName==='SCRIPT'||p.nodeName==='STYLE'))return;
-      if(p&&p.nodeName==='TH'&&TH[n.nodeValue]){n.nodeValue=TH[n.nodeValue];return}
+      if(p&&p.nodeName==='TH'&&TH[n.nodeValue]){if(!basligi.has(n)){basligi.add(n);n.nodeValue=TH[n.nodeValue]}return}   /* O → P bir daha P → Pts olmasın */
+      if(p&&p.nodeName==='B'&&p.parentNode&&p.parentNode.className==='form'){if(!basligi.has(n)&&FORM[n.nodeValue]){basligi.add(n);n.nodeValue=FORM[n.nodeValue]}return}
       var c=cevir(n.nodeValue);if(c!==n.nodeValue)n.nodeValue=c;return}
     if(n.nodeType!==1||n.nodeName==='SCRIPT'||n.nodeName==='STYLE')return;
     OZ.forEach(function(a){var v=n.getAttribute(a);if(v){var c=cevir(v);if(c!==v)n.setAttribute(a,c)}});

@@ -3,7 +3,7 @@
   "ozellikler": [
     {
       "ad": "Menajer kamerası (FM2010 3B maç görünümü)",
-      "durum": "esit",
+      "durum": "uymaz",
       "km": [
         "km3/ana.gd",
         "\"Menajer\""
@@ -11,7 +11,8 @@
       "cbm": [
         "src/mac/modern.js",
         "'Menajer'"
-      ]
+      ],
+      "not": "Uymaz (Emre, 25 Ara 2026): CBM'de 3B (Modern) görünüm iPhone'da maç sırasında oyunu kapattığı için kaldırıldı (legend-heads #68); Menajer kamerası ve src/mac/modern.js onunla gitti, maçlar hep Klasik. Menajer oyunu bakışının iki oyundaki ortak karşılığı aşağıdaki 'FM2010 2B saha' satırıdır. KM'de 3B Menajer kamerası sürer."
     },
     {
       "ad": "Dakika:saniye maç saati",
@@ -22,7 +23,7 @@
       ],
       "cbm": [
         "src/mac/egik.js",
-        "FM2010 saati"
+        "ss\\(sn % 60\\)"
       ]
     },
     {
@@ -284,8 +285,7 @@
     },
     {
       "ad": "10 kayıt yuvası (FM gibi)",
-      "durum": "bekliyor",
-      "son": "2026-12-30",
+      "durum": "esit",
       "km": [
         "km3/motor/kariyer.gd",
         "const SAYI := 10"
@@ -294,7 +294,7 @@
         "src/ui/kayitlarEkran.js",
         "YUVA_SAYI"
       ],
-      "not": "Emre: 'kayıtlar sınırsız birikiyor, 10 slot olsun' (CBM 4.29.6, legend-heads #32, 23 Ara 2026). KM'de 3 kariyer yuvası var (G148); 10'a çıkması KARİYERLER ekranının telefonda kaydırılması ve VR satırlarıyla birlikte yapılır (Issue)."
+      "not": "Emre: 'kayıtlar sınırsız birikiyor, 10 slot olsun' (CBM 4.29.6, legend-heads #32, 23 Ara 2026). KM'de G148 kariyer yuvaları 3'ten 10'a çıktı (26 Ara 2026, Issue #112): KARİYERLER kartları telefonda kayar, VR'da iki sütun; eski 3 yuvalı kayıtlar aynen açılır."
     },
     {
       "ad": "Oyuncu profili özelliklerle açılır (FM2010) · telefonda FM2010 düzeni",
@@ -318,7 +318,7 @@
       ],
       "cbm": [
         "src/mac/egik.js",
-        "FM2010 2B saha"
+        "cbm-2b"
       ],
       "not": "CBM 4.29.9 Klasik görünümde varsayılan. KM3'te 8. kamera \"2B saha\": tepeden ortografik, forma renginde numaralı daireler (topu süren sarı halkalı, adı yazılı)."
     },
@@ -334,6 +334,180 @@
         "Ekran ölçeği"
       ],
       "not": "CBM 4.29.10'da. KM3'te mola ekranında aynı satır (content_scale_size; yalnız PC ve masaüstü tarayıcı, telefonda gizli)."
+    },
+    {
+      "ad": "Genel bakış tek bakışta: sağlık ekibi kartı",
+      "durum": "esit",
+      "km": [
+        "km3/arayuz/lig_ekran.gd",
+        "func _saglik_panel"
+      ],
+      "cbm": [
+        "src/ui/ekranlar.js",
+        "Sağlık ekibi"
+      ],
+      "not": "CBM 4.29.7: telefonda sıradaki maç, puan, gelen kutusu, camia ve sağlık önde, ayrıntılar düğmede. KM'nin Genel bakışında maç, karar, bu hafta, camia/yönetim ve puan zaten vardı; eksik olan sağlık kartı 24 Ara 2026'da eklendi (saglik_karti_dene). KM'de finans/kadro/yıldızlar Genel bakışta olmadığı için 'ayrıntılar' düğmesine gerek yok."
+    },
+    {
+      "ad": "Gelen kutusu: bilgi haberi sayaç şişirmez, yalnız karar düşen öne çıkar",
+      "durum": "esit",
+      "km": [
+        "km3/arayuz/lig_ekran.gd",
+        "KARAR BEKLİYOR"
+      ],
+      "cbm": [
+        "src/core/posta.js",
+        "okunmuş gelir"
+      ],
+      "not": "CBM 4.29.8. KM'de okunmamış sayacı ve Devam'ı durduran posta yok: haberler salt akış, oyuncuya karar düşen işler Genel bakışta 'KARAR BEKLİYOR' kartında."
+    },
+    {
+      "ad": "Kurgu kurum ve turnuva adları (marka denetimi G162)",
+      "durum": "esit",
+      "km": [
+        "km3/motor/lig.gd",
+        "Milletler Kupas"
+      ],
+      "cbm": [
+        "src/core/milli.js",
+        "Milletler Kupa"
+      ],
+      "not": "CBM 4.29.11 ve KM beta (b968625). İki taraf da araclar/marka-denetimi.py ile 0 bulgu (24 Ara 2026)."
+    },
+    {
+      "ad": "Tablette yana kayma yok · Android sistem yazı boyutu sayfayı büyütmez",
+      "durum": "uymaz",
+      "km": [
+        "km3/project.godot",
+        "stretch"
+      ],
+      "cbm": [
+        "src/ui/cbm4.css",
+        "overflow-x"
+      ],
+      "not": "CBM 4.29.11 (WebView/DOM sorunu: overflow-x ve textZoom 100). KM Godot ile çizilir; WebView ve sistem yazı boyutu etkisi yok, ölçeği Godot'nun stretch ayarı verir."
+    },
+    {
+      "ad": "Android geri tuşu oyunu sorusuz kapatmaz (G158)",
+      "durum": "esit",
+      "km": [
+        "km3/ana.gd",
+        "NOTIFICATION_WM_GO_BACK_REQUEST"
+      ],
+      "cbm": [
+        "src/main.js",
+        "mrGeri"
+      ],
+      "not": "CBM 4.29.11 (legend-heads 57bc380). KM 25 Ara 2026 (claude/km-geri-tusu): MainActivity window.mrGeri() sorar (ortak/geri-tusu-yay.py); KM3 kendisi karşılar: pencere kapanır, lig ekranında bir adım geri, maçta mola / moladan maça, ana menüde kabukta oyun seçimine (orada 'Oyundan çıkılsın mı?'), Klasik ve Kafa Topu sayfalarında ortak geri-tusu.js sorusu. Deneme km3/dene/geri_tusu_dene.gd."
+    },
+    {
+      "ad": "Ayarlar'da da Arkadaşına öner (G160)",
+      "durum": "esit",
+      "km": [
+        "km3/arayuz/mola.gd",
+        "\"Arkadaşına öner\"\\]"
+      ],
+      "cbm": [
+        "src/ui/ayarlar.js",
+        "Arkadaşına öner"
+      ],
+      "not": "KM3'te ayarlar mola ekranının satırlarında (Müzik, Ses efektleri, Grafik, Ekran ölçeği); Arkadaşına öner bunların altına 25 Ara 2026'da girdi, ana menüdeki düğme de duruyor."
+    },
+    {
+      "ad": "Tema: Sistem / Aydınlık / Koyu (G125)",
+      "durum": "bekliyor",
+      "son": "2026-12-31",
+      "km": [
+        "km3/ana.gd",
+        "Tema"
+      ],
+      "cbm": [
+        "src/ui/ayarlar.js",
+        "'sistem'"
+      ],
+      "not": "CBM 4.29.11 (legend-heads 3c3f40b). KM3 menü/mola panelleri sabit açık; Tema satırı (Sistem cihazın açık/koyu ayarını izler, maç sahnesi kendi ışığında) kaptan-mecit Issue'su."
+    },
+    {
+      "ad": "Maç içinde değişen hava (G131)",
+      "durum": "bekliyor",
+      "son": "2026-12-31",
+      "km": [
+        "km3/ana.gd",
+        "func _hava"
+      ],
+      "cbm": [
+        "src/core/hava.js",
+        "export function havaUret"
+      ],
+      "not": "CBM 24 Ara 2026 (legend-heads bd30d16, Klasik görünüm). Ortak küme: 3B çizim + maç motoru; KM3'te yağmur/kar/bulut ve ıslak zemin CBM'in Modern görünümüne de kendiliğinden girer (dis_mac hava bilgisini CBM'den almalı). Issue."
+    },
+    {
+      "ad": "Bilet fiyatı / maç günü geliri (G132)",
+      "durum": "bekliyor",
+      "son": "2026-12-31",
+      "km": [
+        "km3/motor/lig.gd",
+        "func bilet_kademe"
+      ],
+      "cbm": [
+        "src/core/finans.js",
+        "export const BILET"
+      ],
+      "not": "CBM 24 Ara 2026 (legend-heads ee3dee6): beş kademe, doluluk ↔ fiyat ↔ taraftar nabzı. KM lig modunda bilet geliri kendiliğinden (bilet_geliri), fiyat seçimi yok. Issue."
+    },
+    {
+      "ad": "Duran top tahtası (G130)",
+      "durum": "bekliyor",
+      "son": "2026-12-31",
+      "km": [
+        "km3/motor/taktik.gd",
+        "duran"
+      ],
+      "cbm": [
+        "src/mac/motor.js",
+        "function duranPlan"
+      ],
+      "not": "CBM 24 Ara 2026 (legend-heads 60b071a): korner/serbest vuruş bölgesi, hedef oyuncu, koşu. KM'de topu oyuncu kullanır; karşılığı takım arkadaşlarının duran topta tahtadaki bölgelere koşması (lig taktiği). Issue."
+    },
+    {
+      "ad": "Oyuncu kartında Kulübe geliş (bonservis, taksit, satış payı)",
+      "durum": "uymaz",
+      "km": [
+        "",
+        ""
+      ],
+      "cbm": [
+        "src/ui/ekranlar.js",
+        "Kulübe geliş"
+      ],
+      "not": "CBM 4.29.12. KM'de transfer piyasası ve bonservis defteri yok; lig modu transfer alırsa karşılığı eklenir."
+    },
+    {
+      "ad": "Kara kutu: beklenmedik kapanmadan sonra hata raporu",
+      "durum": "bekliyor",
+      "son": "2027-01-01",
+      "km": [
+        "km3/arayuz/ana.gd",
+        "kara_kutu"
+      ],
+      "cbm": [
+        "src/core/karaKutu.js",
+        "kkKesinti"
+      ],
+      "not": "CBM 4.29.12 (maç içi iz, 'Maç yarıda kesildi' + Bize yaz). KM3'te maç dakikası/ekran izi user:// dosyasına yazılır, açılışta sorulur."
+    },
+    {
+      "ad": "Ayarlar standardı: Değişiklikleri kaydet + kaydetmeden çıkış sorusu (G162)",
+      "durum": "esit",
+      "km": [
+        "km3/ana.gd",
+        "Değişiklikleri kaydet"
+      ],
+      "cbm": [
+        "src/ui/ayarlar.js",
+        "Değişiklikleri kaydet"
+      ],
+      "not": "CBM 25 Ara 2026 (legend-heads #57). KM3 Ayarlar'ı aynı düzene: seçim taslağa, değişen satır vurgulu, altta Vazgeç + Değişiklikleri kaydet (değişiklik yokken pasif), çıkışta Kaydet / Kaydetmeden çık. KM3 25 Ara 2026: ana menüde Ayarlar ekranı (Grafik, Ekran ölçeği, Müzik, Ses efektleri, Spiker, İzleme) Vazgeç + Değişiklikleri kaydet + Kaydetmeden çık ile."
     },
     {
       "ad": "3B (Modern) açıkken kapanma yakalanır, Klasik önerilir; telefonda hafif 3B çizim",

@@ -1,3 +1,4 @@
+# REGRESYON: sinir=60   (kare aracı: başsız çalışınca frame_post_draw gelmez, hiç bitmez; ekranlı çalıştırılır)
 # Deneme: kaleci plonjonu (Mixamo kaydı) beş anda yan yana; --kayma ile kayarak müdahale, --tutma ile göğse alma.
 # xvfb-run godot --path km3 -s dene/plonjon_dene.gd -- --ekran=x.png [--kayma|--tutma|--sag]
 extends SceneTree

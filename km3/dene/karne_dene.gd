@@ -31,4 +31,5 @@ func _init() -> void:
 	Dil.ayarla(false, false)
 	if Dil.kisa("FAS") != "FAS": hata += 1; print("HATA kısa TR")
 	print("karne_dene hata=", hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(hata)

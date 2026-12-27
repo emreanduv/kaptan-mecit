@@ -25,4 +25,9 @@ func _init() -> void:
 		maxd = maxf(maxd, Vector2(M.ball.x - c.x, M.ball.y - c.y).length())
 		if i >= 90 and donus < 0 and c.dy * -f > .9: donus = (i - 90) / 60.0
 	print("TOPAYAK kare_sicrama=%.2f m  en_uzak=%.2f m  donus_sn=%.2f" % [maxs, maxd, donus])
+	var hata := 0
+	if not (M.ball.owner == c): hata += 1; print("  HATA top ayaktan kaçtı")
+	if not (maxs < .5 and maxd < 1.5): hata += 1; print("  HATA top sıçrıyor ya da ayaktan uzaklaşıyor")
+	if not (donus >= 0.0 and donus < .6): hata += 1; print("  HATA oyuncu dönmüyor")
+	print("SON-SONUC hata=%d" % hata)
 	quit()

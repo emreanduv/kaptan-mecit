@@ -61,4 +61,5 @@ func _init() -> void:
 	_h(gid > 0 and gel > 0, "iki tür de görülmeli: giden %d, gelen %d" % [gid, gel])
 	_h(yal > 0, "yalanlama denenmedi")
 	print("söylentiler: %d (giden %d, gelen %d), yalanlama %d · hata=%d" % [top, gid, gel, yal, hata])
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata > 0 else 0)

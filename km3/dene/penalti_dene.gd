@@ -20,4 +20,8 @@ func _init() -> void:
 				if Vector2(dx, dy).length() < 9.0: hata += 1
 				if absf(q.y - gy) < M.BOXD and q.x > (M.PW - M.BOXW) / 2 and q.x < (M.PW + M.BOXW) / 2: kutu += 1
 	print("PENALTI ornek=", ornek, " cember_ihlal=", hata, " kutu_ihlal=", kutu)
+	hata += kutu
+	if not (ornek > 0): hata += 1; print("  HATA hiç penaltı örneği yok")
+	if not (hata == 0): hata += 1; print("  HATA penaltıda çember ya da ceza sahası ihlali")
+	print("SON-SONUC hata=%d" % hata)
 	quit()

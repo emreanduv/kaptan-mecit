@@ -13,4 +13,8 @@ func _init() -> void:
 			if M.state == "over": break
 		xg += M.ist.xg[0] + M.ist.xg[1]; gol += int(M.T[0].score) + int(M.T[1].score); sut += M.ist.sut[0] + M.ist.sut[1]
 	print("XG10 xg=", snappedf(xg, .01), " gol=", gol, " sut=", sut)
+	var hata := 0
+	if not (sut > 0 and gol > 0): hata += 1; print("  HATA şut ya da gol yok")
+	if not (xg > gol * .4 and xg < gol * 2.5): hata += 1; print("  HATA toplam xG gol sayısından çok uzak")
+	print("SON-SONUC hata=%d" % hata)
 	quit()

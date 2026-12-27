@@ -104,4 +104,5 @@ func _init() -> void:
 		var L3: Lig = Lig.new(veri)
 		_h(not L3.var_mi() and L3.arsiv_sezonlari().is_empty() and L3.arsiv_raporu().is_empty(), "silme")
 	print("arsiv_dene: hata=", hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata > 0 else 0)
