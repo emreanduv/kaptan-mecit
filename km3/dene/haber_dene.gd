@@ -46,4 +46,5 @@ func _init() -> void:
 		L.sil()
 	if golhaber == 0: hata += 1; print("HATA hiç gol lideri haberi yok")
 	print("haber_dene hata=", hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(hata)

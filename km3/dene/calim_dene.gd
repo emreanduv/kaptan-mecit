@@ -28,4 +28,8 @@ func _init() -> void:
 			if deneme == 0 and kayip: kayip_calim += 1
 			if deneme == 1 and kayip: kayip_duz += 1
 	print("CALIM basladi=%d/60  top_kaybi: calimla=%d/60 duz=%d/60" % [basla, kayip_calim, kayip_duz])
+	var hata := 0
+	if not (basla >= 30): hata += 1; print("  HATA çalım başlamıyor")
+	if not (kayip_calim < kayip_duz): hata += 1; print("  HATA çalımda top daha zor kaptırılmıyor")
+	print("SON-SONUC hata=%d" % hata)
 	quit()

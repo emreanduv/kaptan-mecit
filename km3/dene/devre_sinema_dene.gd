@@ -50,4 +50,5 @@ func _initialize() -> void:
 	await _dene(a, "tünel yürüyüşünde kulübe", 3.0)
 	await _dene(a, "havadan statta kulübe", 9.0)
 	print("devre arası sineması: hata=", hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata > 0 else 0)

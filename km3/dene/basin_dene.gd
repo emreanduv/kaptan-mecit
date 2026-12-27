@@ -93,4 +93,5 @@ func _init() -> void:
 	Dil.en = false
 	E.sil()
 	print("basin_dene: hata=%d" % hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(hata)

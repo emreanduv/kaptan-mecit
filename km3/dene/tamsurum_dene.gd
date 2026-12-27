@@ -94,4 +94,5 @@ func _dene() -> void:
 	_h(not TamSurum.alindi and m == "Bu hesapta Tam Sürüm satın alımı bulunamadı.", "boş geri yükle: " + m)
 	TamSurum.magaza = ""
 	print("tamsurum_dene hata=", hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata else 0)

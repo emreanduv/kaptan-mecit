@@ -112,4 +112,5 @@ func _init() -> void:
 		L.kip = "lig"; E.yenile()
 	E.queue_free()
 	print("lig menüsü: hata=%d" % hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata > 0 else 0)

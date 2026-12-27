@@ -37,4 +37,5 @@ func _init() -> void:
 	print("sezon sonu moral: ", L.moral(), " · şampiyon ", L.takim(int(L.d.sampiyon)).ad)
 	L.sil()
 	print("moral " + ("tamam" if hata == 0 else "HATA"))
+	print("SON-SONUC hata=%d" % hata)
 	quit(hata)

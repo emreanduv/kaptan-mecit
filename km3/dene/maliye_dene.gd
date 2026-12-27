@@ -116,4 +116,5 @@ func _init() -> void:
 	_h(Lig.para(12.44) == "12,4 mn €", "TR para " + Lig.para(12.44))
 	E.sil()
 	print("maliye_dene: hata=%d" % hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(hata)

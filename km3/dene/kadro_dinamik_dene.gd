@@ -90,4 +90,5 @@ func _init() -> void:
 		Dil.en = en
 		for i in L3.satirlar().size(): _h(L3.satir_metni(i).strip_edges() != "", "boş satır %d" % i)
 	print("kadro_dinamik_dene hata=%d" % hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata > 0 else 0)

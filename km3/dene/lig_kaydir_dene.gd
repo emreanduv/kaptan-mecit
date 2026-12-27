@@ -62,4 +62,5 @@ func _dene(a: Node, ad: String) -> void:
 
 func _bitir() -> void:
 	print("lig kaydırma: hata=", hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata else 0)

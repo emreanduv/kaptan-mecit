@@ -40,7 +40,7 @@ static func alt_lig_ekle(v: Dictionary) -> void:
 	v["_alt"] = true
 	Taktik.yukle()
 	var f := FileAccess.get_file_as_string("res://veri/altlig.json")
-	var j = JSON.parse_string(f) if f != "" else null
+	var j = JsonOku.metin(f) if f != "" else null
 	if j is Dictionary:
 		var var_olan := {}
 		for l in v.ligler: var_olan[str(l.id)] = true
@@ -104,7 +104,7 @@ func yukle() -> void:
 	mk_yukle()
 	d = {}
 	if not FileAccess.file_exists(KAYIT): return
-	var j = JSON.parse_string(FileAccess.get_file_as_string(KAYIT))
+	var j = JsonOku.dosya(KAYIT)
 	if typeof(j) != TYPE_DICTIONARY or int(j.get("surum", 0)) != SURUM: return
 	# bozuk / eski kayıt: lig ya da takım artık yoksa yok say
 	var li := int(j.get("lig", -1))
@@ -155,7 +155,7 @@ func _bellek_bosalt() -> void:
 	_orj_geri()
 
 # ---------- kariyer yuvaları (motor/kariyer.gd; 19 Ara 2026, Emre: "new game & load game geçişi olmalı") ----------
-# Ana menüden Lig · Kupalar açılınca secim = true: KARİYERLER ekranı (üç yuva). Satırlar: "Kariyer n" (aktifse devam,
+# Ana menüden Lig · Kupalar açılınca secim = true: KARİYERLER ekranı (on yuva). Satırlar: "Kariyer n" (aktifse devam,
 # doluysa yükle, boşsa yeni kariyer) ve "Kariyeri sil n" (iki dokunuş). Ekran ve VR aynı satırları kullanır.
 var secim := false
 var _sil_bekleyen := -1; var _sil_zaman := -10.0   # tek bekleyen silme onayı (Sil 1 → Sil 2 → Sil 1 silmez)
@@ -346,7 +346,7 @@ func gol_krali_metni() -> String:
 func gercek_fikstur(lig: int) -> Array:
 	var f := FileAccess.open("res://veri/fikstur.json", FileAccess.READ)
 	if f == null: return []
-	var j = JSON.parse_string(f.get_as_text())
+	var j = JsonOku.metin(f.get_as_text())
 	if not (j is Dictionary): return []
 	var lg: Dictionary = veri.ligler[lig]
 	var H: Array = j.get("ligler", {}).get(lg.id, [])
@@ -1172,6 +1172,17 @@ func sakatlik_metni() -> String:
 	for ad in sakatlar(): c.append("%s (%s, %s)" % [ad, sakatlik_adi(int(d.sak[ad][1])).to_lower(), _mac_metni(sakat_kalan(ad))])
 	return _hb("Sakat: ", "Injured: ") + ", ".join(c)
 
+# Genel bakış "Sağlık ekibi" kartı (CBM 4.29.7 karşılığı): [[ad, sakatlık türü, "N maç"], ...] dönüşü en uzun olan üstte
+func saglik_satirlari() -> Array:
+	var r: Array = []
+	if not var_mi(): return r
+	for ad in sakatlar(): r.append([str(ad), sakatlik_adi(int(d.sak[ad][1])), _mac_metni(sakat_kalan(ad)), sakat_kalan(ad)])
+	r.sort_custom(func(x, y): return int(x[3]) > int(y[3]) or (int(x[3]) == int(y[3]) and str(x[0]) < str(y[0])))
+	return r.map(func(x): return [x[0], x[1], x[2]])
+func saglik_ozet() -> String:
+	var n := sakatlar().size() if var_mi() else 0
+	return _hb("herkes sağlam", "all fit") if n == 0 else (_hb("%d sakat", "%d injured") % n)
+
 # haberler: w (1'den) haftasının sakatlık satırları; w == 0 sezon başı
 func sakatlik_haberleri(w: int) -> Array:
 	var r: Array = []
@@ -1369,7 +1380,7 @@ func yayin_sira_odemesi(s: int) -> float:   # sezon sonu sıralama ödemesi (s. 
 	var n: int = (d.takimlar as Array).size()
 	var pay := 1.0 if kural("yayin") else float(n - s + 1) / (float(n + 1) / 2.0)
 	return maas_butcesi() * .6 * YAYIN_PAY[2] * pay
-func yayin_kaynak() -> String: return "premierleague.com (50/25/25)" if _tk_lig() == "en" else _hb("tahmin (Premier League modeli)", "estimate (Premier League model)")
+func yayin_kaynak() -> String: return _hb("resmî lig dağıtımı (50/25/25)", "official league split (50/25/25)") if _tk_lig() == "en" else _hb("tahmin (İngiltere ligi modeli)", "estimate (English league model)")
 func bilet_geliri() -> float: return maas_butcesi() * .4 / maxf(1.0, hafta_sayisi() / 2.0) * (.55 + taraftar() / 133.0)   # nabız 60 → ≈1
 func _maliye_isle() -> void:   # haftanın sonunda (hafta_bitir; skorlar yazıldıktan sonra, hafta ilerlemeden)
 	var w := int(d.hafta); var k0 := kasa(); var k := k0
@@ -2068,7 +2079,7 @@ const MEDYA := ["Manşet Spor", "Gol Gazetesi", "Saha Kenarı TV", "Tribün Sesi
 func camia_veri() -> Dictionary:
 	if _camia.is_empty():
 		var f := FileAccess.get_file_as_string("res://veri/camia.json")
-		var j = JSON.parse_string(f) if f != "" else null
+		var j = JsonOku.metin(f) if f != "" else null
 		_camia = j if j is Dictionary else {"_": 1}
 	return _camia
 func _ck(i: int) -> String: return "%s-%s" % [str(takim(i).get("hl", lig_veri().get("id", ""))), str(takim(i).get("id", ""))]
@@ -3233,7 +3244,7 @@ func kupa_kaydet() -> void:
 func kupa_yukle() -> void:
 	kupa = {}
 	if not FileAccess.file_exists(KUPA_KAYIT): return
-	var j = JSON.parse_string(FileAccess.get_file_as_string(KUPA_KAYIT))
+	var j = JsonOku.dosya(KUPA_KAYIT)
 	if typeof(j) != TYPE_DICTIONARY or not j.has("esle"): return
 	kupa = j
 	if kupa_takim(kupa.ben).is_empty(): kupa = {}
@@ -3438,7 +3449,7 @@ func mk_var() -> bool: return not mk.is_empty()
 func mk_adaylar() -> Array:   # [[ad, mevki, ikinci, ca, kulüp, yaş], ...] yeteneğe göre
 	if _mk_aday.is_empty():
 		var f := FileAccess.get_file_as_string("res://veri/milli.json")
-		var j = JSON.parse_string(f) if f != "" else null
+		var j = JsonOku.metin(f) if f != "" else null
 		_mk_aday = j.get("aday", {}) if j is Dictionary else {"_": []}
 	return _mk_aday.get(str(mk.get("u", "")), []) if mk_var() else []
 func mk_takim() -> Dictionary:
@@ -3460,7 +3471,7 @@ func mk_kaydet() -> void:
 func mk_yukle() -> void:
 	mk = {}
 	if FileAccess.file_exists(MILLI_KAYIT):
-		var j = JSON.parse_string(FileAccess.get_file_as_string(MILLI_KAYIT))
+		var j = JsonOku.dosya(MILLI_KAYIT)
 		if j is Dictionary and j.has("u"): mk = j
 	if mk_var() and mk_takim().is_empty(): mk = {}   # bu ülke artık ilk 32'de değil
 	if mk_var(): _mk_uygula()
@@ -4120,7 +4131,7 @@ func kulup_kadro(i: int) -> Dictionary:   # öteki kulüplerin kadrosu (bize sat
 # Manager verisiyle aynı (tr, en, es, it, de, fr, nl, be, pt, br, sa); listede olmayan ligler: "tahmin" (1 Temmuz – 1 Eylül, 2 Ocak – 1 Şubat).
 # Kariyer sezon öncesinde başladığı için ilk haftadan önce yaz dönemi her ligde açıktır.
 const TAKVIM := {   # lig: [başlangıç, bitiş, devre arası başı, devre arası sonu, kaynak]
-	"tr": ["08-14", "05-23", "12-21", "01-15", "TFF 2026-27"], "en": ["08-22", "05-30", "", "", "premierleague.com 2026/27"],
+	"tr": ["08-14", "05-23", "12-21", "01-15", "resmî fikstür 2026-27"], "en": ["08-22", "05-30", "", "", "resmî fikstür 2026/27"],
 	"es": ["08-16", "05-23", "", "", "tahmin"], "it": ["08-23", "05-30", "", "", "tahmin"], "de": ["08-28", "05-22", "12-21", "01-08", "tahmin"],
 	"fr": ["08-21", "05-22", "12-21", "01-02", "tahmin"], "pt": ["08-09", "05-16", "", "", "tahmin"], "nl": ["08-08", "05-16", "12-21", "01-10", "tahmin"],
 	"be": ["07-24", "05-16", "", "", "tahmin"], "at": ["07-31", "05-23", "12-14", "02-06", "tahmin"], "gr": ["08-22", "05-16", "", "", "tahmin"],
@@ -4197,7 +4208,9 @@ func ara_bas_hafta() -> int:   # ara dönemin açık olduğu ilk hafta (yoksa -1
 	for w in hafta_sayisi():
 		if donem_h(w) == 2: return w
 	return -1
-func takvim_kaynak() -> String: return str(TAKVIM.get(_tk_lig(), ["", "", "", "", "tahmin"])[4])
+func takvim_kaynak() -> String:
+	var k := str(TAKVIM.get(_tk_lig(), ["", "", "", "", "tahmin"])[4])
+	return _hb(k, k.replace("resmî fikstür", "official fixtures").replace("tahmin", "estimate"))
 
 func transfer_donemi() -> int:   # 0 kapalı, 1 yaz, 2 ara transfer (G63: gerçek kayıt dönemleri)
 	if not var_mi() or bitti(): return 0
@@ -4854,7 +4867,7 @@ var ch_sec := 0
 var _ch_on: Array = []
 func _gercek_skorlar(li: int) -> Array:   # haftalar: [[ev, dep, a, b], ...]; skoru olmayan maçta a = -1
 	var f := FileAccess.get_file_as_string("res://veri/fikstur.json")
-	var j = JSON.parse_string(f) if f != "" else null
+	var j = JsonOku.metin(f) if f != "" else null
 	if not (j is Dictionary): return []
 	var lg: Dictionary = veri.ligler[li]
 	var H: Array = j.get("ligler", {}).get(str(lg.get("id", "")), [])
@@ -5887,7 +5900,7 @@ func yol_kaydet() -> void:
 func yol_yukle() -> void:
 	yol = {}
 	if not FileAccess.file_exists(Yol.KAYIT): return
-	var j = JSON.parse_string(FileAccess.get_file_as_string(Yol.KAYIT))
+	var j = JsonOku.dosya(Yol.KAYIT)
 	if typeof(j) != TYPE_DICTIONARY or not j.has("ben") or not j.has("i"): return
 	if kupa_takim(j.ben).is_empty(): return
 	yol = j

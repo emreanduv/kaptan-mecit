@@ -31,4 +31,8 @@ func _init() -> void:
 					hata_gk += 1
 					if hata_gk < 4: print("GK ", q.team, " y=", q.y, " ti=", ti, " tur=", deneme, " i=", i, " st=", M.state)
 	print("AUT ornek=", ornek_aut, " cember=", hata_aut, " kutu=", kutu_aut, " | PENALTI_KALECI ornek=", ornek_gk, " cizgi_ihlal=", hata_gk)
+	var hata := hata_aut + kutu_aut + hata_gk
+	if not (ornek_aut > 0 and ornek_gk > 0): hata += 1; print("  HATA aut ya da penaltı örneği yok")
+	if not (hata == 0): hata += 1; print("  HATA kale vuruşu / penaltı kalecisi ihlali")
+	print("SON-SONUC hata=%d" % hata)
 	quit()

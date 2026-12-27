@@ -106,4 +106,5 @@ func _init() -> void:
 	var L3 := Lig.new(veri)
 	_h(L3.antrenman() == 0 and L3.zindelik() == 85, "silmeden sonra varsayılan değil")
 	print("antrenman " + ("tamam" if hata == 0 else "HATA"))
+	print("SON-SONUC hata=%d" % hata)
 	quit(hata)

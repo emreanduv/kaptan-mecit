@@ -21,4 +21,5 @@ func _init() -> void:
 			for x in L.sezon_seyri(): print(x)
 		L.sil()
 	print("seyir_dene hata=", hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(hata)

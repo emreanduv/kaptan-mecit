@@ -12,7 +12,7 @@ const TENLER := ["#f1c9a5", "#e0ac7e", "#c68a5a", "#8d5a3b", "#f5d6b8"]
 const SACLAR := ["#2a1a10", "#4a2e1a", "#1a1a1a", "#7a4a20", "#c8a050"]
 
 static func yukle() -> void:
-	if V.is_empty(): V = JSON.parse_string(FileAccess.get_file_as_string("res://veri/taktik.json"))
+	if V.is_empty(): V = JsonOku.dosya("res://veri/taktik.json")
 
 static func siralama() -> Array:
 	yukle(); return V.sira

@@ -114,4 +114,5 @@ func _init() -> void:
 	L3.sil(); _h(not FileAccess.file_exists(Lig.KAYIT), "Verilerimi sil kaydı silmedi")
 	var L4 := Lig.new(veri); _h(not L4.var_mi() and not L4.md_yasak(), "silmeden sonra ceza kaldı")
 	print("mali_denetim_dene: hata=%d" % hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(hata)

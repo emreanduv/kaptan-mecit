@@ -1,15 +1,8 @@
 # KM ↔ CBM eşleme raporu
 
-27.12.2026 08:18 (İstanbul) · durum: **KIRMIZI**
+27.12.2026 09:44 (İstanbul) · durum: **SARI**
 
 Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak kümenin iki tarafa da yansıyıp yansımadığını denetler. Kaynak: `araclar/esleme-denetimi.py`, iş akışı `esleme-denetimi.yml` (her gün, her main/champion-4 gönderiminde).
-
-## Kritik (düzeltilmeden yayın yok)
-
-- ✗ Reklam panoları farklı. CBM'de eksik: KIRMIZI YALI, HİSAR: KARA GECE, LEGEND HEADS, TOPÇULAR, GEZİ PASAPORTU, SAAT VİTRİNİ, FUTBOL VİTRİNİ, BORSA VİTRİNİ, FIRSAT VİTRİNİ, BİLGİ VİTRİNİ · CBM'de fazla/farklı: KERVAN YOLU, YEL KANADI, DÖNEN SOFRA → kaynak takimlar.json, CBM egik.js ADS güncellenmeli.
-- ✗ Ortak özellik "Menajer kamerası (FM2010 3B maç görünümü)" CBM'te yok → karşı tarafa derç edilmeden yayın yok.
-- ✗ Ortak özellik "Dakika:saniye maç saati" CBM'te yok → karşı tarafa derç edilmeden yayın yok.
-- ✗ Ortak özellik "FM2010 2B saha (bütün maç üstten, numaralı oyuncular)" CBM'te yok → karşı tarafa derç edilmeden yayın yok.
 
 ## Uyarı
 
@@ -28,7 +21,11 @@ Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak k
     - G162 Ayarlar standardı + Değişiklikleri kaydet (KM ⏳ · CBM ✓)
     - G163 seçenekli satırlarda Otomatik (varsayılan) (KM ⏳ · CBM ✓)
     - G155 akıcılık (gözcü döngüsü, uçan yazı, ağır sahne ölçümü; gözcü düzeltmesi 21 Ara'da hepsinde) (KM ⏳ · CBM ✓)
-- ! Ortak özellik "10 kayıt yuvası (FM gibi)" henüz Kaptan Mecit'te yok · son tarih 2026-12-30 · Emre: 'kayıtlar sınırsız birikiyor, 10 slot olsun' (CBM 4.29.6, legend-heads #32, 23 Ara 2026). KM'de 3 kariyer yuvası var (G148); 10'a çıkması KARİYERLER ekranının telefonda kaydırılması ve VR satırlarıyla birlikte yapılır (Issue).
+- ! Ortak özellik "Tema: Sistem / Aydınlık / Koyu (G125)" henüz Kaptan Mecit'te yok · son tarih 2026-12-31 · CBM 4.29.11 (legend-heads 3c3f40b). KM3 menü/mola panelleri sabit açık; Tema satırı (Sistem cihazın açık/koyu ayarını izler, maç sahnesi kendi ışığında) kaptan-mecit Issue'su.
+- ! Ortak özellik "Maç içinde değişen hava (G131)" henüz Kaptan Mecit'te yok · son tarih 2026-12-31 · CBM 24 Ara 2026 (legend-heads bd30d16, Klasik görünüm). Ortak küme: 3B çizim + maç motoru; KM3'te yağmur/kar/bulut ve ıslak zemin CBM'in Modern görünümüne de kendiliğinden girer (dis_mac hava bilgisini CBM'den almalı). Issue.
+- ! Ortak özellik "Bilet fiyatı / maç günü geliri (G132)" henüz Kaptan Mecit'te yok · son tarih 2026-12-31 · CBM 24 Ara 2026 (legend-heads ee3dee6): beş kademe, doluluk ↔ fiyat ↔ taraftar nabzı. KM lig modunda bilet geliri kendiliğinden (bilet_geliri), fiyat seçimi yok. Issue.
+- ! Ortak özellik "Duran top tahtası (G130)" henüz Kaptan Mecit'te yok · son tarih 2026-12-31 · CBM 24 Ara 2026 (legend-heads 60b071a): korner/serbest vuruş bölgesi, hedef oyuncu, koşu. KM'de topu oyuncu kullanır; karşılığı takım arkadaşlarının duran topta tahtadaki bölgelere koşması (lig taktiği). Issue.
+- ! Ortak özellik "Kara kutu: beklenmedik kapanmadan sonra hata raporu" henüz Kaptan Mecit'te yok · son tarih 2027-01-01 · CBM 4.29.12 (maç içi iz, 'Maç yarıda kesildi' + Bize yaz). KM3'te maç dakikası/ekran izi user:// dosyasına yazılır, açılışta sorulur.
 
 ## Tamam
 
@@ -41,6 +38,8 @@ Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak k
 - ✓ vitrin.js iki tarafta birebir aynı.
 - ✓ ses-ayar.js iki tarafta birebir aynı.
 - ✓ grafik-ayar.js iki tarafta birebir aynı.
+- ✓ Reklam panoları (25) iki tarafta aynı.
+- ✓ Klasik reklam panoları (25) kaynakla aynı.
 - ✓ KM: Türkçe yazı ve iOS işaretleri doğru.
 - ✓ CBM: Türkçe yazı ve iOS işaretleri doğru.
-- ✓ Ortak özelliklerden 24/28 tanesi iki tarafta da var.
+- ✓ Ortak özelliklerden 33/38 tanesi iki tarafta da var.

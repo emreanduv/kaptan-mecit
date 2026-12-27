@@ -57,4 +57,5 @@ func _initialize() -> void:
 			goruldu = true; break
 	_h(goruldu, "motor gol_iptal olayını yaymadı")
 	print("stat müziği + VAR: hata=", hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata > 0 else 0)
