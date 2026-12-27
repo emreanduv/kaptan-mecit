@@ -1,9 +1,11 @@
 # Yeni build'i TestFlight dış test grubuna ekler, "Neyi test etmeli" metnini yazar, beta incelemesine gönderir (CI'da).
 # Mağaza incelemesine GÖNDERMEZ.
-import jwt, time, json, os, urllib.request, urllib.error
+import jwt, time, json, os, re, unicodedata, urllib.request, urllib.error
 KID=os.environ['ASC_KEY_ID']; ISS=os.environ['ASC_ISSUER_ID']; BUNDLE=os.environ.get('BUNDLE') or 'com.anduv.kaptanmecit'
 KEY=open(os.path.expanduser(f'~/private_keys/AuthKey_{KID}.p8')).read()
-BNO=os.environ['BUILD_NO']; NOT=os.environ['NEYI_TEST']
+# Apple notta ✓ ✗ ve emoji kabul etmiyor (409 INVALID_TEXT, 1.8.5-117'nin notu bu yüzden boş kaldı); harf, noktalama ve → • kalır. En çok 4000 karakter.
+def temiz(t): return re.sub(r'[ \t]{2,}',' ',''.join(c for c in t if unicodedata.category(c) not in ('So','Sk','Cs','Co','Cn') and c not in '\ufe0f\u200d')).strip()[:4000] or 'Yeni sürüm.'
+BNO=os.environ['BUILD_NO']; NOT=temiz(os.environ['NEYI_TEST'])
 def tok(): return jwt.encode({'iss':ISS,'exp':int(time.time())+900,'aud':'appstoreconnect-v1'},KEY,algorithm='ES256',headers={'kid':KID})
 def api(m,p,b=None):
     r=urllib.request.Request('https://api.appstoreconnect.apple.com/'+p,method=m,data=json.dumps(b).encode() if b is not None else None,headers={'Authorization':'Bearer '+tok(),'Content-Type':'application/json'})
