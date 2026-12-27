@@ -1,0 +1,7 @@
+1.8.5:
+• Modern'de artık 10 ayrı kariyer kaydı tutabilirsin.
+• Ana menüye Ayarlar geldi: grafik, ekran ölçeği, müzik, ses efektleri ve spiker tek yerde.
+• Kariyerin genel bakışında Sağlık ekibi kartı: kim sakat, bir bakışta gör.
+• Tepeden 2B kamerada oyuncun her yöne koşuyor.
+• Klasik'te kariyerin ilk 38 lig maçı açık; saha kenarına köşe bayrakları ve yedek kulübeleri geldi.
+• Yazılar ve düğmeler daha okunur; radyo düğmesi başlıkların üstüne binmiyor.
