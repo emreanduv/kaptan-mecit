@@ -73,6 +73,9 @@ jobs:
           EOT
           sed -i "s/^version\/code=.*/version\/code=$KOD/; s/^version\/name=.*/version\/name=\"$AD\"/" export_presets.cfg
           grep -nE "^(version|package/unique_name)" export_presets.cfg
+          # Godot 4.7'de göz takipli netleştirme varsayılan açık ve göz takibi izni istetir; oyun kullanmıyor
+          sed -i 's/^\[xr\]$/[xr]\nopenxr\/foveation_eye_tracked=false\nopenxr\/extensions\/eye_gaze_interaction=false/' project.godot
+          grep -q '^openxr/foveation_eye_tracked=false$' project.godot
       - name: İçe aktar ve dışa aktar
         run: |
           set -euo pipefail
@@ -88,6 +91,9 @@ jobs:
           "$BT/aapt" dump badging $A > build/kunye.txt; "$BT/aapt" dump xmltree $A AndroidManifest.xml > build/manifest.txt
           grep -m1 '^package:' build/kunye.txt; grep -iE 'sdkVersion|targetSdk' build/kunye.txt
           grep -q "^package: name='com.anduv.kaptanmecit3' versionCode='$KOD' versionName='$AD'" build/kunye.txt || dur "Paket adı, sürüm ya da kod beklenenden farklı"
+          I=$(sed -nE "s/^uses-permission: name='([^']+)'.*/\1/p" build/kunye.txt | grep -vE '^org\.khronos\.openxr\.permission\.OPENXR(_SYSTEM)?$' || true)
+          [ -z "$I" ] || dur "Beklenmeyen izin: $(echo $I)"
+          ! grep -q eye_tracking build/manifest.txt || dur "Manifestte göz takibi var"
           unzip -l $A > build/icerik.txt
           for k in libgodot_android.so libgodotopenxrvendors.so libopenxr_loader.so libgodot_meta_toolkit.so libovrplatformloader.so; do
             grep -q "lib/arm64-v8a/$k" build/icerik.txt || dur "$k pakette yok"
