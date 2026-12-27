@@ -19,7 +19,23 @@ var _krng := RandomNumberGenerator.new()   # kupa simülasyonu: tek üreteç (we
 var kur_lig := 0                # kurulum ekranında seçilen lig / takım
 var kur_takim := 0
 var mesaj := ""
-var _birak_onay := 0.0
+# Geri dönüşsüz satırların ikinci dokunuşu: tek bekleyen onay vardır ve yalnız kendi satırına, açıldığı ekranda, 4 sn geçer.
+# Başka satır, değer değişimi, ekran / sekme değişimi, soru penceresi onu düşürür (onay_birak): bir işin onayı başkasını çalıştırmaz.
+const ONAY_MS := 4000
+var _onay_ad := ""; var _onay_son := 0; var _onay_yer := ""; var _onay_mesaj := ""
+func _onay_yeri() -> String: return "%s/%s/%s/%d" % [kip, gorunum, secim, Kariyer.aktif()]
+func onay_ver(ad: String) -> void: _onay_ad = ad; _onay_son = Time.get_ticks_msec() + ONAY_MS; _onay_yer = _onay_yeri(); _onay_mesaj = ""
+func onay_birak() -> bool:   # true: bekleyen onay vardı
+	if _onay_ad == "": return false
+	_onay_ad = ""
+	if _onay_mesaj != "" and mesaj == _onay_mesaj: mesaj = ""   # "bir kez daha bas" yazısı da kalkar
+	return true
+func _onay_al(ad: String, soru: String) -> bool:   # true: onaylandı, iş yapılır; değilse sorar
+	var tamam: bool = _onay_ad == ad and _onay_yer == _onay_yeri() and Time.get_ticks_msec() <= _onay_son
+	onay_birak()
+	if tamam: return true
+	onay_ver(ad); mesaj = soru; _onay_mesaj = soru
+	return false
 var son_hafta: Array = []       # en son oynanan haftanın maçları (ekranda "Haftanın sonuçları")
 var diz := ""                   # kullanıcının ana menüde seçtiği diziliş ("" = Otomatik); kadro görünümü maçtaki ilk 11'i gösterir
 var gorunum := "tablo"          # sol panel: "kadro" (kulübün kadrosu), "tablo" (puan durumu), "fikstur" (kulübün sezon fikstürü), "goller" (gol krallığı), "odul" (sezon ödülleri), "ist" (lig istatistikleri), "seyir" (sezon seyri: hafta hafta sıra), "haber" (haberler) ya da "tarih" (kulübün sezon sezon tarihçesi)
@@ -158,11 +174,10 @@ func _bellek_bosalt() -> void:
 # Ana menüden Lig · Kupalar açılınca secim = true: KARİYERLER ekranı (on yuva). Satırlar: "Kariyer n" (aktifse devam,
 # doluysa yükle, boşsa yeni kariyer) ve "Kariyeri sil n" (iki dokunuş). Ekran ve VR aynı satırları kullanır.
 var secim := false
-var _sil_bekleyen := -1; var _sil_zaman := -10.0   # tek bekleyen silme onayı (Sil 1 → Sil 2 → Sil 1 silmez)
 var _aktif_oz := {}   # KARİYERLER ekranı açıkken çalışan kariyerin özeti (açılışta bir kez)
 func secim_ac() -> void:
 	secim = true; mesaj = _hb(KILIT_MESAJ[0], KILIT_MESAJ[1]) if kariyer_kilit else ""; _aktif_oz = kariyer_ozet()
-	_sil_bekleyen = -1   # ekran yeniden açılınca eski silme onayı geçmez
+	onay_birak()   # ekran yeniden açılınca eski silme onayı geçmez
 func kariyer_ozet() -> Dictionary:   # yuva kartının özeti; kariyer yoksa boş
 	var o := {}
 	if var_mi():
@@ -208,7 +223,7 @@ func yuva_eylem_adi(n: int) -> String:
 	if yuva_ozet(n).is_empty(): return _hb("Yeni kariyer", "New career")
 	return _hb("Devam et", "Continue") if n == Kariyer.aktif() else _hb("Yükle", "Load")
 func yuva_ac(n: int) -> void:
-	_sil_bekleyen = -1
+	onay_birak()
 	if kariyer_kilit or Kariyer.gecis_var():
 		# yarıda kalmış geçiş: önce onu tamamla (çalışan dosyalar karışık olabilir, park edilmez)
 		yukle()
@@ -234,17 +249,10 @@ func yuva_ac(n: int) -> void:
 	else: kip = "lig" if (var_mi() or not (kupa_var() or mk_var())) else "kupa"
 # klavye / kol: görünür soruda onaylandı (ana.gd _lig_soru); satır metin içi ikinci dokunuşu beklemeden çalışır
 func onayli_bas(i: int) -> String:
-	var s: String = satirlar()[i]; var t := Time.get_ticks_msec()
-	if secim: _sil_bekleyen = _yuva_no(s); _sil_zaman = t / 1000.0
-	_birak_onay = t / 1000.0; _istifa_onay = t / 1000.0; _yol_onay_son_ms = t + 4000
-	return bas(i)
+	onay_ver(satirlar()[i])   # yalnız bu satır
+	var r := bas(i); onay_birak(); return r
 func yuva_sil(n: int) -> void:
-	var simdi := Time.get_ticks_msec() / 1000.0
-	if _sil_bekleyen != n or simdi - _sil_zaman > 4.0:
-		_sil_bekleyen = n; _sil_zaman = simdi
-		mesaj = _hb("Emin misin? %d. kariyer silinir (%s); silmek için bir kez daha bas.", "Are you sure? Career %d (%s) will be deleted; press again to delete.") % [n, str(yuva_ozet(n).get("kulup", ""))]
-		return
-	_sil_bekleyen = -1
+	if not _onay_al("Kariyeri sil %d" % n, _hb("Emin misin? %d. kariyer silinir (%s); silmek için bir kez daha bas.", "Are you sure? Career %d (%s) will be deleted; press again to delete.") % [n, str(yuva_ozet(n).get("kulup", ""))]): return
 	if kariyer_kilit:
 		mesaj = _hb(KILIT_MESAJ[0], KILIT_MESAJ[1]); return
 	# önce yuvanın kopyaları ve özeti (başarısız olabilir); ancak o tamamsa çalışan kariyer silinir: aksi halde kart ve Sil
@@ -818,6 +826,7 @@ func satir_metni(i: int, sec := false) -> String:
 	return ok + s
 
 func kay(i: int, yon: int) -> void:
+	onay_birak()
 	if secim: return
 	var s: String = satirlar()[i]
 	if kip == "yol":
@@ -852,7 +861,7 @@ func kay(i: int, yon: int) -> void:
 # döndürür: "mac" (maça çık), "menu" (ana menüye dön) ya da ""
 func bas(i: int) -> String:
 	var s: String = satirlar()[i]
-	if s != "Yolu bırak": _yol_onay_son_ms = -1
+	if s != _onay_ad: onay_birak()
 	if secim:
 		if s == "Ana menü": secim = false; return "menu"
 		if s.begins_with("Kariyeri sil "): yuva_sil(_yuva_no(s))
@@ -933,11 +942,8 @@ func bas(i: int) -> String:
 		"Kupalar": kip = "kupa"; mesaj = ""
 		"1923 Yolu": kip = "yol"; mesaj = ""
 		"Ligi bırak":
-			var simdi := Time.get_ticks_msec() / 1000.0
-			if simdi - _birak_onay > 4.0:
-				_birak_onay = simdi; mesaj = "Emin misin? Sezon silinir; bir kez daha bas"
-			else:
-				_birak_onay = 0.0; kur_lig = int(d.lig); kur_takim = int(d.takim); sil()
+			if _onay_al(s, "Emin misin? Sezon silinir; bir kez daha bas"):
+				kur_lig = int(d.lig); kur_takim = int(d.takim); sil()
 	return ""
 
 # ---------- kadro: menajer oyunlarının kadro ekranı (no · mevki · oyuncu · yetenek · lig golü · ilk 11 / yedek) ----------
@@ -2249,7 +2255,6 @@ const IS_KOV := 14        # uyarıdan en az 3 hafta sonra güven hâlâ bunun al
 const IS_SEZON_KOV := 30  # sezon sonunda hedefin altında kalıp güven bunun da altındaysa görev biter
 const IS_BUYUK := 82      # sezon sonunda hedef tuttu ve güven bunun üstündeyse daha büyük bir kulüp teklif yapar
 var is_sec := 0
-var _istifa_onay := 0.0
 # rastgele sonuçlarla sezon simüle eden eski denemeler (godot -s) görevden alınmayla akış değiştirmesin; is_hayati_dene açar
 var is_hayati_acik := not OS.get_cmdline_args().has("-s")
 
@@ -2341,10 +2346,7 @@ func _is_kovul(neden: String) -> void:
 
 func istifa_et() -> void:   # iki dokunuşla
 	if not var_mi() or issiz(): return
-	var simdi := Time.get_ticks_msec() / 1000.0
-	if _istifa_onay <= 0.0 or simdi - _istifa_onay > 4.0:   # ilk dokunuş (oyun açılalı 4 sn olmasa da)
-		_istifa_onay = simdi; mesaj = _hb("İstifa mı? Kulüpten ayrılırsın; bir kez daha bas.", "Resign? You leave the club; press once more."); return
-	_istifa_onay = 0.0
+	if not _onay_al("İstifa et", _hb("İstifa mı? Kulüpten ayrılırsın; bir kez daha bas.", "Resign? You leave the club; press once more.")): return
 	_kar_yaz("istifa")
 	d.issiz = {"n": "istifa", "h": int(d.hafta), "t": _is_teklif_uret(0, 3)}
 	d.erase("ist"); is_sec = 0; gorunum = "tablo"
@@ -3300,9 +3302,7 @@ func kupa_bas(s: String, i: int) -> String:
 		"Ana menü": return "menu"
 		"Yeni kupa": kupa = {}; kupa_kaydet()
 		"Kupayı bırak":
-			var simdi := Time.get_ticks_msec() / 1000.0
-			if simdi - _birak_onay > 4.0: _birak_onay = simdi; mesaj = "Emin misin? Kupa silinir; bir kez daha bas"
-			else: _birak_onay = 0.0; kupa = {}; kupa_kaydet(); mesaj = ""
+			if _onay_al(s, "Emin misin? Kupa silinir; bir kez daha bas"): kupa = {}; kupa_kaydet(); mesaj = ""
 	return ""
 
 
@@ -3746,9 +3746,7 @@ func mk_bas(s: String, i: int) -> String:
 		"Federasyon teklifi": mk_fed_kabul()
 		"Kulüp teklifi": mk_klup_kabul()
 		"Görevi bırak":
-			var simdi := Time.get_ticks_msec() / 1000.0
-			if simdi - _birak_onay > 4.0: _birak_onay = simdi; mesaj = _hb("Emin misin? Milli görev biter; bir kez daha bas", "Are you sure? Your national-team job ends; press again")
-			else: _birak_onay = 0.0; mk_birak(); mesaj = ""
+			if _onay_al(s, _hb("Emin misin? Milli görev biter; bir kez daha bas", "Are you sure? Your national-team job ends; press again")): mk_birak(); mesaj = ""
 		_: return kupa_bas(s, i)
 	return ""
 
@@ -5893,7 +5891,6 @@ func _kadro_tamamla() -> void:
 # kip "yol": kulübünü seç, 1923 maçlık yolda sırayla rakipleri yen. Durum: yol = {ben, i (geçilen maç), son: [[i, rakip, gb, gr, pb, pr, geçti]], oyn, gal, sinir38}
 var yol := {}
 var kur_yol_takim := 0
-var _yol_onay_son_ms := -1
 func yol_var() -> bool: return not yol.is_empty()
 func yol_bitti() -> bool: return yol_var() and int(yol.i) >= Yol.TOPLAM
 func yol_kaydet() -> void:
@@ -5979,9 +5976,7 @@ func yol_bas(s: String, i: int) -> String:
 		"Ana menü": return "menu"
 		"Yeni yol": yol = {}; yol_kaydet(); mesaj = ""
 		"Yolu bırak":
-			var simdi := Time.get_ticks_msec()
-			if simdi > _yol_onay_son_ms: _yol_onay_son_ms = simdi + 4000; mesaj = _hb("Emin misin? Yol silinir; bir kez daha bas", "Are you sure? The road is deleted; press once more")
-			else: _yol_onay_son_ms = -1; yol = {}; yol_kaydet(); mesaj = ""
+			if _onay_al(s, _hb("Emin misin? Yol silinir; bir kez daha bas", "Are you sure? The road is deleted; press once more")): yol = {}; yol_kaydet(); mesaj = ""
 	return ""
 # panel ve VR için kısa özet satırları
 func yol_ozet() -> String:

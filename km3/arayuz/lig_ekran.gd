@@ -181,6 +181,7 @@ func _alt_var(a: Array) -> bool:
 	return a[1] == "" or lig.satirlar().has(a[1])
 
 func sekme_ac(s: String) -> void:
+	lig.onay_birak()
 	sekme = s
 	for a in ALT[s]:
 		if _alt_var(a): gorunum_ac(a[0], a[1]); return
@@ -194,12 +195,14 @@ func sekme_kay(yon: int) -> void:
 
 # menüye dön (bölümden)
 func menu_ac() -> void:
+	lig.onay_birak()
 	sekme = "ana"; _ozel = ""
 	if lig.gorunum != "tablo": lig.gorunum = "tablo"
 	yenile()
 
 # ◀ / Esc: bölümdeysek menüye döner (true); menüdeysek false (ana.gd ana menüye çıkar)
 func geri() -> bool:
+	lig.onay_birak()
 	if not lig.secim and lig.kip in ["kupa", "yol"] and lig.var_mi():   # kupa / yol ligin içinden açıldı: lige döner
 		lig.kip = "lig"; lig.mesaj = ""; yenile(); return true
 	if _kariyer() and sekme != "ana": menu_ac(); return true
@@ -335,6 +338,7 @@ func _bolum_bandi() -> Control:
 
 # alt sekmeye geç: Lig.bas açık görünümü kapatıp istenene geçer (seçicileri sıfırlar); "tablo" doğrudan
 func gorunum_ac(g: String, satir_adi: String) -> void:
+	lig.onay_birak()
 	if lig.gorunum == g: yenile(); return
 	if g == "tablo" or satir_adi == "":
 		lig.gorunum = "tablo"; yenile(); return

@@ -229,4 +229,4 @@ func _lig_akis() -> void:
 	E.sekme_ac("kulup"); await _kare(); var b := _dugme(["Ligi bırak (kariyer silinir)"], E); E._sc.ensure_control_visible(b); await _kare()
 	_dokun(_orta(b)); await _kare(); _h(not E._klavye and not _soru_var() and L.var_mi() and L.mesaj.contains("bir kez daha"), "dokunuş değişti: " + L.mesaj)
 	# dokunduktan sonra ilk A yalnız odağı gösterir
-	E.sekme = "ana"; L.gorunum = "tablo"; E.yenile(); await _kare(); var im := _imza(); await _kol_bas(JOY_BUTTON_A); _h(_imza() == im and E._klavye, "görünmeyen odağa basıldı")
+	E.menu_ac(); await _kare(); _h(L._onay_ad == "" and not L.mesaj.contains("bir kez daha"), "menüye dönünce bekleyen onay kaldı"); var im := _imza(); await _kol_bas(JOY_BUTTON_A); _h(_imza() == im and E._klavye, "görünmeyen odağa basıldı")

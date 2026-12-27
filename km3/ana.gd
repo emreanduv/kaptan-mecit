@@ -195,7 +195,7 @@ func _ready() -> void:
 		lig.gorunum = str(_arg.ligsoy) if str(_arg.ligsoy) != "" and str(_arg.ligsoy) != "1" else "tablo"
 	if _arg.has("ligkov") and lig.var_mi():   # deneme: görevden alınma ekranı (G144), ör. --ligkov / --ligkov=istifa
 		lig.gorunum = "tablo"
-		if str(_arg.ligkov) == "istifa": lig._istifa_onay = Time.get_ticks_msec() / 1000.0; lig.istifa_et()
+		if str(_arg.ligkov) == "istifa": lig.onay_ver("İstifa et"); lig.istifa_et()
 		else: lig._is_kovul("hafta")
 	if _arg.has("ligprim") and lig.var_mi():   # deneme: sıradaki maç için galibiyet primi, ör. --ligprim=2 (0.16.0)
 		lig.d.prim = int(_arg.ligprim); lig.prim_degistir(0)
@@ -1523,6 +1523,7 @@ func _kol_kare(dt: float) -> void:
 	_tut_t -= dt
 	if _tut_t <= 0.0: _tut_t = .11; _lig_komut(_tut, true)
 func _lig_komut(k: String, kolla: bool) -> void:
+	if lig.onay_birak(): lig_ekran.yenile()   # fareyle / dokunuşla başlanan onay kol ve tuşla sürmez
 	if lig_ekran.klavye_kullan(kolla) and k in ["yukari", "asagi", "sol", "sag", "sec"]: return   # ilk tuş odağı gösterir
 	match k:
 		"yukari": lig_ekran.adim(-1)
@@ -2704,6 +2705,7 @@ func duzen_ac() -> void:
 
 # kariyerler: ana menüden açılınca önce KARİYERLER ekranı (devam et / yeni kariyer / yükle; motor/kariyer.gd)
 func lig_goster(v: bool, kariyerler := false) -> void:
+	lig.onay_birak()
 	if v and kariyerler: lig.kur_lig = sec_lig.selected; lig.kur_takim = sec_ev.selected   # boş yuvada yeni kariyer ana menüdeki seçimle kurulur
 	elif v and not lig.var_mi(): lig.kur_lig = sec_lig.selected; lig.kur_takim = sec_ev.selected
 	if v and str(lig.veri.ligler[lig.kur_lig].id) == "mt":
