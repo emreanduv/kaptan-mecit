@@ -1,3 +1,4 @@
+# REGRESYON: sinir=60   (kare aracı: başsız çalışınca frame_post_draw gelmez, hiç bitmez; ekranlı çalıştırılır)
 # Deneme: futbolcu gövdesi yakın çekim (--eski: yordamsal gövde). xvfb-run godot --path km3 -s dene/govde_dene.gd -- [--eski] --ekran=x.png
 extends SceneTree
 var cik := "/tmp/govde.png"

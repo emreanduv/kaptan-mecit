@@ -30,4 +30,6 @@ fi
 python3 "$(dirname "$0")/turkce-yazi-kontrol.py" www || hata "Türkçe yazı / iOS işaret denetimi tutmadı"
 # G94: satır içi betikler ve www/*.js `node --check` (tek bir tırnak hatası açılmayan oyun olarak mağazaya gitmesin)
 python3 "$(dirname "$0")/betik-denetimi.py" "$HTML" "$(dirname "$HTML")" || hata "Betik söz dizimi hatası (araclar/betik-denetimi.py)"
+# Marka denetimi (HUKUK 6, G162; Emre, 24 Aralık 2026): başka oyun/marka adı ve "X hissi" yok
+if python3 "$(dirname "$0")/marka-denetimi.py" --liste "$(dirname "$0")/YASAK-ADLAR.txt" . >/tmp/marka-denetimi.txt 2>&1; then echo "✓ marka denetimi (G162)"; else tail -25 /tmp/marka-denetimi.txt; echo "::error::Başka oyun/marka adı var (araclar/marka-denetimi.py)"; hata=1; HATA=1; fi
 [ $HATA = 0 ] && echo "Yayın öncesi kontrol tamam: $DAL · $SURUM" || exit 1

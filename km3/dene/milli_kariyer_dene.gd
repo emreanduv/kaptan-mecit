@@ -128,4 +128,5 @@ func _init() -> void:
 	_h(not L.mk_var() and not FileAccess.file_exists(Lig.MILLI_KAYIT), "görev bırakılamadı")
 	L.sil()
 	print("milli_kariyer_dene: ", "TAMAM" if hata == 0 else "%d HATA" % hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata else 0)

@@ -35,6 +35,6 @@ jobs:
         working-directory: unreal
         run: |
           set -o pipefail
-          "$UE/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$PWD/KaptanMecit.uproject" -platform=Mac -clientconfig=Shipping -cook -stage -package -pak -archive -archivedirectory="$PWD/out" -unattended -nop4 -utf8output 2>&1 | tail -40
+          "$UE/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$PWD/KaptanMecit.uproject" -platform=Mac -clientconfig=Shipping -build -cook -stage -package -pak -archive -archivedirectory="$PWD/out" -unattended -nop4 -utf8output 2>&1 | tail -40
       - uses: actions/upload-artifact@v4
         with: { name: unreal-mac, path: unreal/out, retention-days: 14 }

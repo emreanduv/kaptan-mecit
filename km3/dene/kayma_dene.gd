@@ -36,4 +36,5 @@ func _init() -> void:
 	print("SEVINC kayma duruşunda yol=", snappedf(kaygin, .01), " m  köşeye uzaklık=", snappedf(Vector2(g.x - 1.5, g.y - 2.0).length(), .1))
 	if kaygin > .5: hata += 1; print("HATA sevinçte kayma ", kaygin)
 	print("kayma_dene: hata=", hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit()

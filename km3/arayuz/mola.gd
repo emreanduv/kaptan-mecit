@@ -3,8 +3,9 @@
 extends RefCounted
 class_name Mola
 
-const SATIRLAR := ["DEVAM ET", "Çıkan", "Giren", "DEĞİŞİKLİĞİ YAP", "Asistan değişiklikleri", "Kamera", "Takım konuşması", "Nasıl oynanır", "MAÇI BIRAK", "Kontrol", "Spiker", "İzleme", "Müzik", "Ses efektleri", "Grafik", "Ekran ölçeği"]
+const SATIRLAR := ["DEVAM ET", "Çıkan", "Giren", "DEĞİŞİKLİĞİ YAP", "Asistan değişiklikleri", "Kamera", "Takım konuşması", "Nasıl oynanır", "MAÇI BIRAK", "Kontrol", "Spiker", "İzleme", "Müzik", "Ses efektleri", "Grafik", "Ekran ölçeği", "Arkadaşına öner"]
 const SIRA := [0, 1, 2, 3, 4, 5, 11, 10, 12, 13, 14, 15, 6, 7, 8]   # 15 Ekran ölçeği (yalnız PC/masaüstü tarayıcı; CBM 4.29.10 karşılığı, Emre 23 Ara 2026: "pc ölçekleri"); 14 Grafik (G152, Emre 21 Ara 2026: Otomatik / Düşük / Orta / Yüksek); 12 Müzik, 13 Ses efektleri (G150, Emre 19 Ara 2026: Spotify dinleyen müziği kapatır)
+# 16 Arkadaşına öner (G160, Testers Community Gök Yolu raporu, Ara 2026): düz ekranda Ekran ölçeğinin altında, ana.gd _mola_sira ekler (VR satırları SIRA ile sayılır, değişmez)
 # ekrandaki sıra; 9 (Kontrol) gizli: Emre, 11 Kas 2026 — futbolda dokunmatik daha iyi, klasik kumanda yok
 # takım konuşması (Champion Battle Manager 4.6'daki gibi): ilk yarının başında maç önü, devre arası / ikinci yarının başında devre arası
 const KONUSMA := {"once": ["Sakin olun, oyununuzu oynayın", "Size güveniyorum", "Hırslı olun, her topa basın"],
@@ -157,6 +158,7 @@ func bas(i: int) -> void:
 			ana.mola_bilgi(t); konus_sec = 0
 		7: ana.yardim_goster(not ana.yardim_acik)
 		8: ana.maci_birak()
+		16: ana.paylas()
 		9, 10, 11, 12, 13, 14, 15: kay(i, 1)
 
 # ---------- rehber: ilk maçlarda, yeri gelince bir kez gösterilen ipuçları ----------
@@ -194,6 +196,8 @@ func veri_sil() -> String:
 	_sil_onay = -10.0
 	if FileAccess.file_exists(AYAR): DirAccess.remove_absolute(ProjectSettings.globalize_path(AYAR))
 	_gorulen = {}; _sira.clear()
+	if ana.has_method("olcek_uygula"):   # açık oturumdaki Ekran ölçeği de varsayılana döner (denemelerdeki sahte ana'da yok)
+		ana.olcek_sec = "oto"; ana.olcek_uygula(false)
 	var ok: bool = ana.lig.verileri_sil()   # lig, kupa, milli takım ve kariyer yuvaları (kilitliyken de)
 	if not ok or FileAccess.file_exists(AYAR):
 		return "Bazı kayıtlar silinemedi; yeniden dene"

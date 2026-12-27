@@ -46,4 +46,5 @@ func _init() -> void:
 	L.kupa = {}; L.kupa_kaydet()
 	print("şampiyonluk ", sam, "/32")
 	print("MİLLİ DENEMESİ: ", "TAMAM" if hata == 0 else "HATA %d" % hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit()

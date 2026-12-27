@@ -8,3 +8,9 @@ ci/
 *.sln
 .vs/
 .DS_Store
+# Unreal içeriği ve ham kayıtlar repoya girmez (public repo): Content/ yalnız .gitkeep
+Content/*
+!Content/.gitkeep
+*.uasset
+*.umap
+atak.bin

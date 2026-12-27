@@ -16,4 +16,6 @@ func _init() -> void:
 	print("dil: kayıtsız açılış secildi=", ilk, " · seçimden sonra secildi=", sonra, " kayıt=", kayit)
 	var tamam := (not ilk) and sonra and kayit == "en"
 	print("DİL DENEMESİ: ", "TAMAM" if tamam else "HATA")
+	var hata := 0 if tamam else 1
+	print("SON-SONUC hata=%d" % hata)
 	quit(0 if tamam else 1)

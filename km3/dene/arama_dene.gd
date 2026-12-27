@@ -51,4 +51,5 @@ func _init() -> void:
 	Dil.en = false
 	L.sil()
 	print("arama_dene: ", "TAMAM" if hata == 0 else "%d HATA" % hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata else 0)

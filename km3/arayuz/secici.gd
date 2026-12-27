@@ -32,11 +32,12 @@ func _init() -> void:
 func _ok(t: String) -> Button:
 	var b := Button.new(); b.text = t; b.custom_minimum_size = Vector2(52, 46)
 	b.add_theme_font_size_override("font_size", 22)
-	for d in ["normal", "hover", "pressed", "focus"]:
-		var s := StyleBoxFlat.new(); s.set_corner_radius_all(8)
-		s.bg_color = Color("#1f3b3c") if d == "normal" or d == "focus" else (Color("#2c5354") if d == "hover" else Color("#e5722f"))
-		b.add_theme_stylebox_override(d, s)
-	b.add_theme_color_override("font_color", Color.WHITE)
+	var s := StyleBoxFlat.new(); s.set_corner_radius_all(8); s.bg_color = Color("#1f3b3c")
+	Renk.dugme(b, s, Color.WHITE, Color("#2c5354"))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())   # odak kutusu basılı zemini örtmesin
+	# basılınca turuncu: yazısı da turuncuda okunan renge döner
+	var sb := s.duplicate() as StyleBoxFlat; sb.bg_color = Color("#e5722f")
+	b.add_theme_stylebox_override("pressed", sb); b.add_theme_color_override("font_pressed_color", Renk.okunur(sb.bg_color))
 	return b
 
 func _kay(d: int) -> void:

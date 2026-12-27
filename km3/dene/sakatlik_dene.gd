@@ -92,4 +92,5 @@ func _init() -> void:
 	var ort := float(toplam) / sezon
 	if ort < 3.0 or ort > 15.0: hata += 1; print("HATA sezon ortalaması ", ort)
 	print("sakatlik_dene hata=", hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(hata)

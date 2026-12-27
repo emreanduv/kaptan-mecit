@@ -125,4 +125,5 @@ func _init() -> void:
 	var L4 := Lig.new(veri); L4.yukle(); _h(L4.var_mi() and L4.tesis() == 0 and L4.kurul_acik() and not L4.kurul_raporu().is_empty(), "eski kayıt")
 	L4.hafta_bitir(); L4.sil()
 	print("hata=", hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata > 0 else 0)

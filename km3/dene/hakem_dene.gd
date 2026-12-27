@@ -1,3 +1,4 @@
+# REGRESYON: sinir=60   (kare aracı: başsız çalışınca frame_post_draw gelmez, hiç bitmez; ekranlı çalıştırılır)
 # Deneme: hakem (kart), yan hakem (bayrak) ve iki forma (sırt soyadı, göğüs numarası, kumaş dokusu).
 # xvfb-run godot --path km3 -s dene/hakem_dene.gd -- --ekran=x.png
 extends SceneTree

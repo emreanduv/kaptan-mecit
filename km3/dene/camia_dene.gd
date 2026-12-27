@@ -21,4 +21,5 @@ func _init() -> void:
 		if lid == "tr" and derbi != 6: hata += 1; print("   HATA: TR'de 6 derbi çifti beklenirdi")
 		L.sil()
 	print("CAMİA DENEMESİ: ", "TAMAM" if hata == 0 else "HATA %d" % hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit()

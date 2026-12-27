@@ -1,0 +1,7 @@
+1.8.5:
+• In Modern, keep up to 10 separate careers.
+• Settings are now in the main menu: graphics, screen scale, music, sound effects and commentary in one place.
+• A Medical team card in your career overview shows who is injured.
+• In the top-down 2D camera your player now runs in every direction.
+• In Classic the first 38 league matches of your career are open, and the pitch side has corner flags and dugouts.
+• Text and buttons are easier to read, and the radio button no longer covers titles.

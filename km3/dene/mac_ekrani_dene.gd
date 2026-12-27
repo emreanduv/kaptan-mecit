@@ -70,4 +70,5 @@ func _init() -> void:
 	_h(rm.contains(cikan), "çıkan oyuncu raporda yok")
 	_h(rm.count("\n") > 30, "rapor kısa")
 	print("mac_ekrani_dene hata=%d" % hata)
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata > 0 else 0)

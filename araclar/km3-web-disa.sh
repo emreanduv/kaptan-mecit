@@ -1,10 +1,10 @@
 #!/bin/bash
-# KM3'ü (Godot 4.3) bu çalışma kopyasından web için dışa aktarır: <çıktı>/index.{html,js,wasm,pck,...}
+# KM3'ü (Godot 4.7.2) bu çalışma kopyasından web için dışa aktarır: <çıktı>/index.{html,js,wasm,pck,...}
 # Kümülatif beta: TestFlight'a giden Modern görünüm, canlı siteden değil, derlenen commit'in kendisinden gelir.
 # Kullanım: bash araclar/km3-web-disa.sh <çıktı klasörü>
 set -euo pipefail
 O="${1:?çıktı klasörü}"; cd "$(dirname "$0")/.."
-GV=4.3; GD="${GODOT_DIR:-$HOME/godot-$GV}"; G="$GD/Godot_v${GV}-stable_linux.x86_64"
+GV=4.7.2; GD="${GODOT_DIR:-$HOME/godot-$GV}"; G="$GD/Godot_v${GV}-stable_linux.x86_64"
 if [ ! -x "$G" ]; then
   mkdir -p "$GD"
   curl -sSL -o "$GD/g.zip" "https://github.com/godotengine/godot/releases/download/${GV}-stable/Godot_v${GV}-stable_linux.x86_64.zip"
