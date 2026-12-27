@@ -709,6 +709,7 @@ func _mac_kur(ev: Dictionary, dep: Dictionary, sure: int, zor: int, gosterim: bo
 # ---------- döngü ----------
 func _process(dt: float) -> void:
 	if dis: _dis_kare(dt); return
+	_kol_kare(dt)
 	_muzik_bildir()
 	_girdi()
 	var tekrarda := tekrar.kare(dt) if (M != null and vr == null) else false
@@ -1429,7 +1430,7 @@ func veri_silindi() -> void:
 		_gosterim_kur(); menu_goster(true)
 	elif ayar_acik: ayar_goster(true)   # açılış değerleri de yenilenir: "Kaydetmeden çık" eski ayarları geri yazmaz
 
-# Oyun kolu: açık panelde odak yoksa ilk yön / A tuşu odağı ilk düğmeye koyar; gerisi Godot'nun kendi odak gezintisi
+# Oyun kolu ve klavye okları: açık panelde odak yoksa ilk yön / A tuşu odağı ilk düğmeye koyar; gerisi Godot'nun kendi odak gezintisi
 var _kol_son := false
 func _kol_onay_kur() -> void:   # Godot'nun hazır ui_accept'inde kolun A tuşu yok
 	for e in InputMap.action_get_events("ui_accept"):
@@ -1438,7 +1439,8 @@ func _kol_onay_kur() -> void:   # Godot'nun hazır ui_accept'inde kolun A tuşu 
 	InputMap.action_add_event("ui_accept", a)
 func _kol_odak(e: InputEvent) -> bool:
 	if vr or not menu_acik or lig_acik or _dil_perde or (_cikis_kutu and _cikis_kutu.visible): return false
-	if not ((e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_A, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]) or (e is InputEventJoypadMotion and e.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y] and absf(e.axis_value) > .6)): return false
+	if not ((e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_A, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]) or (e is InputEventJoypadMotion and e.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y] and absf(e.axis_value) > .6)
+		or (e is InputEventKey and e.pressed and e.physical_keycode in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT] and not mola_panel.visible)): return false   # molada klavyenin kendi satır gezintisi var
 	if get_viewport().gui_get_focus_owner() != null: return false
 	for p: Control in [yardim_panel, ayar_panel, mola_panel, duzen_ekran, menu]:
 		if p == null or not p.is_visible_in_tree(): continue
@@ -1452,8 +1454,9 @@ func _kol_kaydir(v: bool) -> void:   # kolla gezerken odak ekran dışındaki d�
 
 func _input(e: InputEvent) -> void:
 	if _sil_perde: _sil_girdi(e); return
-	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > .6): _kol_kaydir(true)
-	elif e is InputEventMouseButton or e is InputEventScreenTouch: _kol_kaydir(false)
+	if e is InputEventJoypadButton or (e is InputEventKey and e.pressed) or (e is InputEventJoypadMotion and absf(e.axis_value) > .6): _kol_kaydir(true)
+	elif e is InputEventMouseButton or e is InputEventScreenTouch: _kol_kaydir(false); lig_ekran.dokunuldu()
+	if e is InputEventJoypadMotion and e.axis == JOY_AXIS_RIGHT_Y: _kaydir_hiz = e.axis_value if absf(e.axis_value) > .25 else 0.0
 	if _kol_odak(e): get_viewport().set_input_as_handled(); return
 	if _kaydirma_girdi(e): get_viewport().set_input_as_handled(); return
 	if _seremoni_t >= 0.0 and _seremoni_t > 1.0 and not menu_acik and (e is InputEventKey or e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventJoypadButton) and e.pressed:
@@ -1500,27 +1503,107 @@ func _ekran_ileri() -> Vector3:
 	if kam.projection == Camera3D.PROJECTION_ORTHOGONAL or ileri.length() < .01: ileri = kam.global_basis.y; ileri.y = 0
 	return ileri.normalized()
 
+# ---------- lig ekranı ve panellerde kol / klavye ----------
+var _kaydir_hiz := 0.0      # sağ çubuk
+var _tut := ""              # basılı tutulan yön (tekrar eder)
+var _tut_t := 0.0
+func _acik_kaydirici() -> ScrollContainer:
+	if lig_ekran.visible: return lig_ekran._sc
+	for p: Control in [yardim_panel, ayar_panel, mola_panel, duzen_ekran, menu]:
+		if p and p.is_visible_in_tree(): return p.get_parent().get_parent() as ScrollContainer
+	return null
+func _tus_kaydir(kesir: float) -> void:   # görünen yüksekliğin katı kadar
+	var sc := _acik_kaydirici()
+	if sc: sc.scroll_vertical += int(sc.size.y * kesir)
+func _kol_kare(dt: float) -> void:
+	if not menu_acik or _sil_perde: _tut = ""; return
+	if _kaydir_hiz != 0.0: _tus_kaydir(_kaydir_hiz * dt * 1.6)
+	if _tut == "": return
+	if not lig_ekran.visible: _tut = ""; return
+	_tut_t -= dt
+	if _tut_t <= 0.0: _tut_t = .11; _lig_komut(_tut, true)
+func _lig_komut(k: String, kolla: bool) -> void:
+	if lig_ekran.klavye_kullan(kolla) and k in ["yukari", "asagi", "sol", "sag", "sec"]: return   # ilk tuş odağı gösterir
+	match k:
+		"yukari": lig_ekran.adim(-1)
+		"asagi": lig_ekran.adim(1)
+		"sol", "sag":
+			var y := -1 if k == "sol" else 1
+			if lig_ekran.deger_mi(): lig_kay(lig_ekran.satir, y)
+			else: lig_ekran.adim(y)
+		"sekme-": lig_ekran.sekme_kay(-1)
+		"sekme+": lig_ekran.sekme_kay(1)
+		"sec":
+			if not lig_ekran.odak_gecerli(): lig_ekran._odak_ilk(); return
+			if lig_ekran.ozel_bas(): return
+			var ad: String = lig_ekran.odak_adi(); var so := _lig_soru(ad)
+			if so.is_empty(): lig_bas(lig_ekran.satir); return
+			mola.soru_sor(so[0], so[1], func():
+				var i := lig.satirlar().find(ad)
+				if i >= 0: lig.onayli_bas(i); lig_ekran.yenile())
+		"geri": geri_tusu()
+func _lig_kol(e: InputEvent) -> void:
+	if e is InputEventJoypadMotion:
+		if not e.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]: return
+		var dik: bool = e.axis == JOY_AXIS_LEFT_Y
+		var y := "" if absf(e.axis_value) < .6 else (("asagi" if dik else "sag") if e.axis_value > 0 else ("yukari" if dik else "sol"))
+		if y == "":
+			if absf(e.axis_value) < .4 and _tut in (["asagi", "yukari"] if dik else ["sag", "sol"]): _tut = ""
+		elif y != _tut: _tut = y; _tut_t = .42; _lig_komut(y, true)
+		return
+	var K := {JOY_BUTTON_DPAD_UP: "yukari", JOY_BUTTON_DPAD_DOWN: "asagi", JOY_BUTTON_DPAD_LEFT: "sol", JOY_BUTTON_DPAD_RIGHT: "sag"}
+	if K.has(e.button_index):
+		if e.pressed: _tut = K[e.button_index]; _tut_t = .42; _lig_komut(_tut, true)
+		else: _tut = ""
+	elif e.pressed:
+		match e.button_index:
+			JOY_BUTTON_A: _lig_komut("sec", true)
+			JOY_BUTTON_B: _lig_komut("geri", true)
+			JOY_BUTTON_LEFT_SHOULDER: _lig_komut("sekme-", true)
+			JOY_BUTTON_RIGHT_SHOULDER: _lig_komut("sekme+", true)
+# geri dönüşü olmayan lig satırları: klavye / kolda görünür soru [metin, onay]; dokunuşta eskisi gibi ikinci dokunuş
+func _lig_soru(ad: String) -> Array:
+	var h := func(tr: String, en: String) -> String: return en if Dil.en else tr
+	var birak: String = h.call("Evet, bırak", "Yes, quit"); var gelmez: String = h.call("Silinen geri gelmez.", "This cannot be undone.")
+	if ad.begins_with("Kariyeri sil "):
+		var n := int(ad.trim_prefix("Kariyeri sil "))
+		return [[h.call("%d. kariyer silinsin mi?", "Delete career %d?") % n, str(lig.yuva_ozet(n).get("kulup", "")) + "  ·  " + lig.yuva_metni(n), h.call("Öbür kariyerlerin kalır. ", "Your other careers stay. ") + gelmez], h.call("Evet, sil", "Yes, delete")]
+	match ad:
+		"Ligi bırak": return [[h.call("Lig bırakılsın mı?", "Quit the league?"), h.call("Bu kariyer silinir: lig, kupa ve milli görev. Öbür kayıt yuvaların kalır.", "This career is deleted: league, cup and national team job. Your other save slots stay."), gelmez], birak]
+		"İstifa et": return [[h.call("İstifa edilsin mi?", "Resign?"), h.call("Kulüpten ayrılırsın; başka kulüplerden iş teklifi gelir.", "You leave the club; other clubs will make job offers.")], h.call("Evet, istifa et", "Yes, resign")]
+		"Kupayı bırak": return [[h.call("Kupa bırakılsın mı?", "Quit the cup?"), h.call("Bu kupadaki ilerlemen silinir. ", "Your progress in this cup is deleted. ") + gelmez], birak]
+		"Görevi bırak": return [[h.call("Milli görev bırakılsın mı?", "Leave the national team?"), h.call("Milli takımdaki görevin biter. ", "Your national team job ends. ") + gelmez], birak]
+		"Yolu bırak": return [[h.call("Yol bırakılsın mı?", "Quit the road?"), h.call("1923 Yolu'ndaki ilerlemen silinir. ", "Your 1923 Road progress is deleted. ") + gelmez], birak]
+	return []
+func maci_birak_iste() -> void:   # moladan: klavye / kolda önce sorar
+	if not _kol_son or vr: maci_birak(); return
+	mola.soru_sor(["Quit the match?" if Dil.en else "Maç bırakılsın mı?", "The score of this match is not saved." if Dil.en else "Bu maçın skoru kaydedilmez."], "Yes, quit" if Dil.en else "Evet, bırak", maci_birak)
+
 func _unhandled_input(e: InputEvent) -> void:
 	if _sil_perde: return   # soru açıkken arkadaki ekranın kısayolları çalışmaz
 	if e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_B and menu_acik and vr == null:   # kolda B: açık pencereyi kapat
 		if yardim_acik or ayar_acik or lig_acik or duzen_ekran.visible or mola_mi(): geri_tusu(); return   # ana menü kök ekrandır
+	if e is InputEventKey and e.pressed and e.physical_keycode in [KEY_PAGEUP, KEY_PAGEDOWN, KEY_HOME, KEY_END] and menu_acik:
+		_tus_kaydir({KEY_PAGEUP: -.85, KEY_PAGEDOWN: .85, KEY_HOME: -1000.0, KEY_END: 1000.0}[e.physical_keycode]); return
+	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE and (yardim_acik or duzen_ekran.visible):
+		geri_tusu(); return
+	if (e is InputEventJoypadButton or e is InputEventJoypadMotion) and lig_ekran.visible: _lig_kol(e); return
 	if e is InputEventKey and e.pressed and lig_ekran.visible:
-		lig_ekran.klavye_kullan()   # odak çerçevesi klavye / kolla görünür
 		match e.physical_keycode:
-			KEY_UP, KEY_W: lig_ekran.adim(-1); return
-			KEY_DOWN, KEY_S: lig_ekran.adim(1); return
-			KEY_Q: lig_ekran.sekme_kay(-1); return     # sekmeler (CBM gibi)
-			KEY_E: lig_ekran.sekme_kay(1); return
-			KEY_LEFT, KEY_A: lig_kay(lig_ekran.satir, -1); return
-			KEY_RIGHT, KEY_D: lig_kay(lig_ekran.satir, 1); return
+			KEY_UP, KEY_W: _lig_komut("yukari", false)
+			KEY_DOWN, KEY_S: _lig_komut("asagi", false)
+			KEY_Q: _lig_komut("sekme-", false)     # sekmeler (CBM gibi)
+			KEY_E: _lig_komut("sekme+", false)
+			KEY_LEFT, KEY_A: _lig_komut("sol", false)
+			KEY_RIGHT, KEY_D: _lig_komut("sag", false)
 			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-				if not lig_ekran.ozel_bas(): lig_bas(lig_ekran.satir)
-				return
+				if not e.echo: _lig_komut("sec", false)   # basılı tutmak art arda hafta oynatmasın
 			KEY_ESCAPE, KEY_M:
-				if not lig_ekran.geri(): lig_goster(false)   # bölümdeyse önce menüye
-				return
+				if not e.echo: _lig_komut("geri", false)   # bölümdeyse önce menüye
+		return
 	if e is InputEventKey and e.pressed and ayar_acik and e.physical_keycode in [KEY_ESCAPE, KEY_M]:
-		ayar_kapat_iste(); return   # Ayarlar ekranı: Esc kapatır (değişiklik varsa önce sorar)
+		if not e.echo: geri_tusu()   # Ayarlar ekranı: Esc kapatır (değişiklik varsa önce sorar)
+		return
 	if e is InputEventKey and e.pressed and mola_panel.visible:
 		match e.physical_keycode:
 			KEY_UP, KEY_W: var sr := _mola_sira(); mola_satir = sr[posmod(sr.find(mola_satir) - 1, sr.size())]; return
@@ -1545,6 +1628,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_ESCAPE, KEY_M, KEY_P: if M and not M.demo: menu_goster(not menu_acik)
 	elif e is InputEventJoypadButton and e.pressed:
 		match e.button_index:
+			JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT: if mola_panel.visible: mola.kay(mola_satir, -1 if e.button_index == JOY_BUTTON_DPAD_LEFT else 1)
 			JOY_BUTTON_A: if M: M.tus_bas("pas")
 			JOY_BUTTON_B, JOY_BUTTON_X: if M: M.tus_bas("sut")
 			JOY_BUTTON_Y: _kamera((kam_mod + 1) % KAMERALAR.size())
@@ -1938,8 +2022,10 @@ func _arayuz() -> void:
 	sec_zih = _secici(sat2, "Oyun anlayışı")
 	for z in ["Savunma", "Dengeli", "Hücum"]: sec_zih.add_item(z)
 	sec_zih.select(1)
+	Secici.yan_yana(sec_sure, sec_zor); Secici.yan_yana(sec_zor, sec_kam)
 	sec_saat = _secici(sat2, "Maç saati")
 	for z in SAATLER: sec_saat.add_item(z)
+	Secici.yan_yana(sec_zih, sec_saat)
 	sec_saat.select(0)
 	sec_saat.item_selected.connect(func(i): saat_uygula(i))
 	kol1.add_child(sat); kol2.add_child(sat2)
@@ -2039,6 +2125,7 @@ func _arayuz() -> void:
 		# her durumda koyu yazı (dokununca/odakta beyaz zeminde yazı kayboluyordu)
 		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]: b.add_theme_color_override(k, Color("#1d2b2c"))
 		b.pressed.connect(func(): mola_satir = i; mola.bas(i))
+		b.focus_entered.connect(func(): mola_satir = i)   # kolla gezerken satır işareti odakla yürür
 		mola_dugmeler.append(b)
 	for i in Mola.SIRA: ov.add_child(mola_dugmeler[i])   # ekranda sıra (Kontrol satırı gizli)
 	ov.add_child(mola_dugmeler[16]); ov.move_child(mola_dugmeler[16], mola_dugmeler[15].get_index() + 1)   # G160 Arkadaşına öner, ayar satırlarının sonunda
@@ -2098,9 +2185,16 @@ func _ayar_geri_al() -> void:
 		while mola.deger(i) != str(_ayar_ilk.get(i, "")) and n < 12: mola.kay(i, 1); n += 1
 func ayar_kapat_iste() -> void:
 	if _ayar_degisti():
+		_ayar_odak = get_viewport().gui_get_focus_owner()
 		_ayar_soru.visible = true; _ayar_alt.visible = false
 		if _kol_son: (_ayar_soru.get_child(1) as Button).grab_focus()   # Kaydet öne seçili
 	else: ayar_goster(false)
+var _ayar_odak: Control = null
+func _ayar_soru_kapat() -> void:   # soruda geri: yalnız soru kapanır, değişiklik ekranda durur (çift basış bir şey kaybettirmez)
+	_ayar_soru.visible = false; _ayar_alt.visible = true
+	if not _kol_son: return
+	var o: Control = _ayar_odak if is_instance_valid(_ayar_odak) and _ayar_odak.is_visible_in_tree() else _ayar_kaydet
+	o.grab_focus()
 func _ayar_kur() -> void:
 	ayar_panel = PanelContainer.new(); ayar_panel.visible = false
 	ayar_panel.add_theme_stylebox_override("panel", _kutu(Color("#f5ecd8"), 16)); ayar_panel.custom_minimum_size = Vector2(760, 0)
@@ -2299,8 +2393,13 @@ func _yerlesim() -> void:
 	dikey = ch > cw
 	# dikeyde mantıksal genişlik ≈ CSS genişliğinin 1,45 katı: 18'lik yazı telefonda ~12 nokta okunur
 	var f := 1280.0 / clampf(cw * 1.45, 600.0, 1280.0) if dikey else 720.0 / clampf(ch * 1.6, 600.0, 720.0)
-	w.content_scale_factor = f
 	var tb := Vector2(w.content_scale_size) if w.content_scale_size.x > 0 else Vector2(1280, 720)   # Ekran ölçeği seçimi (800×600 vb.)
+	# masaüstünde küçük pencere (ör. 960×600): en küçük yazı (13) 12 noktanın altına inmesin; mantıksal genişlik 1000'in altına düşmez
+	if not dikey and ch >= 540 and olcek_goster():
+		var nokta := minf(ps.x / tb.x, ps.y / tb.y) * f * cw / ps.x
+		var hedef := minf(12.1 / 13.0, cw / 1000.0)
+		if nokta < hedef: f *= hedef / nokta
+	w.content_scale_factor = f
 	var s0 := minf(ps.x / tb.x, ps.y / tb.y) * f
 	var mantik := ps / s0
 	var ust: float = float(c.get("t", 0.0)) * mantik.y / ch
@@ -2323,6 +2422,8 @@ func _yerlesim() -> void:
 	if menu:
 		var iki := not dikey and mantik.x >= 1000
 		if _menu_kolon: _menu_kolon.vertical = not iki
+		for x: Secici in [sec_sure, sec_zor, sec_kam]:
+			if x: x.dar(iki and mantik.x < 1100 and not dokunmatik)
 		menu.custom_minimum_size.x = minf(1240.0 if iki else 800.0, mantik.x - 24)
 	if mola_panel: mola_panel.custom_minimum_size.x = minf(760, mantik.x - 24)
 	if ayar_panel: ayar_panel.custom_minimum_size.x = minf(760, mantik.x - 24)
@@ -2433,8 +2534,8 @@ func geri_tusu() -> String:   # ne yapıldığını döndürür (deneme için)
 	if _cikis_kutu and _cikis_kutu.visible: _cikis_kutu.hide(); return "hayir"
 	if mola.sil_acik: mola.sil_kapat(); return "sil"
 	if yardim_acik: yardim_goster(false); return "yardim"
-	if ayar_acik:   # değişiklik varsa önce sorar; soruda geri = kaydetmeden çık
-		if _ayar_soru.visible: _ayar_geri_al(); ayar_goster(false)
+	if ayar_acik:   # değişiklik varsa önce sorar; soruda geri = Ayarlar'a dön
+		if _ayar_soru.visible: _ayar_soru_kapat()
 		else: ayar_kapat_iste()
 		return "ayar"
 	if duzen_ekran and duzen_ekran.visible: duzen_ekran.kapat(); return "duzen"
@@ -2621,6 +2722,7 @@ func lig_goster(v: bool, kariyerler := false) -> void:
 	if v:
 		lig_ekran.satir = 0
 		if lig.gorunum == "tablo": lig_ekran.sekme = "ana"   # lig ekranı menüyle açılır (PES gibi)
+		lig_ekran._ozel = ""; lig_ekran._klavye = _kol_son and vr == null
 		lig_ekran.yenile()
 	else: lig.mesaj = ""
 	lig_acik = v
@@ -2631,6 +2733,7 @@ func lig_kay(i: int, yon: int) -> void:
 	lig.kay(i, yon); lig_ekran.yenile()
 
 func lig_bas(i: int) -> void:
+	var ad: String = lig.satirlar()[i]
 	var r := lig.bas(i)
 	if r == "mac": lig_mac_basla()
 	elif r == "menu": lig_goster(false)
@@ -2640,7 +2743,9 @@ func lig_bas(i: int) -> void:
 	elif r == "ara": _ara_sor()
 	elif r == "tam_al" or r == "tam_geri": _tam_islem(r == "tam_al")
 	else:
-		lig_ekran.satir = mini(lig_ekran.satir, lig.satirlar().size() - 1)
+		# satır sayısı değişince seçim aynı düğmede kalır (araya satır girince başka işe kaymasın)
+		var yeni := lig.satirlar().find(ad)
+		lig_ekran.satir = yeni if yeni >= 0 else mini(lig_ekran.satir, lig.satirlar().size() - 1)
 		lig_ekran.yenile()
 
 # G65 arama: web'de (telefon uygulaması dahil) cihazın kendi giriş kutusu, masaüstünde küçük bir pencere; VR'de klavye yok
@@ -2657,6 +2762,7 @@ func _ara_sor() -> void:
 	var le := LineEdit.new(); le.text = lig.ara_q; le.custom_minimum_size = Vector2(420, 40); dl.add_child(le); dl.register_text_enter(le)
 	dl.confirmed.connect(func(): lig.ara(le.text); lig_ekran.yenile(); dl.queue_free())
 	dl.canceled.connect(func(): dl.queue_free())
+	dl.window_input.connect(func(e): if e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_B: dl.queue_free())
 	add_child(dl); dl.popup_centered(); le.grab_focus()
 
 # Tam Sürüm: satın al / geri yükle (Meta'da ödeme penceresi açılır; sonuç gelince lig ekranı ve VR paneli tazelenir)

@@ -94,6 +94,7 @@ func yenile() -> void:
 	var sc := ScrollContainer.new(); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	mv.add_child(sc); _sc = sc
+	if _klavye: mv.add_child(_tus_seridi())
 	var ic := MarginContainer.new(); ic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for k in ["left", "right", "top", "bottom"]: ic.add_theme_constant_override("margin_" + k, 12)
 	sc.add_child(ic)
@@ -126,14 +127,18 @@ func yenile() -> void:
 	var yer := "%s/%s/%s" % [lig.kip, sekme, lig.gorunum]
 	if yer != _kaydirma_yer: _kaydirma = 0
 	_kaydirma_yer = yer
-	if _kaydirma > 0: _kaydirma_geri.call_deferred(sc, _kaydirma)
+	if _kaydirma > 0 or _klavye: _kaydirma_geri.call_deferred(sc, _kaydirma)
+	if _klavye and not odak_gecerli(): _odak_ilk()
 	ciz()
 
 # içerik yerleşince (bir kare sonra) eski kaydırma yerine dön
 func _kaydirma_geri(sc: ScrollContainer, y: int) -> void:
 	if not is_instance_valid(sc): return
 	await get_tree().process_frame
-	if is_instance_valid(sc): sc.scroll_vertical = y
+	if not is_instance_valid(sc): return
+	sc.scroll_vertical = y
+	for b in dugmeler:   # seçili düğme eski kaydırma yerinde kenarda / dışarıda kalmasın
+		if _klavye and is_instance_valid(b) and _odak[dugmeler.find(b)] == odak_adi() and sc.is_ancestor_of(b): sc.ensure_control_visible(b)
 
 # görünüme göre sol / ana içerik
 func _icerik() -> Control:
@@ -195,6 +200,8 @@ func menu_ac() -> void:
 
 # ◀ / Esc: bölümdeysek menüye döner (true); menüdeysek false (ana.gd ana menüye çıkar)
 func geri() -> bool:
+	if not lig.secim and lig.kip in ["kupa", "yol"] and lig.var_mi():   # kupa / yol ligin içinden açıldı: lige döner
+		lig.kip = "lig"; lig.mesaj = ""; yenile(); return true
 	if _kariyer() and sekme != "ana": menu_ac(); return true
 	return false
 
@@ -202,10 +209,18 @@ func geri() -> bool:
 func ozel_bas() -> bool:
 	if _ozel == "": return false
 	var o := _ozel; _ozel = ""
-	if o == "@geri": menu_ac()
+	if o == "@geri":
+		var s := "@" + sekme
+		menu_ac()
+		if _klavye and _odak.has(s): _odak_sec(_odak.find(s))   # menüde çıkılan bölümün satırı seçili kalır
+	elif o.begins_with("@#"):   # alt sekme (hap)
+		var g := o.trim_prefix("@#")
+		for x in ALT.get(sekme, []):
+			if x[0] == g: gorunum_ac(g, x[1]); break
+		if _odak.has(o): _odak_sec(_odak.find(o))
 	else:
 		sekme_ac(o.trim_prefix("@"))
-		if _klavye and not _odak.is_empty(): _odak_sec(0)
+		if _klavye: _odak_ilk()
 	return true
 
 func _odak_sec(j: int) -> void:
@@ -338,15 +353,15 @@ func _hap_serit() -> Control:
 		var b := _hap(_t(a[2], a[3]), acik)
 		var g: String = a[0]; var sa: String = a[1]
 		b.pressed.connect(func(): gorunum_ac(g, sa))
-		fl.add_child(b)
+		fl.add_child(b); _odak_ekle(b, "@#" + g)
 	if dunya and lig.satirlar().has("Kupalar"):
 		var kb := _hap(_t("Kupalar  ›", "Cups  ›"), false)
 		kb.pressed.connect(func(): _bas_ad("Kupalar"))
-		fl.add_child(kb)
+		fl.add_child(kb); _odak_ekle(kb, "Kupalar")
 	if dunya and lig.satirlar().has("1923 Yolu"):   # 1923 Yolu (motor/yol.gd): Kupalar'ın yanında
 		var yb := _hap(_t("1923 Yolu  ›", "1923 Road  ›"), false)
 		yb.pressed.connect(func(): _bas_ad("1923 Yolu"))
-		fl.add_child(yb)
+		fl.add_child(yb); _odak_ekle(yb, "1923 Yolu")
 	return fl
 
 func _hap(t: String, acik: bool) -> Button:
@@ -355,6 +370,7 @@ func _hap(t: String, acik: bool) -> Button:
 	var st := _kutu(Color("#e3f1df") if acik else PANEL, 22, 0); st.content_margin_left = 18; st.content_margin_right = 18
 	st.border_color = YESIL_DOLGU if acik else CERCEVE; st.set_border_width_all(2)
 	Renk.dugme(b, st, YESIL if acik else YAZI, Color("#f3ead6"), Color("#f3ead6"))
+	b.set_meta("st", st)
 	return b
 
 # ---------- üst şerit: ◀ · kulüp · bilgi · ana eylemler ----------
@@ -367,6 +383,7 @@ func _ust_serit() -> Control:
 	var r1 := HBoxContainer.new(); r1.add_theme_constant_override("separation", 10); v.add_child(r1)
 	var sol := HBoxContainer.new(); sol.add_theme_constant_override("separation", 10); sol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var orta := Control.new(); orta.custom_minimum_size = Vector2(240 if dikey else 270, 0)
+	if not dikey and not OS.has_feature("web") and get_viewport_rect().size.x < 1100: orta.custom_minimum_size.x = 12   # küçük masaüstü penceresinde FM düğmesi yok: boşluk ana eylemlere kalır, taşmaz
 	var sag := HBoxContainer.new(); sag.add_theme_constant_override("separation", 8); sag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sag.alignment = BoxContainer.ALIGNMENT_END
 	r1.add_child(sol); r1.add_child(orta); r1.add_child(sag)
@@ -376,7 +393,7 @@ func _ust_serit() -> Control:
 	gb.tooltip_text = _t("Lige dön", "Back to league") if geri_ad == "Lige dön" else _t("Ana menü", "Main menu")
 	if _kariyer() and _sekme_bul() != "ana":
 		gb.tooltip_text = _t("Menü", "Menu")
-		gb.pressed.connect(menu_ac)
+		gb.pressed.connect(menu_ac); gb.set_meta("deger", "@geri")   # klavye / kolda banttaki "‹ Menü" ile aynı
 	else:
 		gb.pressed.connect(func(): _bas_ad(geri_ad))
 		_odak_ekle(gb, geri_ad)
@@ -481,7 +498,8 @@ func _ana_eylemler() -> Control:
 
 # ---------- genel bakış: sonraki maç, bu hafta (antrenman, basın, prim), kararlar, yönetim, son hafta, puan durumu ----------
 func _genel_panel() -> Control:
-	var bx := BoxContainer.new(); bx.vertical = dikey; bx.add_theme_constant_override("separation", 12)
+	# küçük pencerede puan durumu alta iner: yan yana takım adları iki harfe düşüyordu
+	var bx := BoxContainer.new(); bx.vertical = dikey or get_viewport_rect().size.x < 1100; bx.add_theme_constant_override("separation", 12)
 	var sol := VBoxContainer.new(); sol.add_theme_constant_override("separation", 10)
 	sol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if not dikey: sol.custom_minimum_size.x = 470; sol.size_flags_stretch_ratio = 0.75
@@ -625,7 +643,7 @@ func _kayan(ad: String) -> Control:
 	for yon in [-1, 1]:
 		var k := _dugme("‹" if yon < 0 else "›", SERIT, YAZI, 24); k.custom_minimum_size = Vector2(54, 48)
 		var y: int = yon
-		k.pressed.connect(func(): _kay_ad(a, y))
+		k.pressed.connect(func(): _kay_ad(a, y)); k.set_meta("deger", ad)   # klavye / kolda sol / sağ aynı işi yapar
 		if yon < 0: hb.add_child(k); hb.add_child(orta)
 		else: hb.add_child(k)
 	_odak_ekle(orta, ad)
@@ -652,7 +670,7 @@ func _mesaj_kutu() -> Control:
 
 # kupa / milli takım / kulüp seçimi: kısa eylem listesi (ana eylemler üst şeritte)
 func _liste_panel() -> Control:
-	var v := VBoxContainer.new(); v.custom_minimum_size = Vector2(0 if dikey else 420, 0); v.add_theme_constant_override("separation", 8)
+	var v := VBoxContainer.new(); v.custom_minimum_size = Vector2(0 if dikey else (420 if get_viewport_rect().size.x >= 1100 else 360), 0); v.add_theme_constant_override("separation", 8)
 	var S := lig.satirlar()
 	var geri_ad := "Lige dön" if (lig.kip in ["kupa", "yol"] and S.has("Lige dön")) else "Ana menü"
 	for ad in S:
@@ -707,8 +725,40 @@ func adim(yon: int) -> void:
 	if _odak.is_empty(): return
 	var S := lig.satirlar()
 	var j := _odak.find(_ozel) if _ozel != "" else (_odak.find(S[satir]) if satir < S.size() else -1)
+	# son düğmenin altında okunacak yazı (tablo, fikstür) kaldıysa önce o kayar, sonra başa sarar
+	if yon > 0 and j == _odak.size() - 1 and _sc and is_instance_valid(_sc) and _klavye:
+		var once := _sc.scroll_vertical
+		_sc.scroll_vertical += int(_sc.size.y * .7)
+		if _sc.scroll_vertical > once: return
 	j = 0 if j < 0 else posmod(j + yon, _odak.size())
 	_odak_sec(j)
+
+func odak_adi() -> String:   # seçili düğmenin adı
+	if _ozel != "": return _ozel
+	var S := lig.satirlar()
+	return str(S[satir]) if satir < S.size() else ""
+func odak_gecerli() -> bool: return _odak.has(odak_adi())
+# ekran açılınca seçili düğme: kayıt yuvasında çalışan kariyer, seçimde ilk değer, bölümde açık alt sekme / ‹ Menü, yoksa ilk eylem
+func _odak_ilk() -> void:
+	if _odak.is_empty(): return
+	var A: Array = ["Kariyer %d" % Kariyer.aktif()] if lig.secim else ["Lig", "Kupa", "Takımın"]
+	if _kariyer() and sekme != "ana": A = ["@#" + lig.gorunum, "@geri"]
+	for ad in A:
+		if _odak.has(ad): _odak_sec(_odak.find(ad)); return
+	for j in _odak.size():
+		if not _odak[j] in ["Ana menü", "Lige dön"]: _odak_sec(j); return
+	_odak_sec(0)
+func deger_mi() -> bool: return odak_adi() in KAYAN   # sol / sağ değeri değiştirir; öbür düğmelerde komşuya geçer
+
+# klavye / kol kullanılırken altta kısa tuş açıklaması
+var kol := false
+func _tus_seridi() -> Control:
+	var p := PanelContainer.new(); var st := _kutu(KOYU, 0, 0); st.content_margin_left = 14; st.content_margin_right = 14; st.content_margin_top = 5; st.content_margin_bottom = 5
+	p.add_theme_stylebox_override("panel", st)
+	var t := _t("Yön / sol çubuk: gez, değer  ·  A: seç  ·  B: geri  ·  LB / RB: bölüm  ·  Sağ çubuk: kaydır", "D-pad / left stick: move, value  ·  A: select  ·  B: back  ·  LB / RB: section  ·  Right stick: scroll") if kol \
+		else _t("Oklar: gez, değer  ·  Enter: seç  ·  Esc: geri  ·  Q / E: bölüm  ·  Page Up / Down: kaydır", "Arrows: move, value  ·  Enter: select  ·  Esc: back  ·  Q / E: section  ·  Page Up / Down: scroll")
+	var l := _etiket(t, 15, Color.WHITE); l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	p.add_child(l); return p
 
 func _dugme(t: String, zemin: Color, yazi: Color, boy: int) -> Button:
 	var b := Button.new(); b.text = t; b.focus_mode = Control.FOCUS_NONE; b.add_theme_font_size_override("font_size", boy)
@@ -739,13 +789,18 @@ func ciz() -> void:
 		var st: StyleBoxFlat = b.get_meta("st")
 		var odak: bool = _odak[i] == (_ozel if _ozel != "" else sec) and _klavye
 		var s2 := st.duplicate() as StyleBoxFlat
-		if odak: s2.border_color = Color("#f0b400"); s2.set_border_width_all(3)
+		if odak:   # altın çerçeve + koyu hale: açık, koyu ve turuncu düğmede de seçilir
+			s2.border_color = Color("#f0b400"); s2.set_border_width_all(4); s2.shadow_color = Color("#10201f"); s2.shadow_size = 3
 		b.add_theme_stylebox_override("normal", s2)
 		if odak and _sc and is_instance_valid(_sc) and _sc.is_ancestor_of(b): _sc.ensure_control_visible.call_deferred(b)   # klavyeyle aşağıdaki düğmeye gelince kaydır
 
 var _klavye := false   # odak çerçevesi yalnız klavye / kol kullanılınca görünür (dokunuşta gereksiz)
-func klavye_kullan() -> void:
-	_klavye = true
+func klavye_kullan(k := false) -> bool:   # true: odak şimdi göründü (ilk tuş yalnız yeri gösterir, görünmeyen düğmeye basmaz)
+	var ilk := not _klavye
+	if ilk or kol != k: _klavye = true; kol = k; yenile()
+	return ilk
+func dokunuldu() -> void:   # dokunuş / fare: çerçeve kalkar
+	if _klavye: _klavye = false; ciz()
 
 func _tablo_panel() -> Control:
 	var p := PanelContainer.new(); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL

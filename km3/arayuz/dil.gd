@@ -180,6 +180,7 @@ Touch:  run with your finger on the left of the screen  ·  PASS / SHOOT at the 
 Keyboard:  WASD / arrows run  ·  X pass  ·  Z / space shoot  ·  C camera  ·  M pause
 Gamepad:  left stick run  ·  A pass  ·  B shoot  ·  Y camera  ·  Start pause
 League screen:  W S / arrows move  ·  Enter open  ·  Esc back  ·  Q / E section  ·  A D ‹ › value
+Gamepad in menus:  D-pad / left stick move  ·  A select  ·  B back  ·  LB / RB section  ·  right stick scroll
 Hold shoot longer for a harder shot; hold and release pass for a
 through ball (into the space ahead of your team-mate).
 

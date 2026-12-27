@@ -287,7 +287,8 @@ func _bas(i: int) -> void:
 func _b_ile_cik(ne: String) -> void:   # her B bir ekran kapatır; kökte (ana menü / maç) biter
 	var gecen: Array = [_ekran()]
 	while not gecen[-1] in ["ana menü", "maç"]:
-		await _kol_bas(JOY_BUTTON_B)
+		if gecen[-1] == "Ayarlar sorusu": (a._ayar_soru.get_child(2) as Button).grab_focus(); await _kol_bas(JOY_BUTTON_A)   # Kaydetmeden çık (B yalnız soruyu kapatır)
+		else: await _kol_bas(JOY_BUTTON_B)
 		if _ekran() in gecen or gecen.size() > 5: _h(false, "%s: B çıkarmadı %s → %s" % [ne, gecen, _ekran()]); return
 		gecen.append(_ekran())
 func _gezinti() -> void:
@@ -319,9 +320,15 @@ func _gezinti() -> void:
 				await _b_ile_cik("%s › %s" % [ben, t])
 	for e in ["Ayarlar", "yardım", "Düzenleme", "silme sorusu", "mola", "maç"]: _h(bulunan.has(e), "gezintide açılmayan ekran: " + e)
 	_h(bulunan.keys().any(func(e): return e.begins_with("lig ")), "gezintide lig ekranı açılmadı")
-	# Ayarlar'da değişiklik: B sorar (Kaydet öne seçili), ikinci B kaydetmeden çıkar
+	# Ayarlar'da değişiklik: B sorar (Kaydet öne seçili), ikinci B yalnız soruyu kapatır: çift basış değişikliği kaybettirmez; Esc de öyle
 	await _kok(false); a.ayar_goster(true); a._kol_kaydir(true); var once: bool = a.ses.acik; a.mola.kay(13, 1); a._ayar_yaz()
 	await _kol_bas(JOY_BUTTON_B); _h(_ekran() == "Ayarlar sorusu" and root.gui_get_focus_owner() == a._ayar_soru.get_child(1), "B değişiklikte sormadı")
+	await _kol_bas(JOY_BUTTON_B); var od := root.gui_get_focus_owner()
+	_h(_ekran() == "Ayarlar" and a.ses.acik != once and a._ayar_degisti() and a._ayar_kaydet.is_visible_in_tree(), "ikinci B değişikliği kaybettirdi ya da Ayarlar'a dönmedi: " + _ekran())
+	_h(od != null and od.is_visible_in_tree(), "soru kapanınca odak kayboldu")
+	for beklenen in ["Ayarlar sorusu", "Ayarlar"]:
+		_tus(KEY_ESCAPE, true); await _kare(); _tus(KEY_ESCAPE, false); await _kare(); _h(_ekran() == beklenen and a.ses.acik != once, "Esc: %s beklenirdi, %s" % [beklenen, _ekran()])
+	await _kol_bas(JOY_BUTTON_B)
 	await _b_ile_cik("Ayarlar sorusu"); _h(a.ses.acik == once, "kaydetmeden çıkınca değişiklik kaldı")
 	# lig ekranının bütün bölümleri, kupa ve yol kurulumu, KARİYERLER, maç raporu
 	a.lig.yeni_sezon(0, 1); a.lig.haftayi_simule()

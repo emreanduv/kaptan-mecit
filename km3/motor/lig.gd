@@ -232,6 +232,12 @@ func yuva_ac(n: int) -> void:
 	secim = false; mesaj = ""; gorunum = "tablo"
 	if bos: kip = "lig"   # boş yuva: yeni lig kariyeri kurulumu (önceki kariyer kupa kipindeyse de)
 	else: kip = "lig" if (var_mi() or not (kupa_var() or mk_var())) else "kupa"
+# klavye / kol: görünür soruda onaylandı (ana.gd _lig_soru); satır metin içi ikinci dokunuşu beklemeden çalışır
+func onayli_bas(i: int) -> String:
+	var s: String = satirlar()[i]; var t := Time.get_ticks_msec()
+	if secim: _sil_bekleyen = _yuva_no(s); _sil_zaman = t / 1000.0
+	_birak_onay = t / 1000.0; _istifa_onay = t / 1000.0; _yol_onay_son_ms = t + 4000
+	return bas(i)
 func yuva_sil(n: int) -> void:
 	var simdi := Time.get_ticks_msec() / 1000.0
 	if _sil_bekleyen != n or simdi - _sil_zaman > 4.0:

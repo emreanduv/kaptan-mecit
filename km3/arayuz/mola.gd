@@ -157,7 +157,7 @@ func bas(i: int) -> void:
 			var t: String = M.konus_yap(an, posmod(konus_sec, 3))
 			ana.mola_bilgi(t); konus_sec = 0
 		7: ana.yardim_goster(not ana.yardim_acik)
-		8: ana.maci_birak()
+		8: ana.maci_birak_iste()
 		16: ana.paylas()
 		9, 10, 11, 12, 13, 14, 15: kay(i, 1)
 
@@ -196,12 +196,18 @@ var sil_sec := 0
 var _sil_t := 0.0
 var _sil_taze := false
 func _simdi() -> float: return Time.get_ticks_msec() / 1000.0
+# aynı soru penceresi başka geri dönüşsüz işlerde de (klavye / kolla basınca): metin [başlık, satır…], onay düğmesi, onaylanınca iş
+var _soru := {}
+func soru_sor(metin: Array, onay: String, eylem: Callable) -> void:
+	if sil_acik: return
+	_soru = {"metin": metin, "onay": onay, "is": eylem}
+	sil_sor()
 func sil_sor() -> void:
 	if sil_acik: return
 	sil_acik = true; sil_sonuc = ""; sil_sec = 0; _sil_t = _simdi(); _sil_taze = false
 	if ana.has_method("sil_ekrani"): ana.sil_ekrani()
 func sil_kapat() -> void:
-	sil_acik = false; sil_sonuc = ""; _sil_taze = false
+	sil_acik = false; sil_sonuc = ""; _sil_taze = false; _soru = {}
 	if ana.has_method("sil_ekrani"): ana.sil_ekrani()
 func sil_hazir() -> bool: return sil_acik and sil_sonuc == "" and _simdi() - _sil_t >= SIL_BEKLE
 func sil_basildi() -> void:   # bir basış başladı
@@ -210,11 +216,15 @@ func sil_basildi() -> void:   # bir basış başladı
 func sil_onayla() -> bool:    # basış bitti; true: silme çalıştı
 	if not _sil_taze or not sil_hazir(): return false
 	_sil_taze = false
+	if not _soru.is_empty():
+		var f: Callable = _soru["is"]
+		sil_kapat(); f.call(); return true
 	sil_sonuc = _veri_sil()
 	if ana.has_method("sil_ekrani"): ana.sil_ekrani()
 	return true
 var sil_web := OS.has_feature("web")   # web'de ses / grafik seçimi sayfaların ortak ayarıdır (Klasik ile)
 func sil_metni() -> Array:
+	if not _soru.is_empty(): return _soru.metin
 	var m := _sil_metni()
 	if sil_web: m.insert(2, "Sound and graphics settings are shared with the Classic game; they go back to default there too." if Dil.en else "Ses ve grafik ayarları Klasik oyunla ortaktır; orada da varsayılana döner.")
 	return m
@@ -227,7 +237,7 @@ func _sil_metni() -> Array:
 		"Silinecek: bütün kariyerlerin (lig, kupa, milli takım, 1923 Yolu), ayarların ve gördüğün ipuçları. Süren maç da biter.",
 		"Kalacak: Tam Sürüm satın alımın ve düzenlediğin kulüp ve oyuncu adları.",
 		"Silinen kariyerler geri gelmez."]
-func sil_dugmeleri() -> Array: return ["Cancel", "Yes, delete"] if Dil.en else ["Vazgeç", "Evet, sil"]
+func sil_dugmeleri() -> Array: return ["Cancel" if Dil.en else "Vazgeç", str(_soru.get("onay", "Yes, delete" if Dil.en else "Evet, sil"))]
 
 func _veri_sil() -> String:
 	if FileAccess.file_exists(AYAR): DirAccess.remove_absolute(ProjectSettings.globalize_path(AYAR))
@@ -282,6 +292,7 @@ Dokunmatik:  ekranın solunda parmakla koş  ·  sağ altta PAS / ŞUT  ·  üst
 Ekran:  WASD / oklar koş  ·  X pas  ·  Z / boşluk şut  ·  C kamera  ·  M mola
 Oyun kolu:  sol çubuk koş  ·  A pas  ·  B şut  ·  Y kamera  ·  Start mola
 Lig ekranı:  W S / oklar gez  ·  Enter aç  ·  Esc geri  ·  Q / E bölüm  ·  A D ‹ › değer
+Menülerde kol:  yön / sol çubuk gez  ·  A seç  ·  B geri  ·  LB / RB bölüm  ·  sağ çubuk kaydır
 Şut tuşunu ne kadar tutarsan şut o kadar sert; pas tuşunu basılı tutup
 bırakırsan ara pas (top arkadaşının önündeki boşluğa gider).
 

@@ -40,12 +40,12 @@ func _init(a, v: Dictionary) -> void:
 	_uyari = _yazi("", 16, Color("#a33a1a"), true); mv.add_child(_uyari)
 	var a1 := HBoxContainer.new(); a1.add_theme_constant_override("separation", 10)
 	var kd := _dugme("Kaydet", Color("#2f7d4a"), 22); kd.pressed.connect(_kaydet); a1.add_child(kd)
-	var sf := _dugme("Bu kulübü özgün haline döndür", Color("#706b63"), 17); sf.pressed.connect(_sifirla); a1.add_child(sf)
+	var sf := _dugme("Bu kulübü özgün haline döndür", Color("#706b63"), 17); sf.pressed.connect(func(): _sorarak([["Reset this club?" if Dil.en else "Kulüp özgün haline dönsün mü?", "The names, colours and squad edits of this club are deleted." if Dil.en else "Bu kulüpteki ad, renk ve kadro düzenlemelerin silinir."], "Yes, reset" if Dil.en else "Evet, döndür"], _sifirla)); a1.add_child(sf)
 	mv.add_child(a1)
 	var a2 := HBoxContainer.new(); a2.add_theme_constant_override("separation", 10)
 	var pp := _dugme("Paketimi paylaş", Color("#2f5d8c"), 18); pp.pressed.connect(_paylas); a2.add_child(pp)
 	var pi := _dugme("Paket yükle", Color("#2f5d8c"), 18); pi.pressed.connect(_yukle); a2.add_child(pi)
-	var hs := _dugme("Bütün düzenlemeleri sil", Color("#8c2f2f"), 16); hs.pressed.connect(_hepsini_sil); a2.add_child(hs)
+	var hs := _dugme("Bütün düzenlemeleri sil", Color("#8c2f2f"), 16); hs.pressed.connect(func(): _sorarak([["Delete all edits?" if Dil.en else "Bütün düzenlemeler silinsin mi?", "All edited club and player names go back to the original." if Dil.en else "Değiştirdiğin bütün kulüp ve oyuncu adları özgün haline döner."], "Yes, delete" if Dil.en else "Evet, sil"], func(): _sil_onay = true; _hepsini_sil(); _sil_onay = false)); a2.add_child(hs)
 	mv.add_child(a2)
 	visible = false
 
@@ -93,6 +93,11 @@ func _kaydet() -> void:
 	var ls := sec_lig.selected; var ts := sec_t.selected
 	ac(); sec_lig.select(ls); _takimlar(); sec_t.select(ts); _goster(); _degisti = true
 	_uyari.text = "Kaydedildi."
+
+# klavye / kolla basınca önce görünür soru (dokunuşta eskisi gibi)
+func _sorarak(soru: Array, f: Callable) -> void:
+	if ana._kol_son and ana.vr == null: ana.mola.soru_sor(soru[0], soru[1], f)
+	else: f.call()
 
 func _sifirla() -> void:
 	Duzen.takim_sifirla(_t()); Duzen.lig_yaz(_lg(), "")
