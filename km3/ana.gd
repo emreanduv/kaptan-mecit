@@ -149,6 +149,7 @@ func _ready() -> void:
 	stad_muzik = StadMuzik.new(); add_child(stad_muzik); stad_muzik.acik = muzik_acik
 	ses_ayar_web(true)
 	mola = Mola.new(self); mola.rehber_yukle()
+	_kol_onay_kur()
 	_arayuz()
 	if mobil_web or _arg.has("mobil"):
 		# telefon ekranı 3 kat yoğun: 3B sahneyi düşük çözünürlükte çiz, arayüz keskin kalsın
@@ -737,7 +738,8 @@ func _process(dt: float) -> void:
 	if not _arg.has("temiz"): mola.rehber(dt, 1 if vr != null else (2 if dokunmatik else 0))
 	if mola_panel.visible: _mola_ciz()
 	_canli_guncelle(dt)
-	if lig_maci and M and M.state == "over":
+	if mola.sil_acik: pass   # soru açıkken biten maç işlenmez, vazgeçince kaldığı yerden
+	elif lig_maci and M and M.state == "over":
 		# lig maçı bitti: düdükten birkaç saniye sonra sonuç işlenir, lig ekranına dönülür
 		_lig_bitis += dt
 		if _lig_bitis > 4.5 and _son_t < 0.0: _lig_bitir()
@@ -1393,7 +1395,65 @@ func _kaydirma_girdi(e: InputEvent) -> bool:
 		return true
 	return false
 
+# ---------- Verilerimi sil sorusu (kurallar Mola'da) ----------
+var _sil_perde: SilSorusu = null
+var _sil_odak: Control = null   # soru kapanınca odak döner
+func sil_ekrani() -> void:   # Mola.sil_* durumu değişince
+	if vr: return
+	if mola.sil_acik:
+		if _sil_perde == null:
+			_surukle = {}; _sil_odak = get_viewport().gui_get_focus_owner()
+			_sil_perde = SilSorusu.new(mola); ui.add_child(_sil_perde)
+		else: _sil_perde.kur.call_deferred()   # basılan düğmenin sinyali bitsin
+	elif _sil_perde:
+		_sil_perde.visible = false; _sil_perde.queue_free(); _sil_perde = null
+		if is_instance_valid(_sil_odak) and _sil_odak.is_visible_in_tree(): _sil_odak.grab_focus()
+		_sil_odak = null
+func _sil_girdi(e: InputEvent) -> void:
+	var basis: bool = e.is_pressed() and not e.is_echo()
+	if basis and ((e is InputEventKey and (e.physical_keycode == KEY_ESCAPE or e.keycode == KEY_ESCAPE)) or (e is InputEventJoypadButton and e.button_index in [JOY_BUTTON_B, JOY_BUTTON_BACK, JOY_BUTTON_START])):
+		mola.sil_kapat(); get_viewport().set_input_as_handled(); return
+	# beklerken her dokunuş / onay basışı beklemeyi yeniden başlatır (hızlı dokunuş dizisi süreyi dolduramaz)
+	if basis and not mola.sil_hazir() and (e is InputEventMouseButton or e is InputEventScreenTouch or e.is_action("ui_accept")): mola.sil_basildi()
+# Mola._veri_sil çağırır: süren maç biter (sonucu işlenmez), ayarlar varsayılana döner; silinen kayıt geri yazılmaz
+func veri_silindi() -> void:
+	lig_maci = false; kupa_maci = false; yol_maci = false; _rapor_lig = false; _lig_bitis = 0.0
+	son_rapor = ""; _son_bb = ""; _son_bb_rapor = ""
+	muzik_acik = true; ses.acik = true; spiker.acik = true; canli_acik = true
+	if stad_muzik: stad_muzik.acik = true
+	ses_ayar_web()
+	grafik_sec = "oto"; grafik_web(); grafik_uygula(false)
+	olcek_sec = "oto"; olcek_uygula(false)
+	if M != null and not M.demo:
+		_gosterim_kur(); menu_goster(true)
+	elif ayar_acik: ayar_goster(true)   # açılış değerleri de yenilenir: "Kaydetmeden çık" eski ayarları geri yazmaz
+
+# Oyun kolu: açık panelde odak yoksa ilk yön / A tuşu odağı ilk düğmeye koyar; gerisi Godot'nun kendi odak gezintisi
+var _kol_son := false
+func _kol_onay_kur() -> void:   # Godot'nun hazır ui_accept'inde kolun A tuşu yok
+	for e in InputMap.action_get_events("ui_accept"):
+		if e is InputEventJoypadButton: return
+	var a := InputEventJoypadButton.new(); a.device = -1; a.button_index = JOY_BUTTON_A
+	InputMap.action_add_event("ui_accept", a)
+func _kol_odak(e: InputEvent) -> bool:
+	if vr or not menu_acik or lig_acik or _dil_perde or (_cikis_kutu and _cikis_kutu.visible): return false
+	if not ((e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_A, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]) or (e is InputEventJoypadMotion and e.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y] and absf(e.axis_value) > .6)): return false
+	if get_viewport().gui_get_focus_owner() != null: return false
+	for p: Control in [yardim_panel, ayar_panel, mola_panel, duzen_ekran, menu]:
+		if p == null or not p.is_visible_in_tree(): continue
+		for b: BaseButton in p.find_children("*", "BaseButton", true, false):
+			if b.is_visible_in_tree() and not b.disabled and b.focus_mode == Control.FOCUS_ALL: b.grab_focus(); return true
+	return false
+func _kol_kaydir(v: bool) -> void:   # kolla gezerken odak ekran dışındaki düğmeye de gider ve panel kayar; dokunuşta kapalı (parmağın altından kaymasın)
+	if v == _kol_son: return
+	_kol_son = v
+	for sc: ScrollContainer in _kaydiricilar: sc.follow_focus = v
+
 func _input(e: InputEvent) -> void:
+	if _sil_perde: _sil_girdi(e); return
+	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > .6): _kol_kaydir(true)
+	elif e is InputEventMouseButton or e is InputEventScreenTouch: _kol_kaydir(false)
+	if _kol_odak(e): get_viewport().set_input_as_handled(); return
 	if _kaydirma_girdi(e): get_viewport().set_input_as_handled(); return
 	if _seremoni_t >= 0.0 and _seremoni_t > 1.0 and not menu_acik and (e is InputEventKey or e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventJoypadButton) and e.pressed:
 		_seremoni_bitir(); get_viewport().set_input_as_handled(); return
@@ -1440,6 +1500,10 @@ func _ekran_ileri() -> Vector3:
 	return ileri.normalized()
 
 func _unhandled_input(e: InputEvent) -> void:
+	if _sil_perde: return   # soru açıkken arkadaki ekranın kısayolları çalışmaz
+	if e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_B and menu_acik and vr == null:   # kolda B: açık pencereyi kapat
+		if yardim_acik: yardim_goster(false); return
+		if ayar_acik: ayar_kapat_iste(); return
 	if e is InputEventKey and e.pressed and lig_ekran.visible:
 		lig_ekran.klavye_kullan()   # odak çerçevesi klavye / kolla görünür
 		match e.physical_keycode:
@@ -1825,7 +1889,7 @@ func _arayuz() -> void:
 	ui.add_child(imza)
 	# maç içi canlı puan durumu (lig maçında, sağ üstte; aç/kapa düğmesi, seçim cihazda saklanır)
 	var kc0 := ConfigFile.new(); kc0.load(Mola.AYAR); canli_acik = bool(kc0.get_value("mac", "canli_tablo", true))
-	_canli_dugme = Button.new(); _canli_dugme.add_theme_font_size_override("font_size", 14); _canli_dugme.focus_mode = Control.FOCUS_NONE
+	_canli_dugme = Button.new(); _canli_dugme.focus_mode = Control.FOCUS_NONE; _canli_dugme.add_theme_font_size_override("font_size", 14); _canli_dugme.focus_mode = Control.FOCUS_NONE
 	Renk.dugme(_canli_dugme, _kutu(Color(0.04, 0.07, 0.09, .86), 8))   # tribünün üstünde: yarı saydam gri düğmede yazı okunmuyordu
 	_canli_dugme.set_anchors_preset(Control.PRESET_TOP_RIGHT); _canli_dugme.visible = false
 	_canli_dugme.pressed.connect(func():
@@ -1994,7 +2058,7 @@ func _arayuz() -> void:
 	var yk := Button.new(); yk.text = "Kapat"; yk.pressed.connect(func(): yardim_goster(false))
 	var ys := Button.new(); ys.text = "Rehberi baştan göster"; ys.pressed.connect(func(): mola.rehber_sifirla(); yardim_goster(false))
 	var yvs := Button.new(); yvs.text = "Verilerimi sil"
-	yvs.pressed.connect(func(): yvs.text = mola.veri_sil())
+	yvs.custom_minimum_size = Vector2(150, 72); yvs.pressed.connect(mola.sil_sor)   # 72 birim: telefonda 44 nokta
 	var yh := HBoxContainer.new(); yh.add_theme_constant_override("separation", 10); yh.add_child(ys); yh.add_child(yvs); yh.add_child(yk)
 	_yardim_dugmeler = [ys, yvs]
 	# üstte de her zaman görünen bir kapatma düğmesi (uzun maç raporunda alttaki düğme ekran dışında kalabiliyordu)
@@ -2011,7 +2075,7 @@ func _arayuz() -> void:
 # küçük ekranda sığmayan panel parmakla kaydırılır; panel gizliyken dokunuşları yutmasın diye kap da gizlenir
 # ---------- Ayarlar ekranı (ana menüden; molada aynı satırlar da var) ----------
 # Grafik (Otomatik / Düşük / Orta / Yüksek), Ekran ölçeği, Müzik, Ses efektleri, Spiker, İzleme; Dil, Nasıl oynanır, Bize yaz,
-# Verilerimi sil (iki dokunuş). Satırlar moladakiyle aynı işi yapar (Mola.kay / deger): ayar tek yerde saklanır.
+# Verilerimi sil (görünür soru: arayuz/sil_sorusu.gd). Satırlar moladakiyle aynı işi yapar (Mola.kay / deger): ayar tek yerde saklanır.
 const AYAR_SATIR := [14, 15, 12, 13, 10, 11]
 var ayar_panel: PanelContainer
 var ayar_acik := false
@@ -2062,10 +2126,11 @@ func _ayar_kur() -> void:
 		var b := Button.new(); b.text = x[0]; b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.custom_minimum_size = Vector2(0, 54); b.add_theme_font_size_override("font_size", 18)
 		Renk.dugme(b, _kutu(Color("#1f3b3c"), 10), Color.WHITE, Color("#2a4e50"))
 		b.pressed.connect(x[1]); alt.add_child(b)
-	var vs := Button.new(); vs.text = "Verilerimi sil"; vs.size_flags_horizontal = Control.SIZE_EXPAND_FILL; vs.custom_minimum_size = Vector2(0, 54); vs.add_theme_font_size_override("font_size", 18)
+	var vs := Button.new(); vs.text = "Verilerimi sil"; vs.size_flags_horizontal = Control.SIZE_EXPAND_FILL; vs.custom_minimum_size = Vector2(0, 72); vs.add_theme_font_size_override("font_size", 18)
 	Renk.dugme(vs, _kutu(Color("#ffffff"), 10), Color("#a3271c"))
-	vs.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # "Emin misin? …" dik ekranda paneli taşırmasın
-	vs.pressed.connect(func(): vs.text = mola.veri_sil()); alt.add_child(vs)
+	var vo := _kutu(Color("#ffffff"), 10); vo.draw_center = false; vo.border_color = Color("#a3271c"); vo.set_border_width_all(3)
+	vs.add_theme_stylebox_override("focus", vo)   # beyaz düğmede odak görünsün
+	vs.pressed.connect(mola.sil_sor); alt.add_child(vs)
 	v.add_child(alt)
 	var dugme := func(t: String, renk: String, f: Callable) -> Button:
 		var b := Button.new(); b.text = t; b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.custom_minimum_size = Vector2(0, 60)
@@ -2364,6 +2429,7 @@ func _geri_tusu_kur() -> void:
 
 func geri_tusu() -> String:   # ne yapıldığını döndürür (deneme için)
 	if _cikis_kutu and _cikis_kutu.visible: _cikis_kutu.hide(); return "hayir"
+	if mola.sil_acik: mola.sil_kapat(); return "sil"
 	if yardim_acik: yardim_goster(false); return "yardim"
 	if duzen_ekran and duzen_ekran.visible: duzen_ekran.kapat(); return "duzen"
 	if lig_ekran and lig_ekran.visible:
@@ -2808,9 +2874,11 @@ func grafik_ad() -> String:
 func grafik_ayarla(d: int) -> void:
 	grafik_sec = GRAFIK[posmod(GRAFIK.find(grafik_sec) + d, GRAFIK.size())]
 	var c := ConfigFile.new(); c.load(Mola.AYAR); c.set_value("grafik", "secim", grafik_sec); c.save(Mola.AYAR)
+	grafik_web()
+	grafik_uygula(false)
+func grafik_web() -> void:   # sayfadaki ortak ayar
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("(function(v){try{if(window.GrafikAyar)GrafikAyar.ayarla(v);else localStorage.setItem('mranduv_grafik',v)}catch(e){}})('%s')" % grafik_sec)
-	grafik_uygula(false)
 func grafik_uygula(oku := true) -> void:
 	if oku:
 		var c := ConfigFile.new()

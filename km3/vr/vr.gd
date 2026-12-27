@@ -161,8 +161,31 @@ func girdi(M) -> void:
 	var g: float = maxf(M.dolum_orani("pas"), M.dolum_orani("sut"))
 	if g > 0: sag.trigger_haptic_pulse("haptic", 0.0, .15 + .6 * g, .03, 0.0)
 
+# Verilerimi sil sorusu (kurallar Mola'da): çubuk Vazgeç / sil arasında gezer, A / tetik seçer, B vazgeçer
+func _sil_bas(ad: String) -> void:
+	var m: Mola = ana.mola
+	if ad == "by_button": m.sil_kapat()
+	elif ad == "ax_button" or ad == "trigger_click":
+		if m.sil_sonuc != "" or m.sil_sec == 0: m.sil_kapat()
+		else: m.sil_basildi(); m.sil_onayla()
+func _sil_yazi() -> String:
+	var m: Mola = ana.mola
+	if m.sil_sonuc != "": return m.sil_sonuc + "\n\n»  " + ("OK" if Dil.en else "Tamam")
+	var d := m.sil_dugmeleri(); var t := ""
+	for x: String in m.sil_metni(): t += _sar(x, 70) + "\n\n"
+	for i in 2: t += ("»  " if m.sil_sec == i else "     ") + d[i] + ("  …" if i == 1 and not m.sil_hazir() else "") + "\n"
+	return t + "\n" + ("Stick: choose   ·   A / trigger: select   ·   B: cancel" if Dil.en else "Çubuk: gez   ·   A / tetik: seç   ·   B: vazgeç")
+static func _sar(t: String, n: int) -> String:   # Label3D'de satır genişliği yok: sözcükten böl
+	var o := ""; var u := 0
+	for k in t.split(" "):
+		if u > 0 and u + k.length() + 1 > n: o += "\n"; u = 0
+		elif u > 0: o += " "; u += 1
+		o += k; u += k.length()
+	return o
+
 func _sag_bas(ad: String) -> void:
 	var M = ana.M
+	if ana.mola.sil_acik: _sil_bas(ad); return
 	# lazer bir satırın üstündeyse tetik o satırda çalışır; değerli satırda sağ yarı ileri, sol yarı geri
 	if ana.menu_acik and ad == "trigger_click" and _lazer_satir >= 0 and not ana.yardim_acik:
 		_satir = _lazer_satir
@@ -194,13 +217,17 @@ func _sag_birak(ad: String) -> void:
 		"by_button", "grip_click": M.tus_birak("sut")
 
 func _sol_bas(ad: String) -> void:
+	if ana.mola.sil_acik:
+		if ad == "ax_button": ana.mola.sil_basildi()   # art arda X: yalnız beklemeyi uzatır
+		elif ad in ["menu_button", "by_button"]: ana.mola.sil_kapat()
+		return
 	match ad:
 		"menu_button", "by_button":
 			if ana.M and not ana.M.demo:
 				ana.menu_goster(not ana.menu_acik)
 				if ana.menu_acik: _satir = 0; _mesaj.text = ""; menu3d_yerlestir()
 		"ax_button":
-			if ana.menu_acik and ana.yardim_acik and ana.yardim_metin == "": _yardim_alt.text = ana.mola.veri_sil()
+			if ana.menu_acik and ana.yardim_acik and ana.yardim_metin == "": ana.mola.sil_sor()
 			else: koltuga_gec(koltuk + 1)
 
 func _process(dt: float) -> void:
@@ -211,7 +238,8 @@ func _process(dt: float) -> void:
 		# menü: herhangi bir çubukla yukarı/aşağı satır, sola/sağa değer
 		var v := rs if rs.length() > ls.length() else ls
 		if _cubuk_bekle <= 0 and v.length() > .7:
-			if absf(v.y) > absf(v.x): _satir = posmod(_satir + (-1 if v.y > 0 else 1), _satir_sayisi())
+			if ana.mola.sil_acik: ana.mola.sil_sec = 1 - ana.mola.sil_sec
+			elif absf(v.y) > absf(v.x): _satir = posmod(_satir + (-1 if v.y > 0 else 1), _satir_sayisi())
 			else: _deger(1 if v.x > 0 else -1)
 			_cubuk_bekle = .28
 		elif v.length() < .3: _cubuk_bekle = minf(_cubuk_bekle, 0.0)
@@ -375,9 +403,11 @@ func _menu_ciz() -> void:
 	var mol: bool = ana.mola_mi()
 	if mol and not _onceki_mol: _satir = 0
 	_onceki_mol = mol
-	var yd: bool = ana.yardim_acik
+	var sl: bool = ana.mola.sil_acik
+	var yd: bool = ana.yardim_acik or sl
 	_yardim.visible = yd
-	if yd: _yardim.text = (ana.yardim_metin + "\n\nA / tetik ya da B: kapat") if ana.yardim_metin != "" else (Mola.YARDIM + "\n\nA / tetik ya da B: kapat   ·   sol X: Verilerimi sil")
+	if sl: _yardim.text = _sil_yazi()
+	elif yd: _yardim.text = (ana.yardim_metin + "\n\nA / tetik ya da B: kapat") if ana.yardim_metin != "" else (Mola.YARDIM + "\n\nA / tetik ya da B: kapat   ·   sol X: Verilerimi sil")
 	_yardim_alt.visible = yd
 	if not yd: _yardim_alt.text = ""
 	_ipucu.visible = not yd; _mesaj.visible = not yd; _bas.visible = not yd; _imza.visible = not yd

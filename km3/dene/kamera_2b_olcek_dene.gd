@@ -35,7 +35,8 @@ func _initialize() -> void:
 	# (XDG_DATA_HOME, km3-regresyon.sh böyle çalıştırır) denenir, oyuncunun kendi kariyerine dokunulmaz.
 	if OS.get_environment("XDG_DATA_HOME") != "":
 		a.olcek_sec = "800x600"
-		a.mola.veri_sil(); a.mola.veri_sil()
+		a.mola.sil_sor(); await create_timer(.9).timeout
+		a.mola.sil_basildi(); a.mola.sil_onayla(); a.mola.sil_kapat()
 		_h(a.olcek_sec == "oto", "Verilerimi sil ölçeği sıfırlamadı: " + str(a.olcek_sec))
 	else:
 		print("not: XDG_DATA_HOME yok, Verilerimi sil denemesi atlandı (gerçek kayıtlar korunur)")

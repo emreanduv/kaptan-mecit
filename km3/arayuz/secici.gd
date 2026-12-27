@@ -34,7 +34,8 @@ func _ok(t: String) -> Button:
 	b.add_theme_font_size_override("font_size", 22)
 	var s := StyleBoxFlat.new(); s.set_corner_radius_all(8); s.bg_color = Color("#1f3b3c")
 	Renk.dugme(b, s, Color.WHITE, Color("#2c5354"))
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())   # odak kutusu basılı zemini örtmesin
+	var o := s.duplicate() as StyleBoxFlat; o.draw_center = false; o.border_color = Color("#f3d35a"); o.set_border_width_all(3)
+	b.add_theme_stylebox_override("focus", o)   # yalnız çerçeve: basılı zemini örtmez, kolla / klavyeyle gezerken yer görünür
 	# basılınca turuncu: yazısı da turuncuda okunan renge döner
 	var sb := s.duplicate() as StyleBoxFlat; sb.bg_color = Color("#e5722f")
 	b.add_theme_stylebox_override("pressed", sb); b.add_theme_color_override("font_pressed_color", Renk.okunur(sb.bg_color))

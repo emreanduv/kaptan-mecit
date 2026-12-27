@@ -76,3 +76,5 @@ geri_tusu_dene.gd
 ayarlar_ekrani_dene.gd
 json_oku_dene.gd
 izleme_modu_dene.gd
+# 27 Ara 2026: Verilerimi sil sorusu (hızlı dokunuş silmez, süren maç geri yazmaz, kolla ulaşılır).
+veri_sil_dene.gd
