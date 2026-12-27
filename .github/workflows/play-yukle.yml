@@ -31,7 +31,7 @@ jobs:
         run: |
           case "$URUN" in
             kaptan-mecit) P=com.anduv.kaptanmecit; D=builds; O=kaptanmecit ;;
-            champion-battle) P=com.championchess.manager; D=builds-champion; O=champion-battle ;;
+            champion-battle) P=com.championchess.app2; D=builds-champion; O=champion-battle ;;
             *) echo "::error::Bilinmeyen oyun: $URUN"; exit 1 ;;
           esac
           { echo "PAKET=$P"; echo "DAL=$D"; echo "ONEK=$O"; } >> "$GITHUB_ENV"
