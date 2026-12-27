@@ -186,22 +186,58 @@ func rehber_yukle() -> void:
 	var c := ConfigFile.new()
 	if c.load(AYAR) == OK: _gorulen = c.get_value("rehber", "gorulen", {})
 
-# Verilerimi sil: cihazda tutulan tek dosyayı (rehber ipuçları) siler. İlk çağrı onay ister, 4 sn içinde ikincisi siler.
-var _sil_onay := -10.0   # açılıştan sonraki ilk 4 sn içinde ilk dokunuş da onay sorar
-func veri_sil() -> String:
-	var simdi := Time.get_ticks_msec() / 1000.0
-	if simdi - _sil_onay > 4.0:
-		_sil_onay = simdi
-		return "Emin misin? Silmek için bir kez daha bas"
-	_sil_onay = -10.0
+# Verilerimi sil: önce görünür soru (ne gider, ne kalır). Onay, soru açıldıktan SIL_BEKLE sonra BAŞLAYAN bir basışla geçer; erken
+# basış sayılmaz ve bekleme yeniden başlar (art arda hızlı dokunuş silmez). Vazgeçmek hiçbir şeye dokunmaz.
+# Düz ekran: arayuz/sil_sorusu.gd · VR: vr/vr.gd (sil_sec: 0 Vazgeç, 1 sil).
+const SIL_BEKLE := .7
+var sil_acik := false
+var sil_sonuc := ""     # silindikten sonra gösterilen sonuç
+var sil_sec := 0
+var _sil_t := 0.0
+var _sil_taze := false
+func _simdi() -> float: return Time.get_ticks_msec() / 1000.0
+func sil_sor() -> void:
+	if sil_acik: return
+	sil_acik = true; sil_sonuc = ""; sil_sec = 0; _sil_t = _simdi(); _sil_taze = false
+	if ana.has_method("sil_ekrani"): ana.sil_ekrani()
+func sil_kapat() -> void:
+	sil_acik = false; sil_sonuc = ""; _sil_taze = false
+	if ana.has_method("sil_ekrani"): ana.sil_ekrani()
+func sil_hazir() -> bool: return sil_acik and sil_sonuc == "" and _simdi() - _sil_t >= SIL_BEKLE
+func sil_basildi() -> void:   # bir basış başladı
+	_sil_taze = sil_hazir()
+	if not _sil_taze: _sil_t = _simdi()
+func sil_onayla() -> bool:    # basış bitti; true: silme çalıştı
+	if not _sil_taze or not sil_hazir(): return false
+	_sil_taze = false
+	sil_sonuc = _veri_sil()
+	if ana.has_method("sil_ekrani"): ana.sil_ekrani()
+	return true
+var sil_web := OS.has_feature("web")   # web'de ses / grafik seçimi sayfaların ortak ayarıdır (Klasik ile)
+func sil_metni() -> Array:
+	var m := _sil_metni()
+	if sil_web: m.insert(2, "Sound and graphics settings are shared with the Classic game; they go back to default there too." if Dil.en else "Ses ve grafik ayarları Klasik oyunla ortaktır; orada da varsayılana döner.")
+	return m
+func _sil_metni() -> Array:
+	if Dil.en: return ["Delete your data?",
+		"Will be deleted: all your careers (league, cup, national team, 1923 Road), your settings and the tips you have seen. A match in progress ends too.",
+		"Will stay: your Full Version purchase and the club and player names you edited.",
+		"Deleted careers cannot be brought back."]
+	return ["Verilerin silinsin mi?",
+		"Silinecek: bütün kariyerlerin (lig, kupa, milli takım, 1923 Yolu), ayarların ve gördüğün ipuçları. Süren maç da biter.",
+		"Kalacak: Tam Sürüm satın alımın ve düzenlediğin kulüp ve oyuncu adları.",
+		"Silinen kariyerler geri gelmez."]
+func sil_dugmeleri() -> Array: return ["Cancel", "Yes, delete"] if Dil.en else ["Vazgeç", "Evet, sil"]
+
+func _veri_sil() -> String:
 	if FileAccess.file_exists(AYAR): DirAccess.remove_absolute(ProjectSettings.globalize_path(AYAR))
 	_gorulen = {}; _sira.clear()
-	if ana.has_method("olcek_uygula"):   # açık oturumdaki Ekran ölçeği de varsayılana döner (denemelerdeki sahte ana'da yok)
-		ana.olcek_sec = "oto"; ana.olcek_uygula(false)
 	var ok: bool = ana.lig.verileri_sil()   # lig, kupa, milli takım ve kariyer yuvaları (kilitliyken de)
+	# süren maç biter, ayarlar varsayılana döner: ikisi de silinen kaydı geri yazamaz (denemelerdeki sahte ana'da yok)
+	if ana.has_method("veri_silindi"): ana.veri_silindi()
 	if not ok or FileAccess.file_exists(AYAR):
-		return "Bazı kayıtlar silinemedi; yeniden dene"
-	return "Cihazdaki verilerin silindi"
+		return "Some saves could not be deleted; try again" if Dil.en else "Bazı kayıtlar silinemedi; yeniden dene"
+	return "Your data on this device was deleted" if Dil.en else "Cihazdaki verilerin silindi"
 
 func rehber_sifirla() -> void:
 	_gorulen = {}; _kaydet()

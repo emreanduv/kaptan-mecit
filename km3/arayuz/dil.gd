@@ -100,7 +100,6 @@ const SOZLUK := {
 	"hak kalmadı": "no substitutions left", "şu an yapılamaz": "not possible now", "hak kaldı": "left", "hak": "subs", "ara kaldı": "windows left",
 	"oyuna girdi,": "comes on,", "çıktı": "goes off", "Değişiklik şu an yapılamıyor": "Substitution not possible right now",
 	"Kapat": "Close", "Rehberi baştan göster": "Show the tips again", "Verilerimi sil": "Delete my data",
-	"Emin misin? Silmek için bir kez daha bas": "Are you sure? Press once more to delete", "Cihazdaki verilerin silindi": "Your data on this device was deleted",
 	# lig
 	# Tam Sürüm (motor/tam_surum.gd)
 	"TAM SÜRÜM": "FULL VERSION", "Satın alımı geri yükle": "Restore purchase", "Tam Sürüm": "Full Version", "1,99 $": "$1.99",

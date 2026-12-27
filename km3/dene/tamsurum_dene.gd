@@ -83,7 +83,10 @@ func _dene() -> void:
 	# 5) Verilerimi sil: ilerleme gider, satın alma kalır
 	var s := Sahte.new(); s.lig = L
 	var mo := Mola.new(s)
-	mo.veri_sil(); var sm := mo.veri_sil()
+	mo.sil_sor(); mo.sil_basildi()
+	_h(not mo.sil_onayla() and L.var_mi() and FileAccess.file_exists(Lig.KAYIT), "Verilerimi sil beklemeden sildi")
+	await create_timer(.9).timeout
+	mo.sil_basildi(); _h(mo.sil_onayla(), "onay silmedi"); var sm := mo.sil_sonuc
 	_h(sm == "Cihazdaki verilerin silindi", "veri sil: " + sm)
 	_h(not L.var_mi() and not FileAccess.file_exists(Lig.KAYIT), "Verilerimi sil ilerlemeyi silmedi")
 	_h(FileAccess.file_exists(TamSurum.KAYIT), "Verilerimi sil satın alma kaydını sildi")

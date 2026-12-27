@@ -16,7 +16,7 @@ const DOLU := .985        # bu örtücülükten sonra altı görünmez
 # ekran başına en az yazı: küçük ekranlarda (en çok 7 yazı) hepsi; sayısı hep aynı çıkanlarda %95'i, değişenlerde görülen en azın %80'i
 # (--ayrinti yazar)
 const EN_AZ := {
-	"dil sorusu": 5, "ana menü": 43, "Ayarlar": 22, "Ayarlar değişik": 23, "Ayarlar sorusu": 3, "Nasıl oynanır": 5, "çıkış sorusu": 3,
+	"dil sorusu": 5, "ana menü": 43, "Ayarlar": 22, "Ayarlar değişik": 23, "Ayarlar sorusu": 3, "silme sorusu": 6, "silme sonucu": 2, "Nasıl oynanır": 5, "çıkış sorusu": 3,
 	"Düzenleme modu": 55, "Düzenleme uyarısı": 1, "Düzenleme modu (web girdileri)": 39, "lig kurulum": 71, "kupa kurulum": 70, "yol kurulum": 36,
 	"lig menü": 20, "lig genel/tablo": 198, "lig genel/rakip": 45, "lig kadro/kadro": 140, "lig kadro/gelisim": 58, "lig kadro/altyapi": 19,
 	"lig kadro/sozlesme": 90, "lig kadro/soyunma": 19, "lig transfer/transfer": 10, "lig transfer/scout": 13, "lig fikstur/fikstur": 146,
@@ -130,7 +130,7 @@ func _zemin(ben: int, p: Vector2, kendi: Array):
 func _yol(c: Node) -> String:
 	var y := str(a.get_path_to(c)) if a.is_ancestor_of(c) else str(c.get_path())
 	var ek := ""
-	for ad in ["menu", "ayar_panel", "mola_panel", "yardim_panel", "lig_ekran", "duzen_ekran", "_tp", "afis", "_canli", "_tekrar_kutu", "_dil_perde", "_cikis_kutu", "_canli_dugme", "canli_serit", "_imza", "bilgi"]:
+	for ad in ["menu", "ayar_panel", "mola_panel", "yardim_panel", "lig_ekran", "duzen_ekran", "_tp", "afis", "_canli", "_tekrar_kutu", "_dil_perde", "_cikis_kutu", "_sil_perde", "_canli_dugme", "canli_serit", "_imza", "bilgi"]:
 		var k = a.get(ad)
 		if k is Node and is_instance_valid(k) and (k == c or k.is_ancestor_of(c)): ek = ad
 	return ek if ek != "" else y.right(40)
@@ -366,6 +366,10 @@ func _tur(dil: String) -> void:
 	a.ayar_goster(true); await _bekle(); await ekran("Ayarlar", a.ayar_panel)
 	a.mola.kay(14, 1); a._ayar_yaz(); await _bekle(); await ekran("Ayarlar değişik", a.ayar_panel)
 	a.ayar_kapat_iste(); await _bekle(); await ekran("Ayarlar sorusu", a._ayar_soru)
+	a.mola.sil_sor(); await _bekle(); await ekran("silme sorusu (beklerken)", a._sil_perde, "silme sorusu")
+	await create_timer(.8).timeout; await _bekle(); await ekran("silme sorusu", a._sil_perde)
+	a.mola.sil_sonuc = "Your data on this device was deleted" if Dil.en else "Cihazdaki verilerin silindi"
+	a.sil_ekrani(); await _bekle(); await ekran("silme sonucu", a._sil_perde); a.mola.sil_kapat()
 	a._ayar_geri_al(); a.ayar_goster(false)
 	a.yardim_goster(true); await _bekle(); await ekran("Nasıl oynanır", a.yardim_panel)
 	a.yardim_goster(false)
