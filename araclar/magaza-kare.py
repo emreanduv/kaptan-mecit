@@ -2,8 +2,9 @@
 """Mağaza kareleri için kurgu adlar ve Klasik (Nostaljik Futbol) çekimi. Oyunun kendi verisine dokunmaz, mağazaya bir şey göndermez.
 Karelerde görünen oyuncu adları aşağıdaki listeden gelir: hiçbiri gerçek bir oyuncunun adına benzetilmemiştir.
   python3 araclar/magaza-kare.py klasik              15 kare × iki dil: store/screenshots-ios, store/screenshots; İngilizceler en/ altında
-  python3 araclar/magaza-kare.py km3-veri <çıktı>    km3/veri/takimlar.json'un kurgu adlı kopyası; Modern karelerini çekerken oyunun geçici
-                                                     kopyasında takimlar.json yerine konur (depodaki dosyanın üstüne yazılmaz)"""
+  python3 araclar/magaza-kare.py km3-veri <klasör>   km3/veri/takimlar.json ve taktik.json'un kurgu adlı kopyaları; Modern karelerini çekerken
+                                                     oyunun geçici kopyasında km3/veri içine konur (depodaki dosyaların üstüne yazılmaz)
+  python3 araclar/magaza-kare.py km3-kapak <kare.png> <Poppins-Bold.ttf>   2560×1440 stadyum karesinden store/km3-meta/kapak-*.png"""
 import json, os, sys
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOYAD = ['Topaç', 'Uçurtma', 'Karpuzcu', 'Misket', 'Bulutçu', 'Simitçi', 'Yağmurcu', 'Kumbara', 'Fenerci', 'Çıngırak', 'Pusulacı', 'Rüzgârcı',
@@ -11,18 +12,37 @@ SOYAD = ['Topaç', 'Uçurtma', 'Karpuzcu', 'Misket', 'Bulutçu', 'Simitçi', 'Ya
 HARF = 'BCDFGHKLMNPRSTVYZ'
 def ad(i, t=0): return f'{HARF[(i * 5 + t) % len(HARF)]}. {SOYAD[(i + t * 7) % len(SOYAD)]}'
 
-def km3_veri(cikti):
-    kaynak = os.path.join(KOK, 'km3/veri/takimlar.json')
-    if os.path.abspath(cikti) == kaynak: sys.exit('çıktı oyunun kendi verisi olamaz')
-    d = json.load(open(kaynak, encoding='utf-8')); n = 0
-    for l in d['ligler']:
+def km3_veri(klasor):
+    """Kadro adları iki dosyada durur: takimlar.json (ilk 11'ler) ve taktik.json (geniş kadro havuzu; maçtaki anlatım ve forma adı buradan gelir)."""
+    kaynak = os.path.join(KOK, 'km3/veri')
+    if os.path.realpath(klasor) == os.path.realpath(kaynak): sys.exit('çıktı oyunun kendi veri klasörü olamaz')
+    oku = lambda f: json.load(open(os.path.join(kaynak, f), encoding='utf-8')); T, H = oku('takimlar.json'), oku('taktik.json'); n = 0; no = {}
+    for t, (k, l) in enumerate(H['havuz'].items()):
+        for i, o in enumerate(l): o[1] = ad(i, t); no[k, o[0]] = o[1]; n += 1
+    for l in T['ligler']:
         for t, k in enumerate(l['takimlar']):
-            i = 0
+            i = 40
             for alan in k.values():
                 if isinstance(alan, list):
                     for o in alan:
-                        if isinstance(o, dict) and 'n' in o: o['n'] = ad(i, t); i += 1; n += 1
-    json.dump(d, open(cikti, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); print(n, 'ad değişti:', cikti)
+                        if isinstance(o, dict) and 'n' in o: o['n'] = no.get((f"{l['id']}:{k['id']}", o.get('no'))) or ad(i, t); i += 1; n += 1
+    # mağaza karesinde başka marka adı olmaz: hesap panoları ('YOUTUBE / MR. ANDUV!') ve site adresi çıkar, imza ve yayındaki ürünler kalır. Oyunun kendi panoları değişmez
+    T['panolar'] = [p for p in T['panolar'] if '/' not in p[0] and '.GITHUB.' not in p[0]]; print('pano:', ', '.join(p[0] for p in T['panolar']))
+    os.makedirs(klasor, exist_ok=True)
+    for f, d in (('takimlar.json', T), ('taktik.json', H)): json.dump(d, open(os.path.join(klasor, f), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print(n, 'ad değişti:', klasor)
+
+def km3_kapak(kare, yazi):
+    from PIL import Image, ImageDraw, ImageFont, ImageEnhance
+    im = Image.open(kare).convert('RGB')
+    if im.size != (2560, 1440): sys.exit('kare 2560×1440 olmalı')
+    # ad: çıktı ölçüsü, kareden alınan parça, başlık boyu, başlığın orta yüksekliği
+    for a, wh, kes, boy, y in (('yatay', (2560, 1440), (0, 0, 2560, 1440), 210, .74), ('hero', (3000, 900), (0, 520, 2560, 1288), 165, .66),
+                               ('kare', (1440, 1440), (560, 0, 2000, 1440), 145, .74), ('portre', (1008, 1440), (776, 0, 1784, 1440), 102, .74)):
+        k = ImageEnhance.Brightness(im.crop(kes).resize(wh, Image.LANCZOS)).enhance(.82); d = ImageDraw.Draw(k); x, o = wh[0] / 2, wh[1] * y
+        for t, b, yy, renk in (('KAPTAN MECİT 3', boy, o, '#f5d04e'), ('Mr. Anduv!', boy * .38, o + boy * .95, '#ffffff')):
+            f = ImageFont.truetype(yazi, int(b)); g = max(2, int(b * .035)); d.text((x + g, yy + g), t, font=f, fill='#101010', anchor='mm'); d.text((x, yy), t, font=f, fill=renk, anchor='mm')
+        k.save(os.path.join(KOK, f'store/km3-meta/kapak-{a}.png'), optimize=True); print(a, wh)
 
 # ad, css ölçüsü, büyütme, klasör, önek
 CIHAZ = [('iphone', 440, 956, 3, 'store/screenshots-ios'), ('ipad', 1032, 1376, 2, 'store/screenshots-ios'), ('android', 540, 960, 2, 'store/screenshots')]
@@ -61,4 +81,5 @@ def klasik():
 if __name__ == '__main__':
     if sys.argv[1:2] == ['klasik']: klasik()
     elif sys.argv[1:2] == ['km3-veri'] and len(sys.argv) == 3: km3_veri(sys.argv[2])
+    elif sys.argv[1:2] == ['km3-kapak'] and len(sys.argv) == 4: km3_kapak(*sys.argv[2:])
     else: sys.exit(__doc__)
