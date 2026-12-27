@@ -1,6 +1,7 @@
 extends SceneTree
 # basılı tutma: kısa/uzun şut gücü, kısa pas / ara pas, savunmada anında tepki, geri pasta kaleci ayakla
 func _init() -> void:
+	seed(38)   # motor genel üreteci kullanır: her koşu aynı maç
 	var v = JSON.parse_string(FileAccess.open("res://veri/takimlar.json", FileAccess.READ).get_as_text())
 	var t0 = Taktik.kadro_kur(v.ligler[0].takimlar[0], "tr"); var t1 = Taktik.kadro_kur(v.ligler[0].takimlar[1], "tr")
 	var sonuc := []; var olcu := {}
