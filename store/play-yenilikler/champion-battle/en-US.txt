@@ -1,6 +1,5 @@
-4.31.0:
-• Opponent report: before the match, see their weak side, their danger men and a suggested response, and apply it with one tap.
-• "Why did it go this way?": the reasons behind the result at half time and full time.
-• Your assistant's suggestions now appear during the match on phones too.
-• At corners and penalties, the goalkeeper of the team taking the kick now stays in goal.
-• English texts and small bugs fixed.
+4.32.0:
+• Tactical familiarity: your team gets used to a new formation over time and settles as you stick with it. Your current tactic starts settled.
+• Match plan: decide before the match what to do when leading, when trailing or after a set minute, and keep a second tactic ready.
+• Turn either one on or off on the Tactics screen.
+• Better landscape layout and match buttons on phones.
