@@ -1,7 +1,6 @@
-4.30.0:
-• Takım talimatları: tempo, genişlik, savunma hattı, pas tarzı ve rakibe özel talimat.
-• Serbest Sezon'da yedek takım ligi, oyuncuya özel antrenman ve sezon öncesi hazırlık maçları.
-• Transfer masası: oyuncu ara, takip listene ekle, iki oyuncuyu karşılaştır.
-• Kiraya verdiğin oyuncuyu izle, kış döneminde geri çağır.
-• Rakip hocaların kendi oyun anlayışı var; maç öncesi sözlerine cevap ver.
-• Maç istatistikleri penceresi ve daha zengin anlatım.
+4.31.0:
+• Rakip raporu: maçtan önce rakibin zayıf yanını, tehlikeli oyuncularını ve önerilen karşılığı gör, tek dokunuşla uygula.
+• "Neden böyle oldu?": devre arasında ve maç sonunda sonucun nedenleri.
+• Yardımcının önerileri artık telefonda da maç sırasında karşına çıkıyor.
+• Korner ve penaltıda, atışı kullanan takımın kalecisi artık kalesinde kalıyor.
+• İngilizce metinler ve küçük hatalar düzeltildi.
