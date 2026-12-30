@@ -1,6 +1,5 @@
-4.31.0:
-• Rakip raporu: maçtan önce rakibin zayıf yanını, tehlikeli oyuncularını ve önerilen karşılığı gör, tek dokunuşla uygula.
-• "Neden böyle oldu?": devre arasında ve maç sonunda sonucun nedenleri.
-• Yardımcının önerileri artık telefonda da maç sırasında karşına çıkıyor.
-• Korner ve penaltıda, atışı kullanan takımın kalecisi artık kalesinde kalıyor.
-• İngilizce metinler ve küçük hatalar düzeltildi.
+4.32.0:
+• Taktik alışkanlığı: takımın yeni dizilişe zamanla alışır, aynı taktikte kaldıkça oturur. Kullandığın taktik oturmuş başlar.
+• Maç planı: öndeyken, gerideyken ya da belli bir dakikadan sonra ne yapılacağını maçtan önce kur, ikinci bir taktik sakla.
+• İkisini de Taktik ekranından açıp kapatabilirsin.
+• Telefonda yan çevrilmiş ekran ve maç düğmeleri iyileştirildi.
