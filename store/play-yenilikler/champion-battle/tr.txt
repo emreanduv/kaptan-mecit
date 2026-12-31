@@ -1,6 +1,6 @@
 4.35.1:
-• Kayıt düzeltmesi: ilerlemen bazen diske yazılmıyordu. Artık kariyer ve dünya birlikte kaydedilir; yazılamazsa oyun seni uyarır.
+• Kayıt düzeltmesi: ilerlemen bazen cihaza yazılmıyordu. Artık kariyer ve dünya birlikte kaydedilir; yazılamazsa oyun seni uyarır.
 • Satın alma opsiyonlu kiralık: bedel baştan belli.
 • Teknik ekibi özelliğine göre ara.
 • Türk futbolu ekranı: yurt dışındaki Türkler, ülke puanı, milli takım.
-• Oyuncu değerleri yıllar geçtikçe eskisi kadar şişmez.
+• Yıldızların değeri yıllar geçtikçe eskisi kadar şişmez.
