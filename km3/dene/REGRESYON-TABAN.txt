@@ -78,3 +78,5 @@ json_oku_dene.gd
 izleme_modu_dene.gd
 # 27 Ara 2026: Verilerimi sil sorusu (hızlı dokunuş silmez, süren maç geri yazmaz, kolla ulaşılır).
 veri_sil_dene.gd
+# 1 Oca 2027: oynanan kayıt yarım yazmadan, bozuk dosyadan ve dolu diskten sonra kaybolmaz.
+kayit_guvenli_dene.gd

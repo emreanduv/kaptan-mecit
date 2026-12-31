@@ -489,6 +489,7 @@ func _lig_ciz() -> void:
 	_bas.font_size = 60
 	_bas.text = "LİG  ·  " + lg.ad + ("  ·  " + L.sezon_adi() + ("  ·  Sezon bitti" if L.bitti() else "  ·  Hafta %d/%d" % [int(L.d.hafta) + 1, L.hafta_sayisi()]) if L.var_mi() else "  ·  Yeni sezon")
 	_ipucu.text = "Çubuk yukarı/aşağı: satır  ·  sola/sağa: değiştir  ·  A ya da tetik: seç  ·  B: ana menü"
+	if Kariyer.uyari() != "": _ipucu.text = Kariyer.uyari()   # kayıt uyarısı kumanda ipucunun yerinde
 	_mesaj.text = L.mesaj; _mesaj.font_size = 40
 	if L.mesaj.begins_with("Soru: ") or L.mesaj.begins_with("Question: "): _mesaj.text = Lig.basin_kisa(L.basin()); _mesaj.font_size = 34   # 0.15.0: basın; uzun soru panele sığmaz
 	if L.var_mi() and L.bitti() and L.kip != "kupa" and L.mesaj.begins_with("Sezon bitti"): _mesaj.text = ""   # şampiyon, gol kralı ve yönetim sağdaki yazıda; alt satıra sığmıyordu

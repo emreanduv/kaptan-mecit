@@ -103,8 +103,7 @@ func yukle() -> void:
 	yol_yukle()
 	mk_yukle()
 	d = {}
-	if not FileAccess.file_exists(KAYIT): return
-	var j = JsonOku.dosya(KAYIT)
+	var j = Kariyer.kayit_oku(KAYIT)
 	if typeof(j) != TYPE_DICTIONARY or int(j.get("surum", 0)) != SURUM: return
 	# bozuk / eski kayıt: lig ya da takım artık yoksa yok say
 	var li := int(j.get("lig", -1))
@@ -124,23 +123,22 @@ func yukle() -> void:
 
 func kaydet() -> void:
 	if d.is_empty() or kariyer_kilit: return
-	var f := FileAccess.open(KAYIT, FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify(d)); f.close()
+	Kariyer.kayit_yaz(KAYIT, d)
 
 func sil() -> void:
 	if kariyer_kilit: return
 	_bellek_bosalt()
-	if FileAccess.file_exists(KUPA_KAYIT): DirAccess.remove_absolute(ProjectSettings.globalize_path(KUPA_KAYIT))
+	Kariyer.kayit_sil(KUPA_KAYIT)
 	mk_kaydet()
-	if FileAccess.file_exists(KAYIT): DirAccess.remove_absolute(ProjectSettings.globalize_path(KAYIT))
+	Kariyer.kayit_sil(KAYIT)
 
 # Verilerimi sil (mola.gd): kilitliyken de çalışır (kullanıcının açık isteği). Bellek boşalır, bütün kariyer dosyaları silinir;
 # her şey silindiyse kilit kalkar. Bir dosya silinemezse false: geçiş işareti ve kilit kalır.
 func verileri_sil() -> bool:
 	if kariyer_kilit: _bellek_bosalt()
 	else: sil()
-	yol = {}; if FileAccess.file_exists(Yol.KAYIT): DirAccess.remove_absolute(ProjectSettings.globalize_path(Yol.KAYIT))
-	var ok := Kariyer.hepsini_sil()
+	yol = {}; var ok := Kariyer.kayit_sil(Yol.KAYIT)
+	ok = Kariyer.hepsini_sil() and ok
 	if ok: kariyer_kilit = false
 	return ok
 
@@ -3238,13 +3236,11 @@ func _grup_haberi() -> String:
 
 func kupa_kaydet() -> void:
 	if kariyer_kilit: return
-	var f := FileAccess.open(KUPA_KAYIT, FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify(kupa)); f.close()
+	Kariyer.kayit_yaz(KUPA_KAYIT, kupa)
 
 func kupa_yukle() -> void:
 	kupa = {}
-	if not FileAccess.file_exists(KUPA_KAYIT): return
-	var j = JsonOku.dosya(KUPA_KAYIT)
+	var j = Kariyer.kayit_oku(KUPA_KAYIT)
 	if typeof(j) != TYPE_DICTIONARY or not j.has("esle"): return
 	kupa = j
 	if kupa_takim(kupa.ben).is_empty(): kupa = {}
@@ -3464,15 +3460,13 @@ func mk_guven() -> int: return clampi(int(mk.get("gv", 60)), 0, 100)
 func mk_kaydet() -> void:
 	if kariyer_kilit: return
 	if mk.is_empty():
-		if FileAccess.file_exists(MILLI_KAYIT): DirAccess.remove_absolute(ProjectSettings.globalize_path(MILLI_KAYIT))
+		Kariyer.kayit_sil(MILLI_KAYIT)
 		return
-	var f := FileAccess.open(MILLI_KAYIT, FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify(mk)); f.close()
+	Kariyer.kayit_yaz(MILLI_KAYIT, mk)
 func mk_yukle() -> void:
 	mk = {}
-	if FileAccess.file_exists(MILLI_KAYIT):
-		var j = JsonOku.dosya(MILLI_KAYIT)
-		if j is Dictionary and j.has("u"): mk = j
+	var j = Kariyer.kayit_oku(MILLI_KAYIT)
+	if j is Dictionary and j.has("u"): mk = j
 	if mk_var() and mk_takim().is_empty(): mk = {}   # bu ülke artık ilk 32'de değil
 	if mk_var(): _mk_uygula()
 	if mk_var() and str(mk.faz) in ["hazirlik", "turnuva"] and (not kupa_var() or str(kupa.get("id", "")) != "mil"): mk.faz = "cagri"   # kupa kaydı kayıp: kadroya dön
@@ -5893,14 +5887,12 @@ func yol_bitti() -> bool: return yol_var() and int(yol.i) >= Yol.TOPLAM
 func yol_kaydet() -> void:
 	if kariyer_kilit: return
 	if yol.is_empty():
-		if FileAccess.file_exists(Yol.KAYIT): DirAccess.remove_absolute(ProjectSettings.globalize_path(Yol.KAYIT))
+		Kariyer.kayit_sil(Yol.KAYIT)
 		return
-	var f := FileAccess.open(Yol.KAYIT, FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify(yol)); f.close()
+	Kariyer.kayit_yaz(Yol.KAYIT, yol)
 func yol_yukle() -> void:
 	yol = {}
-	if not FileAccess.file_exists(Yol.KAYIT): return
-	var j = JsonOku.dosya(Yol.KAYIT)
+	var j = Kariyer.kayit_oku(Yol.KAYIT)
 	if typeof(j) != TYPE_DICTIONARY or not j.has("ben") or not j.has("i"): return
 	if kupa_takim(j.ben).is_empty(): return
 	yol = j
