@@ -1,7 +1,6 @@
-4.34.0:
-• Your formation is yours: your assistant won't change it without permission, quick matches included.
-• The substitution screen shows who is tired, struggling or booked; add substitution rules to your match plan.
-• Rival coaches read you; stick with your style and your identity grows. Home advantage now matters.
-• New role: Advanced forward. More realistic shooting.
-• Leave it all to your assistant until your first competitive match.
-• Tap any player or club name; search anywhere.
+4.35.1:
+• Save fix: progress sometimes was not written to storage. Your career and world are now saved together, and the game warns you if a save fails.
+• Loans with an option to buy at a price agreed up front.
+• Search for staff by attribute.
+• Turkish football screen: Turks abroad, country ranking, national team.
+• Star players' values inflate less over the years.
