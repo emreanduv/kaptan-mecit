@@ -580,7 +580,7 @@
       "son": "2027-01-05",
       "km": [
         "km3/motor/lig.gd",
-        "Kariyer\\._guvenli_yaz\\(KAYIT"
+        "Kariyer\\.kayit_yaz\\(KAYIT"
       ],
       "cbm": [
         "src/core/depo.js",
@@ -593,8 +593,8 @@
       "durum": "bekliyor",
       "son": "2027-01-05",
       "km": [
-        "km3/ana.gd",
-        "kayit_uyari"
+        "km3/motor/kariyer.gd",
+        "static func uyari"
       ],
       "cbm": [
         "src/main.js",
@@ -881,6 +881,20 @@
         "function hizliSkor"
       ],
       "not": "CBM 4.34 (şut) ve 4.37 (güç). KM3 sim_mac ayrı formül (0,016) ve ayrı güç ölçeği; dağılımı hiç ölçülmedi, Dell ölçecek."
+    },
+    {
+      "ad": "Yeni kariyerde ilk kayıt ekranı: ad ve yuva seçilir",
+      "durum": "bekliyor",
+      "son": "2027-01-15",
+      "km": [
+        "km3/motor/lig.gd",
+        "func ilk_kayit"
+      ],
+      "cbm": [
+        "src/main.js",
+        "ilkKayit"
+      ],
+      "not": "Emre'nin isteği (1 Ocak 2027). CBM 4.37'de Mac yapıyor, KM 1.9'da Dell. İki oyunda da 10 kayıt yuvası aynen kalır: sayısı, numaraları, sırası ve eski kayıtların yeri değişmez."
     },
     {
       "ad": "Rakip raporu (maç önü)",
