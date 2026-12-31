@@ -1,5 +1,7 @@
-4.32.0:
-• Taktik alışkanlığı: takımın yeni dizilişe zamanla alışır, aynı taktikte kaldıkça oturur. Kullandığın taktik oturmuş başlar.
-• Maç planı: öndeyken, gerideyken ya da belli bir dakikadan sonra ne yapılacağını maçtan önce kur, ikinci bir taktik sakla.
-• İkisini de Taktik ekranından açıp kapatabilirsin.
-• Telefonda yan çevrilmiş ekran ve maç düğmeleri iyileştirildi.
+4.34.0:
+• Dizilişin sana ait: yardımcın izinsiz değiştirmez, hızlı maçta da.
+• Değişiklik ekranı yorgun, etkisiz ve kartlı oyuncuyu gösterir; maç planına değişiklik kuralı koyabilirsin.
+• Rakip hoca seni okur, ısrar ettikçe ekolün büyür. Kendi sahanda oynamanın artık değeri var.
+• Yeni rol: İleri uç. Şutlar gerçeğe daha yakın.
+• Hepsini yardımcıya bırak, ilk resmî maça ilerle.
+• Oyuncu ve kulüp adlarına dokun, her ekrandan ara.
