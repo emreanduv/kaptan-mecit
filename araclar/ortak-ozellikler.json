@@ -887,11 +887,11 @@
       "durum": "bekliyor",
       "son": "2027-01-15",
       "km": [
-        "km3/motor/lig.gd",
-        "func ilk_kayit"
+        "km3/arayuz/lig_ekran.gd",
+        "ilk_kayit"
       ],
       "cbm": [
-        "src/main.js",
+        "src/ui/kayitlarEkran.js",
         "ilkKayit"
       ],
       "not": "Emre'nin isteği (1 Ocak 2027). CBM 4.37'de Mac yapıyor, KM 1.9'da Dell. İki oyunda da 10 kayıt yuvası aynen kalır: sayısı, numaraları, sırası ve eski kayıtların yeri değişmez."
