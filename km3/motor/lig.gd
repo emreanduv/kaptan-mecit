@@ -95,15 +95,19 @@ const KILIT_MESAJ := ["Kariyer yuvası değiştirilemedi (yer kalmamış olabili
 func yukle() -> void:
 	kariyer_kilit = not Kariyer.onar()   # yarıda kalmış kariyer yuvası geçişi varsa önce tamamla
 	_krng.randomize()
+	if not kariyer_kilit and Kariyer.liste_kayip(): _yuva_listesi_kur()
 	if kariyer_kilit:
 		kupa = {}; mk = {}; d = {}; son_hafta = []; yol = {}
 		secim = true; mesaj = _hb(KILIT_MESAJ[0], KILIT_MESAJ[1])
 		return
-	kupa_yukle()
 	yol_yukle()
-	mk_yukle()
+	_kariyer_yukle(KAYIT, KUPA_KAYIT, MILLI_KAYIT)
+
+func _kariyer_yukle(lig_yol: String, kupa_yol: String, mk_yol: String) -> void:   # çalışan dosyalar ya da bir yuva
+	kupa_yukle(kupa_yol)
+	mk_yukle(mk_yol)
 	d = {}
-	var j = Kariyer.kayit_oku(KAYIT)
+	var j = Kariyer.kayit_oku(lig_yol)
 	if typeof(j) != TYPE_DICTIONARY or int(j.get("surum", 0)) != SURUM: return
 	# bozuk / eski kayıt: lig ya da takım artık yoksa yok say
 	var li := int(j.get("lig", -1))
@@ -120,6 +124,41 @@ func yukle() -> void:
 	if not d.has("alt"): d.alt = []; d.altg = []; _altyapi_gelir()   # altyapıdan önceki kayıt: bu sezonun gençleri şimdi gelir
 	if int(d.hafta) > 0: son_hafta = d.fikstur[int(d.hafta) - 1]
 	_gel_bagla()   # 0.31.0
+
+# yuvalar.json kayıp: on yuvanın kartı kendi dosyalarından, çalışan kariyerin yuvası da eski kopyasından bulunur. Kopyası yoksa
+# boş bir yuvaya yerleşir (hiçbir kariyerin üstüne yazılmaz); boş yuva da yoksa aynı kulübün yuvası, üstüne yazılmadan kopyalanarak.
+func _yuva_listesi_kur() -> void:
+	_kariyer_yukle(KAYIT, KUPA_KAYIT, MILLI_KAYIT)
+	var cd: Dictionary = d; var co := kariyer_ozet(); _bellek_bosalt()
+	var oz := {}; var ayni := 0; var bos := 0; var kulup := 0
+	for n in range(1, Kariyer.SAYI + 1):
+		if not Kariyer.yuva_dolu(n):
+			if bos == 0: bos = n
+			continue
+		var Y: Array = Kariyer.DOSYALAR.map(func(a): return Kariyer.yuva_yolu(n, a))
+		_kariyer_yukle(Y[0], Y[1], Y[2])
+		var o := kariyer_ozet(); var sd: Dictionary = d; _bellek_bosalt()
+		if o.is_empty(): o = {"tur": "kupa", "kulup": _hb("Açılamayan kayıt", "Unreadable save"), "lig": "", "sezon": ""}   # boş görünüp üstüne yazılmasın
+		var zaman := 0
+		for p in Y:
+			if FileAccess.file_exists(p): zaman = maxi(zaman, FileAccess.get_modified_time(p))
+		o.t = zaman; oz[str(n)] = o
+		if _eski_hali(sd, cd): ayni = n
+		if not co.is_empty() and str(o.kulup) == str(co.kulup) and str(o.tur) == str(co.tur): kulup = n
+	var a := ayni if ayni > 0 else bos
+	if a == 0:
+		a = kulup if kulup > 0 else 1
+		Kariyer.yuvayi_sakla(a)
+		if co.is_empty(): Kariyer.liste_yaz(a, oz); Kariyer.ac(a); return   # çalışan kariyer yok, on yuva dolu: 1. yuva açılır
+	if co.is_empty(): oz.erase(str(a))
+	Kariyer.liste_yaz(a, oz)
+func _eski_hali(e: Dictionary, y: Dictionary) -> bool:   # e, y kariyerinin önceki bir kaydı mı (oynanmış sonuçları aynı mı)
+	if e.is_empty() or y.is_empty() or int(e.lig) != int(y.lig) and int(e.sezon) == int(y.sezon): return false
+	if int(e.sezon) == int(y.sezon):
+		var h := int(e.hafta)
+		return h > 0 and h <= int(y.hafta) and int(e.takim) == int(y.takim) and (e.fikstur as Array).slice(0, h) == (y.fikstur as Array).slice(0, h)
+	var n: int = (e.get("tarih", []) as Array).size()
+	return int(e.sezon) < int(y.sezon) and n > 0 and (y.get("tarih", []) as Array).slice(0, n) == e.tarih
 
 func kaydet() -> void:
 	if d.is_empty() or kariyer_kilit: return
@@ -3238,9 +3277,9 @@ func kupa_kaydet() -> void:
 	if kariyer_kilit: return
 	Kariyer.kayit_yaz(KUPA_KAYIT, kupa)
 
-func kupa_yukle() -> void:
+func kupa_yukle(yer := KUPA_KAYIT) -> void:
 	kupa = {}
-	var j = Kariyer.kayit_oku(KUPA_KAYIT)
+	var j = Kariyer.kayit_oku(yer)
 	if typeof(j) != TYPE_DICTIONARY or not j.has("esle"): return
 	kupa = j
 	if kupa_takim(kupa.ben).is_empty(): kupa = {}
@@ -3463,9 +3502,9 @@ func mk_kaydet() -> void:
 		Kariyer.kayit_sil(MILLI_KAYIT)
 		return
 	Kariyer.kayit_yaz(MILLI_KAYIT, mk)
-func mk_yukle() -> void:
+func mk_yukle(yer := MILLI_KAYIT) -> void:
 	mk = {}
-	var j = Kariyer.kayit_oku(MILLI_KAYIT)
+	var j = Kariyer.kayit_oku(yer)
 	if j is Dictionary and j.has("u"): mk = j
 	if mk_var() and mk_takim().is_empty(): mk = {}   # bu ülke artık ilk 32'de değil
 	if mk_var(): _mk_uygula()
