@@ -161,6 +161,7 @@ static func kayit_sil(yol: String) -> bool:   # yan kopyalarıyla; biri bile kal
 	if tamam: _yazilamayan.erase(yol); _okunamayan.erase(yol); _kurtarilan.erase(yol)
 	return tamam
 
+static func kariyer_okunamayan() -> bool: return DOSYALAR.any(func(a): return _okunamayan.has("user://" + a))   # 1923 Yolu sayılmaz
 static func okunamayan_var() -> bool: return not _okunamayan.is_empty()
 static func uyari() -> String:   # lig ekranında ve VR'da mesajın önünde; sorun yoksa boş
 	if not _okunamayan.is_empty(): return Lig._hb("Kayıt dosyası şu an açılamıyor. Oyunu kapatıp yeniden aç; o zamana kadar yapılanlar kaydedilmez.", "The save file cannot be opened right now. Close and reopen the game; until then nothing you do is saved.")
