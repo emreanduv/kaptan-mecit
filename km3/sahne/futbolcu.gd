@@ -683,7 +683,7 @@ func _yerde_mocap(p) -> void:
 func _poz_ham(p, M, now: float, gol_takim: int) -> void:
 	_hareket_yukle()
 	var spd := sqrt(p.vx * p.vx + p.vy * p.vy)
-	var kaleci_hazir: bool = p.role == "G" and not seremoni and spd < 3 and sqrt((M.ball.x - p.x) ** 2 + (M.ball.y - p.y) ** 2) < 22
+	var kaleci_hazir: bool = p.role == "G" and p.ucus <= 0 and not seremoni and spd < 3 and sqrt((M.ball.x - p.x) ** 2 + (M.ball.y - p.y) ** 2) < 22
 	var kuruyor: bool = "kur" in p and p.kur > 0
 	var vuruyor: bool = (M.ball.kicker == p and p.cd > .1) or kuruyor
 	# kafa vuruşu: gerçek dikey sıçrama kaydı (CMU 13_40) + üstüne baş/göğüs vuruşu
