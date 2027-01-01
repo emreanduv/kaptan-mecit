@@ -11,6 +11,7 @@ calim_dene.gd
 camia_dene.gd
 dil_dene.gd
 disiplin_dene.gd
+dugme_ulasim_dene.gd
 duran_dene.gd
 duzen_anahtar_dene.gd
 duzen_dene.gd
