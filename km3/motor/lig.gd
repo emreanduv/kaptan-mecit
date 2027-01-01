@@ -255,7 +255,8 @@ func yuva_ac(n: int) -> void:
 	var bos := yuva_ozet(n).is_empty()
 	if n != a:
 		# çalışan kariyer kendi yuvasına; yazılamazsa (disk dolu) hiçbir şey değişmez, kariyer kaybolmaz
-		if not Kariyer.park(a, kariyer_ozet()):
+		# park diskteki dosyaları kopyalar: daha önce yazılamamış ilerleme varsa önce bellekten yazılır
+		if not _bellegi_yaz() or not Kariyer.park(a, kariyer_ozet()):
 			mesaj = _hb("Kariyer kaydedilemedi (yer kalmamış olabilir); yuva değiştirilmedi.", "Could not save the career (storage may be full); slot not changed.")
 			return
 		_bellek_bosalt()
@@ -269,6 +270,11 @@ func yuva_ac(n: int) -> void:
 	secim = false; mesaj = ""; gorunum = "tablo"
 	if bos: kip = "lig"   # boş yuva: yeni lig kariyeri kurulumu (önceki kariyer kupa kipindeyse de)
 	else: kip = "lig" if (var_mi() or not (kupa_var() or mk_var())) else "kupa"
+func _bellegi_yaz() -> bool:   # boş olanlar yazılmaz ve silinmez
+	var ok := true
+	for x in [[KAYIT, d], [KUPA_KAYIT, kupa], [MILLI_KAYIT, mk]]:
+		if not (x[1] as Dictionary).is_empty() and not Kariyer.kayit_yaz(x[0], x[1]): ok = false
+	return ok
 func yuva_sil(n: int) -> void:
 	var simdi := Time.get_ticks_msec() / 1000.0
 	if _sil_bekleyen != n or simdi - _sil_zaman > 4.0:
@@ -881,6 +887,8 @@ func kay(i: int, yon: int) -> void:
 	elif s == "Challenge": ch_sec = posmod(ch_sec + yon, maxi(1, challenge_listesi().size()))
 
 # döndürür: "mac" (maça çık), "menu" (ana menüye dön) ya da ""
+const YENI_BASLA := ["SEZONA BAŞLA", "CHALLENGE'A BAŞLA", "KUPAYA BAŞLA", "MİLLİ GÖREVE BAŞLA", "YOLA ÇIK"]
+var _yeni_onay := false
 func bas(i: int) -> String:
 	var s: String = satirlar()[i]
 	if s != "Yolu bırak": _yol_onay_son_ms = -1
@@ -890,6 +898,11 @@ func bas(i: int) -> String:
 		elif s.begins_with("Kariyer "): yuva_ac(_yuva_no(s))
 		return ""
 	if s == "Kariyerler": secim_ac(); return ""
+	if s in YENI_BASLA and Kariyer.okunamayan_var() and not _yeni_onay:   # oynanan hiçbir şey kaydedilmez: önce sorulur
+		_yeni_onay = true
+		mesaj = _hb("Kayıtlı kariyerin şu an açılamıyor. Yeni başlarsan oynadıkların kaydedilmez; oyunu kapatıp yeniden açmayı dene. Yine de başlamak için bir kez daha bas.", "Your saved career cannot be opened right now. If you start a new one, nothing you play will be saved; try closing and reopening the game. Press again to start anyway.")
+		return ""
+	_yeni_onay = false
 	if kip == "kupa": return mk_bas(s, i) if mk_var() else kupa_bas(s, i)
 	if kip == "yol": return yol_bas(s, i)
 	if s in ["MAÇA ÇIK", "Maçı simüle et", "YENİ SEZON", "Transfer yap", "Teklifi kabul et", "Pazarlık yap", "Teklifi reddet", "Kurula sun", "Kampa git", "Sözleşme öner", "İşi kabul et"] and tam_kilit(): return ""

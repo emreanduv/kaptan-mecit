@@ -42,6 +42,19 @@ func _init() -> void:
 	L.haftayi_simule(); _h(FileAccess.get_file_as_string(Lig.KAYIT) == yeni, "yazılamayınca eldeki kayıt bozulmadı")
 	_h("yazılamadı" in Kariyer.uyari() or "Could not save" in Kariyer.uyari(), "yazılamadığı söyleniyor")
 	DirAccess.remove_absolute(_g(Lig.KAYIT + ".tmp")); L.kaydet(); _h(Kariyer.uyari() == "" and int(_ac().d.hafta) == h + 2, "yer açılınca kaydedildi, uyarı kalktı")
+	# 4b) yazılamazken oynandı, yer açıldı, oyuncu hemen yuva değiştirdi: son haftalar gitmez (denetçi, #238)
+	DirAccess.make_dir_absolute(Lig.KAYIT + ".tmp"); L = _ac(); L.haftayi_simule(); L.haftayi_simule()
+	L.secim_ac(); L.yuva_ac(2); _h(Kariyer.aktif() == 1 and L.secim and L.mesaj != "", "yazılamıyorken yuva değişmiyor, söyleniyor: " + L.mesaj)
+	DirAccess.remove_absolute(_g(Lig.KAYIT + ".tmp")); L.yuva_ac(2); _h(Kariyer.aktif() == 2, "yer açılınca yuva değişti")
+	L = _ac(); L.secim_ac(); L.yuva_ac(1); _h(int(L.d.get("hafta", -1)) == h + 4, "kaydedilemeden oynanan haftalar duruyor (hafta %s)" % str(L.d.get("hafta", "yok")))
+	# 4c) kupa da aynı: kupa yazılamıyorsa geçilmez
+	L.kupa_basla(str(Lig.KUPALAR[0].id), L.kupa_katilim(str(Lig.KUPALAR[0].id))[0]); L.kupa_kaydet(); DirAccess.make_dir_absolute(Lig.KUPA_KAYIT + ".tmp")
+	L.secim_ac(); L.yuva_ac(2); _h(Kariyer.aktif() == 1, "kupa yazılamıyorken yuva değişmiyor")
+	DirAccess.remove_absolute(_g(Lig.KUPA_KAYIT + ".tmp")); L.kupa = {}; L.kupa_kaydet()
+	# 4d) kayıt açılamıyor (geçici): yeni kariyer önce sorar
+	L = _ac(); L.d = {}; L.kip = "lig"; Kariyer._okunamayan[Lig.KAYIT] = true; var sb := L.satirlar().find("SEZONA BAŞLA")
+	L.bas(sb); _h(not L.var_mi() and L.mesaj != "", "açılamayan kayıtta yeni kariyer önce soruyor: " + L.mesaj)
+	L.bas(sb); _h(L.var_mi(), "ikinci basışta başlıyor"); L = _ac(); _h(int(L.d.get("hafta", -1)) == h + 4, "diskteki kariyere dokunulmadı")
 	# 5) kupa, milli görev, 1923 Yolu, düzenlemeler aynı korumada
 	var ben := ["%s" % L.veri.ligler[0].id, "%s" % L.veri.ligler[0].takimlar[0].id]
 	L = _ac(); L.yol_basla(ben); L.yol_kaydet(); L.yol_kaydet(); L.kupa_basla(str(Lig.KUPALAR[0].id), L.kupa_katilim(str(Lig.KUPALAR[0].id))[0]); L.kupa_kaydet(); L.kupa_kaydet(); var kp := FileAccess.get_file_as_string(Lig.KUPA_KAYIT)
@@ -54,7 +67,7 @@ func _init() -> void:
 	_h(L.yol_var(), "1923 Yolu yarım kayıttan döndü"); _h(L.mk_var(), "milli görev yarım kayıttan döndü"); _h(str(Duzen.d.l.get("x", "")) == "Deneme", "düzenlemeler yarım kayıttan döndü")
 	# 6) boş yuvaya geçince ve silince önceki kariyer yedekten geri gelmez
 	L.kaydet(); L.kaydet(); L.secim_ac(); L.yuva_ac(2); _h(Kariyer.aktif() == 2 and not _ac().var_mi(), "boş yuvada önceki kariyer belirmiyor")
-	L = _ac(); L.yuva_ac(1); L = _ac(); _h(int(L.d.get("hafta", -1)) == h + 2, "1. yuva olduğu gibi döndü")
+	L = _ac(); L.yuva_ac(1); L = _ac(); _h(int(L.d.get("hafta", -1)) == h + 4, "1. yuva olduğu gibi döndü")
 	L.kaydet(); L.kaydet(); L.sil(); _h(not _ac().var_mi(), "bırakılan lig geri gelmiyor")
 	L = _ac(); L.yeni_sezon(0, 1); L.kaydet(); L.kaydet(); _h(L.verileri_sil(), "Verilerimi sil tamam")
 	var kalan: Array = Array(DirAccess.get_files_at("user://")).filter(func(a): return a.begins_with("km3-") and not a.ends_with(".cfg"))
