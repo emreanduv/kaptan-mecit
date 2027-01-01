@@ -122,7 +122,7 @@ func _ready() -> void:
 		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 	if _arg.has("dil"): Dil.ayarla(_arg.dil == "en", false)
 	else: Dil.kur()
-	_geri_tusu_kur()
+	_geri_tusu_kur(); _web_kayit_kur()
 	veri = JsonOku.dosya("res://veri/takimlar.json")
 	Duzen.yukle(); Duzen.uygula(veri)     # oyuncunun düzenlemeleri / yüklediği paket (PES option file usulü)
 	TamSurum.baslat(str(_arg.get("magaza", "")))   # Quest'te Meta mağazası; web/masaüstünde satın alma yok → kilit görünmez
@@ -2428,6 +2428,18 @@ func _geri_tusu_kur() -> void:
 		_geri_cb = JavaScriptBridge.create_callback(func(_a): geri_tusu.call_deferred())
 		JavaScriptBridge.get_interface("window").kmGeri = _geri_cb
 		JavaScriptBridge.eval("window.mrGeri=function(){try{window.kmGeri()}catch(e){};return 'tamam'}", true)
+
+# Web'de kayıt önce belleğe, sonra tarayıcı deposuna yazılır; depo doluysa ikincisi sessizce kaçıyordu. Sayfa (export_presets.cfg) sonucu bildirir.
+var _kayit_cb = null
+func _web_kayit_kur() -> void:
+	if not OS.has_feature("web"): return
+	_kayit_cb = JavaScriptBridge.create_callback(func(a): web_kayit.call_deferred(int(a[0]) == 1))
+	JavaScriptBridge.get_interface("window").mrKayitOldu = _kayit_cb
+	web_kayit(not OS.is_userfs_persistent() or int(JavaScriptBridge.eval("window.mrKayit||0", true)) == 1)
+func web_kayit(yazilamadi: bool) -> void:
+	if yazilamadi == Kariyer.web_yazilamadi: return
+	Kariyer.web_yazilamadi = yazilamadi
+	if lig_ekran != null and lig_ekran.visible: lig_ekran.yenile()
 
 func geri_tusu() -> String:   # ne yapıldığını döndürür (deneme için)
 	if _cikis_kutu and _cikis_kutu.visible: _cikis_kutu.hide(); return "hayir"

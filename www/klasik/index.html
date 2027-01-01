@@ -137,6 +137,7 @@ tr.z1 td:first-child{box-shadow:inset 4px 0 var(--gold)} tr.z4 td:first-child{bo
 .rh-sat.yeni{border-color:var(--gold);box-shadow:inset 4px 0 var(--gold)}
 .card .alt{width:100%}
 .rh-ort{position:fixed;inset:0;z-index:40;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}.rh-ort .card{max-width:400px;text-align:center}
+.km-kacan{position:sticky;top:0;z-index:40;background:#fff3d6;color:#3b2a12;border-bottom:2px solid #e0b85a;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;font-weight:700;text-align:center}
 .km-tost{position:fixed;left:50%;bottom:calc(24px + var(--safe-b));transform:translateX(-50%);z-index:90;background:#000d;color:#fff;border:2px solid #fff;border-radius:10px;padding:8px 14px;font-weight:800;font-size:14px;max-width:90vw;text-align:center}
 
 /* MAÇ EKRANI */
@@ -191,6 +192,7 @@ tr.z1 td:first-child{box-shadow:inset 4px 0 var(--gold)} tr.z4 td:first-child{bo
 </style>
 </head>
 <body>
+<div id="kmKacan" class="km-kacan" role="alert" hidden>Kayıt yazılamadı. Cihazda yer aç; son yaptıkların henüz kaydedilmedi.</div>
 <div id="app"></div>
 <div id="game" hidden>
   <canvas id="cv"></canvas>
@@ -292,7 +294,10 @@ const lum=h=>{const[r,g,b]=hexRgb(h);return(r*299+g*587+b*114)/1000};
 /* zemine göre okunan yazı: koyu ile beyazdan kontrastı (WCAG) yüksek olan */
 const okunurYazi=(zemin,koyu)=>{const L=h=>{const[r,g,b]=hexRgb(h).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b},z=L(zemin)+.05;return z/(L(koyu)+.05)>1.05/z?koyu:'#ffffff'};
 function store(){try{return JSON.parse(localStorage.getItem(SAVE_KEY)||'null')}catch(e){return null}}
-function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
+/* yazılamayan kayıtlar: yazılana kadar ekranın üstünde uyarı durur (cihaz doluysa kayıt sessizce kaçıyordu) */
+const kmKacan=new Set();
+function kmSakla(k,v){try{localStorage.setItem(k,JSON.stringify(v));kmKacan.delete(k)}catch(e){kmKacan.add(k)}const u=$('#kmKacan');if(u)u.hidden=!kmKacan.size}
+function persist(){kmSakla(SAVE_KEY,S)}
 
 function team(lg,id){const r=LEAGUES[lg]&&LEAGUES[lg].t.find(x=>x[0]===id);return r&&{lg,id:r[0],name:r[1],short:r[2],c1:r[3],c2:r[4],str:r[5],city:r[6]}}
 const teams=lg=>LEAGUES[lg].t.map(r=>team(lg,r[0]));
@@ -362,7 +367,7 @@ let UI={screen:'home',qlg:'tr',qh:'gs',qa:'fb',clg:'tr',cteam:null,tab:'tablo',q
 const KM_SURUM='1.8.5',KM_IOS_ID='6824240380'; /* App Store'da yayımlanınca uygulama numarası yazılır (ör. '67…'); boşken iOS'ta mağaza araması açılır */
 const KM_GOMULU=/[?&](mac|vr)=1/.test(window.__KM_Q||location.search); /* Champion Battle maç modu ya da VR motoru: rehber/puan gösterilmez */
 const KM_KABUK=!KM_GOMULU&&/\/klasik\//.test(location.pathname); /* mobil uygulamada Klasik / Modern seçicisinin içinden açıldı */
-const kmOku=(k,v)=>{try{return JSON.parse(localStorage.getItem(k))??v}catch(e){return v}},kmYaz=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const kmOku=(k,v)=>{try{return JSON.parse(localStorage.getItem(k))??v}catch(e){return v}},kmYaz=(k,v)=>kmSakla(k,v);
 /* DÜZENLEME MODU (PES'teki option file usulü; Modern ile aynı paket biçimi KMPAKET1). Oyunun verisi değişmez: düzenleme
    açılışta LEAGUES (lig adı, kulüp adı/kısa ad/renk) ve HAVUZ (oyuncu adı/numara) üstüne uygulanır. Oyuncu düzenlemesi özgün
    ada bağlıdır (haftalık kadro güncellemesinde kaymaz). Champion Battle / VR gömülü modunda uygulanmaz. */
