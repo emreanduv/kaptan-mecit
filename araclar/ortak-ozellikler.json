@@ -376,16 +376,17 @@
     },
     {
       "ad": "Tablette yana kayma yok · Android sistem yazı boyutu sayfayı büyütmez",
-      "durum": "uymaz",
+      "durum": "bekliyor",
+      "son": "2027-01-12",
       "km": [
-        "km3/project.godot",
-        "stretch"
+        "android/app/src/main/java/com/anduv/kaptanmecit/MainActivity.java",
+        "setTextZoom"
       ],
       "cbm": [
         "src/ui/cbm4.css",
         "overflow-x"
       ],
-      "not": "CBM 4.29.11 (WebView/DOM sorunu: overflow-x ve textZoom 100). KM Godot ile çizilir; WebView ve sistem yazı boyutu etkisi yok, ölçeği Godot'nun stretch ayarı verir."
+      "not": "CBM 4.29.11 (overflow-x ve textZoom 100). Android'de Klasik de KM3 de WebView içinde açılır; textZoom ayarı kodda yok. Klasik'in yazıları sistem ayarıyla büyüyebilir, KM3 kendi çizdiği için yazısı etkilenmez (koddan okundu, telefonda denenmedi). Yazı boyutu işiyle birlikte."
     },
     {
       "ad": "Android geri tuşu oyunu sorusuz kapatmaz (G158)",
@@ -416,21 +417,21 @@
     {
       "ad": "Tema: Sistem / Aydınlık / Koyu (G125)",
       "durum": "bekliyor",
-      "son": "2026-12-31",
+      "son": "2027-01-15",
       "km": [
         "km3/ana.gd",
-        "Tema"
+        "\"Tema\""
       ],
       "cbm": [
         "src/ui/ayarlar.js",
         "'sistem'"
       ],
-      "not": "CBM 4.29.11 (legend-heads 3c3f40b). KM3 menü/mola panelleri sabit açık; Tema satırı (Sistem cihazın açık/koyu ayarını izler, maç sahnesi kendi ışığında) kaptan-mecit Issue'su."
+      "not": "Geç kaldı (eski tarih 2026-12-31): 27 Aralık'tan beri iş CBM 4.31-4.36.1'e gitti, KM3'e özellik girmedi. Yeni tarih KM 1.9 sırasına göre. CBM 4.29.11 (legend-heads 3c3f40b). KM3 menü/mola panelleri sabit açık; Tema satırı (Sistem cihazın açık/koyu ayarını izler, maç sahnesi kendi ışığında) kaptan-mecit Issue'su."
     },
     {
       "ad": "Maç içinde değişen hava (G131)",
       "durum": "bekliyor",
-      "son": "2026-12-31",
+      "son": "2027-01-22",
       "km": [
         "km3/ana.gd",
         "func _hava"
@@ -439,12 +440,12 @@
         "src/core/hava.js",
         "export function havaUret"
       ],
-      "not": "CBM 24 Ara 2026 (legend-heads bd30d16, Klasik görünüm). Ortak küme: 3B çizim + maç motoru; KM3'te yağmur/kar/bulut ve ıslak zemin CBM'in Modern görünümüne de kendiliğinden girer (dis_mac hava bilgisini CBM'den almalı). Issue."
+      "not": "Geç kaldı (eski tarih 2026-12-31): 27 Aralık'tan beri iş CBM 4.31-4.36.1'e gitti, KM3'e özellik girmedi. Yeni tarih KM 1.9 sırasına göre. CBM 24 Ara 2026 (legend-heads bd30d16, Klasik görünüm). Ortak küme: 3B çizim + maç motoru; KM3'te yağmur/kar/bulut ve ıslak zemin CBM'in Modern görünümüne de kendiliğinden girer (dis_mac hava bilgisini CBM'den almalı). Issue."
     },
     {
       "ad": "Bilet fiyatı / maç günü geliri (G132)",
       "durum": "bekliyor",
-      "son": "2026-12-31",
+      "son": "2027-01-22",
       "km": [
         "km3/motor/lig.gd",
         "func bilet_kademe"
@@ -453,12 +454,12 @@
         "src/core/finans.js",
         "export const BILET"
       ],
-      "not": "CBM 24 Ara 2026 (legend-heads ee3dee6): beş kademe, doluluk ↔ fiyat ↔ taraftar nabzı. KM lig modunda bilet geliri kendiliğinden (bilet_geliri), fiyat seçimi yok. Issue."
+      "not": "Geç kaldı (eski tarih 2026-12-31): 27 Aralık'tan beri iş CBM 4.31-4.36.1'e gitti, KM3'e özellik girmedi. Yeni tarih KM 1.9 sırasına göre. CBM 24 Ara 2026 (legend-heads ee3dee6): beş kademe, doluluk ↔ fiyat ↔ taraftar nabzı. KM lig modunda bilet geliri kendiliğinden (bilet_geliri), fiyat seçimi yok. Issue."
     },
     {
       "ad": "Duran top tahtası (G130)",
       "durum": "bekliyor",
-      "son": "2026-12-31",
+      "son": "2027-01-22",
       "km": [
         "km3/motor/taktik.gd",
         "duran"
@@ -467,34 +468,35 @@
         "src/mac/motor.js",
         "function duranPlan"
       ],
-      "not": "CBM 24 Ara 2026 (legend-heads 60b071a): korner/serbest vuruş bölgesi, hedef oyuncu, koşu. KM'de topu oyuncu kullanır; karşılığı takım arkadaşlarının duran topta tahtadaki bölgelere koşması (lig taktiği). Issue."
+      "not": "Geç kaldı (eski tarih 2026-12-31): 27 Aralık'tan beri iş CBM 4.31-4.36.1'e gitti, KM3'e özellik girmedi. Yeni tarih KM 1.9 sırasına göre. CBM 24 Ara 2026 (legend-heads 60b071a): korner/serbest vuruş bölgesi, hedef oyuncu, koşu. KM'de topu oyuncu kullanır; karşılığı takım arkadaşlarının duran topta tahtadaki bölgelere koşması (lig taktiği). Issue."
     },
     {
       "ad": "Oyuncu kartında Kulübe geliş (bonservis, taksit, satış payı)",
-      "durum": "uymaz",
+      "durum": "bekliyor",
+      "son": "2027-01-31",
       "km": [
-        "",
-        ""
+        "km3/arayuz/lig_ekran.gd",
+        "Kulübe geliş"
       ],
       "cbm": [
         "src/ui/ekranlar.js",
         "Kulübe geliş"
       ],
-      "not": "CBM 4.29.12. KM'de transfer piyasası ve bonservis defteri yok; lig modu transfer alırsa karşılığı eklenir."
+      "not": "CBM 4.29.12. KM3'te transfer var: bedel, satan kulüp, hafta ve sezon d.tr'de kayıtlı (km3/motor/lig.gd), ama oyuncu kartında gösterilmiyor. Taksit ve satış payı KM'de yok, o kısım uymaz."
     },
     {
       "ad": "Kara kutu: beklenmedik kapanmadan sonra hata raporu",
       "durum": "bekliyor",
-      "son": "2027-01-01",
+      "son": "2027-01-22",
       "km": [
-        "km3/arayuz/ana.gd",
+        "km3/ana.gd",
         "kara_kutu"
       ],
       "cbm": [
         "src/core/karaKutu.js",
         "kkKesinti"
       ],
-      "not": "CBM 4.29.12 (maç içi iz, 'Maç yarıda kesildi' + Bize yaz). KM3'te maç dakikası/ekran izi user:// dosyasına yazılır, açılışta sorulur."
+      "not": "Geç kaldı (eski tarih 2027-01-01): 27 Aralık'tan beri iş CBM 4.31-4.36.1'e gitti, KM3'e özellik girmedi. Yeni tarih KM 1.9 sırasına göre. CBM 4.29.12 (maç içi iz, 'Maç yarıda kesildi' + Bize yaz). KM3'te maç dakikası/ekran izi user:// dosyasına yazılır, açılışta sorulur."
     },
     {
       "ad": "Ayarlar standardı: Değişiklikleri kaydet + kaydetmeden çıkış sorusu (G162)",
@@ -537,16 +539,17 @@
     },
     {
       "ad": "Yeni oyuncuda Tema Aydınlık ve Maç görünümü Modern",
-      "durum": "uymaz",
+      "durum": "bekliyor",
+      "son": "2027-01-15",
       "km": [
-        "www/index.html",
-        ""
+        "km3/ana.gd",
+        "\"Tema\""
       ],
       "cbm": [
         "src/main.js",
         "temaYaz\\('acik'\\)"
       ],
-      "not": "Uymaz: KM'de tema ayarı yok, açılış ekranı her seferinde Klasik / Modern / Efsane Kafalar'ı sorar (son oynanan öne çıkar)."
+      "not": "KM3'te tema ayarı gelince yeni oyuncuda Aydınlık seçili olur; 15 Ocak'taki Tema satırına bağlı. Maç görünümü kısmı uymaz: açılış ekranı her seferinde Klasik / Modern / Efsane Kafalar'ı sorar."
     },
     {
       "ad": "Maçta saha kenarı: köşe bayrakları, yedek kulübeleri, teknik alan, tünel",
@@ -563,16 +566,592 @@
     },
     {
       "ad": "Kayıt deposu bellekte şişmez; listede olmayan kayıtlar geri gelir; hata raporunda kayıt dağılımı",
-      "durum": "uymaz",
+      "durum": "bekliyor",
+      "son": "2027-01-08",
       "km": [
-        "www/klasik/index.html",
-        ""
+        "km3/motor/kariyer.gd",
+        "func yuvalari_tara"
       ],
       "cbm": [
         "src/core/kayitlar.js",
         "artikTopla"
       ],
-      "not": "Uymaz (25 Ara 2026, legend-heads #71): KM Klasik IndexedDB ve kayıt yuvası kullanmıyor, tek küçük localStorage kaydı var; kara kutu hata raporu da yok."
+      "not": "legend-heads #71. KM3'te 10 yuvanın listesi user://kariyer/yuvalar.json'da; yarım kalan yazımda .tmp/.eski kopyasından döner. Ama bütün kopyaları okunamazsa liste boş açılır: kariyer dosyaları diskte durur, yuva boş görünür ve üstüne yazılabilir (koddan okundu). Yuva klasörleri taranıp liste yeniden kurulacak. Klasik tek küçük tarayıcı kaydı; bellekte şişme ve kara kutu dağılımı uymaz."
+    },
+    {
+      "ad": "Kayıt yarıda kesilince kariyer kaybolmaz",
+      "durum": "bekliyor",
+      "son": "2027-01-05",
+      "km": [
+        "km3/motor/lig.gd",
+        "Kariyer\\.kayit_yaz\\(KAYIT"
+      ],
+      "cbm": [
+        "src/core/depo.js",
+        "depoYazCok"
+      ],
+      "not": "CBM 4.35.1. KM3'te kariyer yuvaları güvenli yazılıyor (_guvenli_yaz) ama oynanan kariyer değil: lig.gd kaydet() km3-lig.json'u doğrudan açıp üstüne yazıyor; kupa, milli ve 1923 Yolu da öyle. Dosya açılınca boşalır; yazma o an kesilirse ya da disk dolarsa kariyer açılışta yok sayılır. KM 1.9'un ilk işi."
+    },
+    {
+      "ad": "Kayıt yazılamazsa ya da bozuksa oyuncuya söylenir, son tam kayda dönülür",
+      "durum": "bekliyor",
+      "son": "2027-01-05",
+      "km": [
+        "km3/motor/kariyer.gd",
+        "static func uyari"
+      ],
+      "cbm": [
+        "src/main.js",
+        "Son tam kay"
+      ],
+      "not": "CBM 4.35.1. KM3 kaydet() yazılamayınca sessiz geçiyor; okunamayan kayıt da sessizce \"kariyer yok\" sayılıyor."
+    },
+    {
+      "ad": "Pencerelerde ulaşılamayan düğme taraması",
+      "durum": "bekliyor",
+      "son": "2027-01-08",
+      "km": [
+        "km3/dene/dugme_ulasim_dene.gd",
+        "."
+      ],
+      "cbm": [
+        "src/ui/fm.css",
+        "44px"
+      ],
+      "not": "CBM #79 ve 4.36.1: her pencere her ekran boyunda, her yazı boyutunda gezilip dışarıda kalan düğme arandı. KM3 ve Klasik'te böyle bir tarama yok."
+    },
+    {
+      "ad": "Yazı boyutu: Küçük / Orta / Büyük / Çok büyük (G169)",
+      "durum": "bekliyor",
+      "son": "2027-01-12",
+      "km": [
+        "km3/ana.gd",
+        "yazi_boyutu"
+      ],
+      "cbm": [
+        "public/yazi-boyutu.js",
+        "."
+      ],
+      "not": "CBM 4.36.1. Ayarlar'da ve ilk açılışta. KM3 ile Klasik aynı ayarı okumalı."
+    },
+    {
+      "ad": "Satın alma opsiyonlu kiralık",
+      "durum": "bekliyor",
+      "son": "2027-01-31",
+      "km": [
+        "km3/motor/lig.gd",
+        "func opsiyon"
+      ],
+      "cbm": [
+        "src/core/opsiyon.js",
+        "export function opsiyonKullan"
+      ],
+      "not": "CBM 4.35; anlaşılan kiralık maaşının gerçekten ödenmesi 4.36. KM3'te menajer kiralık oyuncu alamıyor; önce kiralama gelmeli."
+    },
+    {
+      "ad": "Kiraya verdiğimiz oyuncuyu izleme ve geri çağırma",
+      "durum": "bekliyor",
+      "son": "2027-01-31",
+      "km": [
+        "km3/motor/lig.gd",
+        "func geri_cagir"
+      ],
+      "cbm": [
+        "src/core/kiralik.js",
+        "export function geriCagir"
+      ],
+      "not": "CBM 4.30. KM3'te kiraya verme de yok; opsiyonlu kiralıkla birlikte."
+    },
+    {
+      "ad": "Özelliğe göre personel arama",
+      "durum": "bekliyor",
+      "son": "2027-01-31",
+      "km": [
+        "km3/motor/lig.gd",
+        "func personel_ara"
+      ],
+      "cbm": [
+        "src/core/personelPazari.js",
+        "export function ara"
+      ],
+      "not": "CBM 4.35. KM3'te teknik ekip yalnız metinde."
+    },
+    {
+      "ad": "Türk futbolu ekranı: ülke puanı, milli takım özeti, yurt dışındaki Türkler",
+      "durum": "bekliyor",
+      "son": "2027-01-31",
+      "km": [
+        "km3/motor/lig.gd",
+        "func ulke_puani"
+      ],
+      "cbm": [
+        "src/ui/turkFutbolu.js",
+        "turkFutboluEkran"
+      ],
+      "not": "CBM 4.35. KM3'te milli takım ekranı var, ülke puanı ve yurt dışı listesi yok."
+    },
+    {
+      "ad": "Bütçe dizgini: ek para ve devreden bütçe kulübün büyüklüğüyle sınırlı",
+      "durum": "bekliyor",
+      "son": "2027-01-31",
+      "km": [
+        "km3/motor/lig.gd",
+        "func butce_tavan"
+      ],
+      "cbm": [
+        "src/core/finans.js",
+        "butceAktar"
+      ],
+      "not": "CBM 4.35 ve 4.36. KM3'te kasa yeni sezona olduğu gibi taşınıyor; uzun kariyerde birikme ölçülmedi, önce ölçülecek."
+    },
+    {
+      "ad": "Oyuncunun son beş maç notu",
+      "durum": "bekliyor",
+      "son": "2027-01-31",
+      "km": [
+        "km3/motor/lig.gd",
+        "func son_bes_not"
+      ],
+      "cbm": [
+        "src/ui/ekranlar.js",
+        "formYazi"
+      ],
+      "not": "CBM #81 (bilgisayarda Form sütunu). KM3'te takımın son beş maçı ve oyuncunun sezon ortalaması var, oyuncunun son beş notu yok."
+    },
+    {
+      "ad": "Neden böyle oldu? (devre arası ve maç sonu)",
+      "durum": "bekliyor",
+      "son": "2027-01-31",
+      "km": [
+        "km3/motor/mac.gd",
+        "func neden_boyle"
+      ],
+      "cbm": [
+        "src/mac/cozumleme.js",
+        "export function cozumle"
+      ],
+      "not": "CBM 4.31. KM3 raporunda gol beklentisi, baskı ve şut sayıları var; bunları cümleye çeviren bölüm yok."
+    },
+    {
+      "ad": "Maç raporunda oyuncu istatistikleri (pas, şut, top kapma, kurtarış)",
+      "durum": "bekliyor",
+      "son": "2027-01-31",
+      "km": [
+        "km3/motor/mac.gd",
+        "func oyuncu_istatistik"
+      ],
+      "cbm": [
+        "src/mac/macIstat.js",
+        "export function oyuncuTablo"
+      ],
+      "not": "CBM 4.30. KM3 raporunda oyuncunun yalnız notu, golü, asisti ve kartı yazıyor."
+    },
+    {
+      "ad": "Takım talimatları: tempo, genişlik, savunma hattı, pres ve bedeli",
+      "durum": "bekliyor",
+      "son": "2027-02-15",
+      "km": [
+        "km3/motor/taktik.gd",
+        "TALIMAT"
+      ],
+      "cbm": [
+        "src/mac/talimatPencere.js",
+        "talimatHtml"
+      ],
+      "not": "CBM 4.30; önde basmanın bedeli (arkada boşluk, yorgunluk) 4.33. KM3'te yalnız oyun anlayışı var. Karşılığı: takım arkadaşlarının dizilişi ve baskısı."
+    },
+    {
+      "ad": "Rakibe özel talimat (yakın markaj, üstüne bas)",
+      "durum": "bekliyor",
+      "son": "2027-02-15",
+      "km": [
+        "km3/motor/taktik.gd",
+        "rakibe_ozel"
+      ],
+      "cbm": [
+        "src/mac/talimatPencere.js",
+        "talimatVer"
+      ],
+      "not": "CBM 4.30. Takım talimatlarıyla birlikte; takım arkadaşları uygular."
+    },
+    {
+      "ad": "Oyuncu rolleri: iki yönlü orta saha ve ileri uç",
+      "durum": "bekliyor",
+      "son": "2027-02-15",
+      "km": [
+        "km3/motor/taktik.gd",
+        "b2b"
+      ],
+      "cbm": [
+        "src/core/taktik.js",
+        "b2b"
+      ],
+      "not": "CBM 4.34; top kaybında koşarak dönmesi 4.36. Karşılığı: yapay zekâ takım arkadaşlarının koşuları."
+    },
+    {
+      "ad": "Taktik alışkanlığı, ekol ve rakip hocanın önlemi",
+      "durum": "bekliyor",
+      "son": "2027-02-15",
+      "km": [
+        "km3/motor/lig.gd",
+        "func alisma"
+      ],
+      "cbm": [
+        "src/core/oturma.js",
+        "ekolAl"
+      ],
+      "not": "CBM 4.32 ve 4.33. Hep aynı dizilişle oynayan cezalandırılmamalı. Karşılığı: lig modunda takım gücüne küçük, ölçülmüş etki."
+    },
+    {
+      "ad": "Hepsini yardımcıya bırak",
+      "durum": "bekliyor",
+      "son": "2027-02-15",
+      "km": [
+        "km3/motor/lig.gd",
+        "func hepsi_yardimci"
+      ],
+      "cbm": [
+        "src/main.js",
+        "hepsiAc"
+      ],
+      "not": "CBM 4.34. KM3'te basın, transfer (SD) ve maç değişiklikleri ayrı ayrı bırakılıyor; tek anahtar yok."
+    },
+    {
+      "ad": "Sezon öncesi hazırlık maçları",
+      "durum": "bekliyor",
+      "son": "2027-02-15",
+      "km": [
+        "km3/motor/lig.gd",
+        "func hazirlik_maci"
+      ],
+      "cbm": [
+        "src/core/hazirlik.js",
+        "export function hazirlikAl"
+      ],
+      "not": "CBM 4.30. KM3'te hazırlık kampı var, hazırlık maçı yok."
+    },
+    {
+      "ad": "Yedek takım ve yedek ligi",
+      "durum": "bekliyor",
+      "son": "2027-02-28",
+      "km": [
+        "km3/motor/lig.gd",
+        "func yedek_ligi"
+      ],
+      "cbm": [
+        "src/core/yedek.js",
+        "export function yedekHaftalik"
+      ],
+      "not": "CBM 4.30. KM3'te altyapı ve A takıma alma var, yedek maçı yok."
+    },
+    {
+      "ad": "Ağabeylik: tecrübeli oyuncu gence yol gösterir",
+      "durum": "bekliyor",
+      "son": "2027-02-28",
+      "km": [
+        "km3/motor/lig.gd",
+        "func agabey"
+      ],
+      "cbm": [
+        "src/core/agabey.js",
+        "export function agabeyHaftalik"
+      ],
+      "not": "CBM 4.30. KM3 gelişim ekranına uyar."
+    },
+    {
+      "ad": "Oyuncu alışkanlıkları (uzaktan şut, ara pası, içe kat etme)",
+      "durum": "bekliyor",
+      "son": "2027-02-28",
+      "km": [
+        "km3/motor/mac.gd",
+        "aliskanlik"
+      ],
+      "cbm": [
+        "src/core/aliskanlik.js",
+        "export const ALIS"
+      ],
+      "not": "CBM 4.30. Karşılığı: yapay zekâ oyuncularının tercihi."
+    },
+    {
+      "ad": "Maç motoru ölçüsü: simüle edilen maçların puan dağılımı, gol ve beraberlik gerçeğe yakın",
+      "durum": "bekliyor",
+      "son": "2027-01-22",
+      "km": [
+        "km3/dene/lig_dagilim_dene.gd",
+        "."
+      ],
+      "cbm": [
+        "src/core/sezon.js",
+        "function hizliSkor"
+      ],
+      "not": "CBM 4.34 (şut) ve 4.37 (güç). KM3 sim_mac ayrı formül (0,016) ve ayrı güç ölçeği; dağılımı hiç ölçülmedi, Dell ölçecek."
+    },
+    {
+      "ad": "Yeni kariyerde ilk kayıt ekranı: ad ve yuva seçilir",
+      "durum": "bekliyor",
+      "son": "2027-01-15",
+      "km": [
+        "km3/arayuz/lig_ekran.gd",
+        "ilk_kayit"
+      ],
+      "cbm": [
+        "src/ui/kayitlarEkran.js",
+        "ilkKayit"
+      ],
+      "not": "Emre'nin isteği (1 Ocak 2027). CBM 4.37'de Mac yapıyor, KM 1.9'da Dell. İki oyunda da 10 kayıt yuvası aynen kalır: sayısı, numaraları, sırası ve eski kayıtların yeri değişmez."
+    },
+    {
+      "ad": "Rakip raporu (maç önü)",
+      "durum": "esit",
+      "km": [
+        "km3/motor/lig.gd",
+        "func rakip_raporu"
+      ],
+      "cbm": [
+        "src/core/rakipRapor.js",
+        "rakipRapor"
+      ],
+      "not": "CBM 4.31'de zayıf ve güçlü bölge ile \"Bu maç için uygula\" da var; KM'de o kısım takım talimatlarıyla gelir."
+    },
+    {
+      "ad": "Ev sahibi avantajı (hızlı sonuçta)",
+      "durum": "esit",
+      "km": [
+        "km3/motor/lig.gd",
+        "1\\.42 \\* exp"
+      ],
+      "cbm": [
+        "src/core/evsahibi.js",
+        "export function evAvantaj"
+      ],
+      "not": "CBM 4.33. KM'de oynanan maçta avantaj yok, sonucu oyuncunun eli belirler; yalnız simüle edilen maçta var."
+    },
+    {
+      "ad": "Yorgun oyuncu gözle görülür yavaşlar",
+      "durum": "esit",
+      "km": [
+        "km3/motor/mac.gd",
+        "\\.72 \\+ \\.28 \\* p\\.st"
+      ],
+      "cbm": [
+        "src/mac/degisim.js",
+        "YORGUN"
+      ],
+      "not": "CBM 4.34. KM3'te koşu hızı kondisyona bağlı."
+    },
+    {
+      "ad": "Her yerden arama",
+      "durum": "esit",
+      "km": [
+        "km3/motor/lig.gd",
+        "func ara\\("
+      ],
+      "cbm": [
+        "src/ui/ara.js",
+        "export const araEkran|export function araEkran"
+      ],
+      "not": "CBM 4.34 (/ ya da Ctrl/⌘+K). KM3 lig menüsünde \"Ara\" (G65)."
+    },
+    {
+      "ad": "Oyun kolu desteği",
+      "durum": "esit",
+      "km": [
+        "km3/ana.gd",
+        "JOY_BUTTON"
+      ],
+      "cbm": [
+        "index.html",
+        "oyun-kolu\\.js"
+      ],
+      "not": "CBM 4.31 (yön tuşu gezer, A basar, B geri)."
+    },
+    {
+      "ad": "Bilgisayarda menajer masası (saha ve kadro yan yana)",
+      "durum": "uymaz",
+      "km": [
+        "km3/arayuz/lig_ekran.gd",
+        ""
+      ],
+      "cbm": [
+        "src/ui/masaustu.js",
+        ""
+      ],
+      "not": "Uymaz: CBM #81, geniş ekranda menajerlik düzeni. KM lig menüsü kol, dokunmatik ve VR için tek satır listesi."
+    },
+    {
+      "ad": "Yeni kariyer ekranı açıkken inen kadro",
+      "durum": "uymaz",
+      "km": [
+        "km3/motor/lig.gd",
+        ""
+      ],
+      "cbm": [
+        "src/ui/kadroBildir.js",
+        ""
+      ],
+      "not": "Uymaz: CBM #80. KM oyun içinde kadro indirmez, haftalık veri pakete girer."
+    },
+    {
+      "ad": "Otomatik devam acele ettirmez",
+      "durum": "uymaz",
+      "km": [
+        "km3/motor/lig.gd",
+        ""
+      ],
+      "cbm": [
+        "src/main.js",
+        ""
+      ],
+      "not": "Uymaz: CBM 4.36.1. KM'de günler kendiliğinden ilerlemez, her hafta oyuncunun eliyle başlar."
+    },
+    {
+      "ad": "Maç planı: öndeysek / gerideysek kuralları",
+      "durum": "uymaz",
+      "km": [
+        "km3/motor/mac.gd",
+        ""
+      ],
+      "cbm": [
+        "src/core/macPlani.js",
+        ""
+      ],
+      "not": "Uymaz: CBM 4.32. KM'de maçı oyuncu oynar, anlayışı ve değişikliği molada kendi seçer."
+    },
+    {
+      "ad": "Yazılardaki oyuncu ve kulüp adları tıklanır",
+      "durum": "uymaz",
+      "km": [
+        "km3/arayuz/lig_ekran.gd",
+        ""
+      ],
+      "cbm": [
+        "src/ui/adlar.js",
+        ""
+      ],
+      "not": "Uymaz: CBM 4.34. KM lig ekranı satır seçerek gezilir; aynı işi \"Ara\" görür."
+    },
+    {
+      "ad": "Savunma anlayışı puan kaybettirmez (kontra)",
+      "durum": "uymaz",
+      "km": [
+        "km3/motor/mac.gd",
+        ""
+      ],
+      "cbm": [
+        "src/mac/motor.js",
+        ""
+      ],
+      "not": "Uymaz: CBM #93 ve #102, CBM motorunun ayarı. KM3'te üç anlayış oyuncunun elindeki maçta; aynı ölçü KM3'te puan dağılımı ölçülürken alınacak, kusur çıkarsa satır açılır."
+    },
+    {
+      "ad": "Kariyer ile dünya ayrı günlerde kalırsa açılışta söylenir",
+      "durum": "uymaz",
+      "km": [
+        "km3/motor/lig.gd",
+        ""
+      ],
+      "cbm": [
+        "src/core/kayitlar.js",
+        ""
+      ],
+      "not": "Uymaz: CBM 4.35.1. KM3'te lig, takımlar ve takvim tek dosyada; ayrışacak ikinci bir dünya kaydı yok."
+    },
+    {
+      "ad": "Stat hoparlörü müziği: çıkış, gol, devre arası, son düdük",
+      "durum": "bekliyor",
+      "son": "2027-01-31",
+      "km": [
+        "km3/ses/stad_muzik.gd",
+        "."
+      ],
+      "cbm": [
+        "src/mac/tribunSes.js",
+        "stadMuzik"
+      ],
+      "not": "Kaynak: legend-heads PR 118'deki KM3 → CBM listesi (kaynak okunarak çıktı, yan yana izlenmedi). CBM 4.39 adayı. 2,1 MB, sıkıştırılacak."
+    },
+    {
+      "ad": "Direk, file ve top vuruşu sesi",
+      "durum": "bekliyor",
+      "son": "2027-01-31",
+      "km": [
+        "km3/ses/ses.gd",
+        "."
+      ],
+      "cbm": [
+        "src/mac/tribunSes.js",
+        "fileSesi"
+      ],
+      "not": "Kaynak: legend-heads PR 118'deki KM3 → CBM listesi (kaynak okunarak çıktı, yan yana izlenmedi). CBM 4.39 adayı. "
+    },
+    {
+      "ad": "Kulübe canlı: teknik direktör, ısınan yedekler, golde ayağa kalkma",
+      "durum": "bekliyor",
+      "son": "2027-01-31",
+      "km": [
+        "km3/sahne/kulube.gd",
+        "."
+      ],
+      "cbm": [
+        "src/mac/kulube.js",
+        "ayagaKalk"
+      ],
+      "not": "Kaynak: legend-heads PR 118'deki KM3 → CBM listesi (kaynak okunarak çıktı, yan yana izlenmedi). CBM 4.39 adayı. Yalnız Yayın görünümünde belli olur."
+    },
+    {
+      "ad": "Tribün koreografisi ve taraftar pankartı",
+      "durum": "bekliyor",
+      "son": "2027-01-31",
+      "km": [
+        "km3/sahne/stadyum.gd",
+        "pankart_kur"
+      ],
+      "cbm": [
+        "src/mac/stadyum.js",
+        "koreografi"
+      ],
+      "not": "Kaynak: legend-heads PR 118'deki KM3 → CBM listesi (kaynak okunarak çıktı, yan yana izlenmedi). CBM 4.39 adayı. Meşale CBM'ye alınmadı (1 Ocak 2027 kararı)."
+    },
+    {
+      "ad": "Hakem kart gösterir, dördüncü hakem",
+      "durum": "bekliyor",
+      "son": "2027-01-31",
+      "km": [
+        "km3/sahne/hakemler.gd",
+        "."
+      ],
+      "cbm": [
+        "src/mac/egik.js",
+        "kartGoster"
+      ],
+      "not": "Kaynak: legend-heads PR 118'deki KM3 → CBM listesi (kaynak okunarak çıktı, yan yana izlenmedi). CBM 4.39 adayı. "
+    },
+    {
+      "ad": "Gol anonsu ve maç spikeri",
+      "durum": "bekliyor",
+      "son": "2027-02-28",
+      "km": [
+        "km3/ses/spiker.gd",
+        "."
+      ],
+      "cbm": [
+        "src/mac/tribunSes.js",
+        "anons"
+      ],
+      "not": "Kaynak: legend-heads PR 118'deki KM3 → CBM listesi (kaynak okunarak çıktı, yan yana izlenmedi). CBM 4.39 adayı. İkisi 6,9 MB; önce boyutu düşürülecek, spiker isteğe bağlı."
+    },
+    {
+      "ad": "Hareket yakalama ve 3B gövde, VR, dokunmatik kumanda",
+      "durum": "uymaz",
+      "km": [
+        "km3/sahne/futbolcu.gd",
+        ""
+      ],
+      "cbm": [
+        "src/mac/egik.js",
+        ""
+      ],
+      "not": "Uymaz: CBM'de 3B görünüm iPhone'da oyunu kapattığı için kaldırıldı; maçı oyuncu değil menajer yönetir."
     }
   ]
 }
