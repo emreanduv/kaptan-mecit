@@ -2394,14 +2394,17 @@ func son_uyari() -> Dictionary:
 func uyari_bekliyor() -> bool:   # okunmadan hafta ilerlemez
 	var u := son_uyari()
 	return not u.is_empty() and not bool(u.get("o", false))
-func uyari_kalan() -> int:       # ara uyarısında kalan hafta; sezon uyarısında süre bütün sezondur
+const UYARI_BEKLE := 1000        # ms: mektup açılınca düğmesi "Maçı simüle et"in yerine gelir; hızlı basan okumadan geçmesin
+var uyari_an := -UYARI_BEKLE     # mektubun ekrana geldiği an
+func uyari_acildi() -> void: uyari_an = Time.get_ticks_msec()
+func uyari_kalan() -> int:       # ara uyarısında kalan hafta; sezon uyarısında 0 (süreyi _is_isle 6. haftaya kadar tutar)
 	var u := son_uyari()
 	return 0 if u.is_empty() or str(u.t) != "ara" else maxi(0, IS_SURE - (int(d.hafta) - int(u.h)))
 func _uyari_sil() -> void: d.erase("su"); d.erase("isu")
 func _uyari_koy(t: String, g: int) -> void:
 	_uyari_sil()
 	d.su = {"t": t, "h": int(d.hafta), "sr": sira_biz(), "hs": hedef_sira(), "g": g, "o": false}
-	gorunum = "uyari"
+	gorunum = "uyari"; uyari_acildi()
 	var ad: String = baskan()[0]
 	var uy := _hb("Yönetimden son uyarı. Mektubu okumadan hafta ilerlemez.", "Final warning from the board. The week will not move on until you read the letter.")
 	if ad != "": uy = "%s: " % ad + uy
@@ -2411,13 +2414,18 @@ func _uyari_kaldir() -> void:
 	_uyari_sil()
 	mesaj = (mesaj + "  " if mesaj != "" else "") + _hb("Yönetim son uyarıyı kaldırdı; görevine devam ediyorsun.", "The board has lifted the final warning; you carry on in the job.")
 func uyari_okudum() -> void:   # mektup açık değilse önce açılır, ikinci dokunuş okundu sayar
-	if gorunum != "uyari": gorunum = "uyari"; return
+	if gorunum != "uyari": gorunum = "uyari"; uyari_acildi(); return
+	if Time.get_ticks_msec() - uyari_an < UYARI_BEKLE: return
 	if d.has("su"): d.su.o = true
 	gorunum = "tablo"; mesaj = ""
 	kaydet()
 func _sira_yazi(n: int) -> String:
 	if not Dil.en: return "%d." % n
 	return "%d%s" % [n, "th" if n % 100 in [11, 12, 13] else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")]
+func _sezon_suresi() -> String:   # sezon uyarısı: yeni sezonun ilk 6 haftasında görevden alınma yok
+	if bitti(): return _hb("yeni sezonda en az %d hafta", "at least %d weeks next season") % IS_SURE
+	var k := IS_SURE - int(d.hafta)
+	return _hb("en az %d hafta", "at least %d more weeks") % k if k > 0 else _hb("doldu", "up")
 func uyari_raporu() -> Array:   # içerik paneli: [tür, sol, sağ, vurgu]
 	var u := son_uyari(); var r: Array = []
 	if u.is_empty(): return r
@@ -2428,7 +2436,7 @@ func uyari_raporu() -> Array:   # içerik paneli: [tür, sol, sağ, vurgu]
 			else _hb("Biten sezonu %s sırada bitirdik; hedef %s sıraydı. Yönetimin güveni tükendi.", "We finished the season %s; the target was %s. The board has lost faith.")) % [_sira_yazi(int(u.sr)), _sira_yazi(int(u.hs))], "", false])
 		r.append(["s", _hb("Uyarı geldiğinde güven", "Trust when the warning came"), yuzde(int(u.g)), false])
 	r.append(["s", _hb("Koltuğun için en az", "Minimum to keep your job"), _hb("yeni sezonun hedefi", "the new season's target") if bitti() and not ara else _hb("%s sıra", "%s place") % _sira_yazi(hedef_sira()), true])
-	r.append(["s", _hb("Süren", "Time you have"), _hb("bütün sezon", "the whole season") if not ara else (_hb("en az %d hafta", "at least %d more weeks") % uyari_kalan() if uyari_kalan() > 0 else _hb("doldu", "up")), false])
+	r.append(["s", _hb("Süren", "Time you have"), _sezon_suresi() if not ara else (_hb("en az %d hafta", "at least %d more weeks") % uyari_kalan() if uyari_kalan() > 0 else _hb("doldu", "up")), false])
 	r.append(["n", _hb("Bu süre içinde görevine son verilmez. Süre dolduğunda hedefin gerisindeysek ve güven toparlanmadıysa yollarımızı ayırabiliriz. Tablo düzelirse uyarı kalkar.", "You will not be dismissed during that time. Once it is up, we may part ways if we are still short of the target and trust has not recovered. If things improve, the warning is lifted.") if ara
 		else _hb("Hedefin gerisinde kalır ve güveni toparlayamazsak, sezon bitmeden de yollarımızı ayırabiliriz (en erken 6. haftadan sonra). Sezon sonunda hedef tutarsa uyarı kalkar.", "If we fall short of the target and trust does not recover, we may part ways even before the season ends (after week 6 at the earliest). Meet the target at the end of the season and the warning is lifted."), "", false])
 	return r

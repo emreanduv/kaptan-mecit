@@ -572,6 +572,7 @@ func _lig_ciz() -> void:
 		sutun = ["", "", "", "", "", "", "", ""]
 		for x in L.uyari_raporu().filter(func(x): return x[0] != "n"):
 			var v := ["", ("\u2014 " + x[1] + " \u2014") if x[0] == "b" else x[1] + ":  " + x[2], "", "", "", "", "", ""]
+			if Dil.cevir(v[1]).length() > 58: v[1] = Dil.cevir(v[1]).left(57).strip_edges() + "…"
 			for j in v.size(): sutun[j] += "\n" + v[j]
 	elif L.var_mi() and L.gorunum in ["milli", "ara"]:   # G65: milli takım sayfası (arama sonuçları telefondan)
 		var mi: bool = L.gorunum == "milli"
