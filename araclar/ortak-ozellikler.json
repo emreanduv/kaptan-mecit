@@ -1152,6 +1152,113 @@
         ""
       ],
       "not": "Uymaz: CBM'de 3B görünüm iPhone'da oyunu kapattığı için kaldırıldı; maçı oyuncu değil menajer yönetir."
+    },
+    {
+      "ad": "Kovulma kararı son üç sezonun başarısına bakar (kredi, uyarı, yeni hedef)",
+      "durum": "bekliyor",
+      "son": "2027-01-08",
+      "km": [
+        "km3/motor/lig.gd",
+        "func basari_kredisi"
+      ],
+      "cbm": [
+        "src/core/kariyer.js",
+        "function basariKredisi"
+      ],
+      "not": "CBM 4.37 (legend-heads PR 118). KM'de _is_isle yalnız yönetim güvenine ve o sezonun hedef sonucuna bakıyor; geçmiş kupa ve şampiyonluk sayılmıyor."
+    },
+    {
+      "ad": "Başkanın yıldız hediyesi: bonservis başkanın cebinden",
+      "durum": "bekliyor",
+      "son": "2027-01-08",
+      "km": [
+        "km3/motor/lig.gd",
+        "hediye"
+      ],
+      "cbm": [
+        "src/core/surpriz.js",
+        "hediye"
+      ],
+      "not": "CBM 4.37 (legend-heads PR 118). KM'de sürpriz transfer var (_surpriz_isle), ama _sp_alim bedeli kulüp kasasından düşüyor ve kasa yetmezse gelmiyor."
+    },
+    {
+      "ad": "Son uyarı: kulüp yönetimi önceden son uyarı vermeden menajeri kovmaz; uyarı okunmadan gün ilerlemez",
+      "durum": "bekliyor",
+      "son": "2027-01-08",
+      "km": [
+        "km3/motor/lig.gd",
+        "func son_uyari"
+      ],
+      "cbm": [
+        "src/core/sonUyari.js",
+        "export const sonUyari"
+      ],
+      "not": "CBM 4.37 (legend-heads PR 118). CBM'de sezon ortasında en az 6 lig maçı süre var, beklenti tutunca uyarı kalkar. KM'de sezon içinde uyarı var (_is_isle, en az 3 hafta), ama sezon sonunda uyarısız kovulabiliyor (IS_SEZON_KOV) ve uyarı yalnız mesaj satırında, okunması beklenmiyor. Milli takım görevi CBM 4.38'de ayrı kural."
+    },
+    {
+      "ad": "iOS işaret denetimi (U+FE0E) kaynakta",
+      "durum": "esit",
+      "km": [
+        "araclar/turkce-yazi-kontrol.py",
+        "FE0E"
+      ],
+      "cbm": [
+        "test/ios-isaret.test.mjs",
+        "FE0E"
+      ],
+      "not": "Kural KM'den CBM'e geldi (CBM 4.37); CBM'de npm test'in parçası."
+    },
+    {
+      "ad": "Zorluk: Gerçekçi / Rahat (rakip de bizim gibi yorulur ve dinlenir)",
+      "durum": "uymaz",
+      "km": [
+        "km3/motor/lig.gd",
+        ""
+      ],
+      "cbm": [
+        "src/core/zorluk.js",
+        "gercekci"
+      ],
+      "not": "Uymaz: CBM 4.37 (legend-heads PR 118). Seçim, CBM'de rakibin günden güne taşınan kondisyonunu belirler. KM'nin liginde haftadan haftaya zindelik yalnız bizim takımda var, rakipte böyle bir hesap yok; maçın zorluğunu Kolay / Orta / Zor ayarı belirliyor."
+    },
+    {
+      "ad": "Maç motoru: CA'daki her özellik sahada okunur, Pas ve Vizyon sonucu iyileştirir",
+      "durum": "uymaz",
+      "km": [
+        "km3/motor/mac.gd",
+        ""
+      ],
+      "cbm": [
+        "test/motor-guc.test.mjs",
+        "motor okumuyor"
+      ],
+      "not": "Uymaz: CBM 4.37 (legend-heads PR 118). KM'nin motoru ayrı, maçı oyuncu oynuyor; mac.gd CBM'in tek tek özelliklerini okumuyor."
+    },
+    {
+      "ad": "Hızlı sonuç formülünün böleni gerçek lig dağılımına göre (56)",
+      "durum": "uymaz",
+      "km": [
+        "km3/motor/lig.gd",
+        "exp\\(\\.016"
+      ],
+      "cbm": [
+        "src/core/dunya.js",
+        "GUC_BOLEN"
+      ],
+      "not": "Uymaz: CBM 4.37 (legend-heads PR 118). KM'nin formülü daha yumuşak (0,016 = bölen 62,5) ve güç ölçeği ayrı. KM'nin kendi dağılımı 'Maç motoru ölçüsü' satırında ölçülecek."
+    },
+    {
+      "ad": "Uzun pencerede düğme satırı altta sabit; bildirim düğmeyi örtmez",
+      "durum": "uymaz",
+      "km": [
+        "km3/arayuz/lig_ekran.gd",
+        ""
+      ],
+      "cbm": [
+        "src/ui/cbm4.css",
+        "position:sticky;bottom:0"
+      ],
+      "not": "Uymaz: CBM 4.37 (legend-heads PR 118). CBM'in HTML penceresine özgü CSS düzeltmesi. KM'de ulaşılamayan düğme ayrı satırda aranıyor."
     }
   ]
 }
