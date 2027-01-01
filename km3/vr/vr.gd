@@ -499,6 +499,7 @@ func _lig_ciz() -> void:
 	_mesaj.text = L.mesaj
 	if L.yeni_soruldu():   # uzun soru: VR'da kısası, iki satır, ipucunun yerine
 		_mesaj.text = Lig._hb(YENI_SORU_VR[0], YENI_SORU_VR[1]); _alt_yazi(_mesaj, 30, -.49, true); _ipucu.visible = false
+	elif L.kariyer_kilit: _alt_yazi(_mesaj, 30, -.49, true); _ipucu.visible = false   # kilit ve "hangi yuva" soruları da uzun
 	if L.mesaj.begins_with("Soru: ") or L.mesaj.begins_with("Question: "): _mesaj.text = Lig.basin_kisa(L.basin()); _mesaj.font_size = 34   # 0.15.0: basın; uzun soru panele sığmaz
 	if L.var_mi() and L.bitti() and L.kip != "kupa" and L.mesaj.begins_with("Sezon bitti"): _mesaj.text = ""   # şampiyon, gol kralı ve yönetim sağdaki yazıda; alt satıra sığmıyordu
 	if L.mesaj == "" and L.tam_kilit():   # Tam Sürüm kilidi (hafta sonunda): kısa satır, panele sığsın
