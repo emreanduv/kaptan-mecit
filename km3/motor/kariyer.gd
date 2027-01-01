@@ -65,7 +65,8 @@ static func _ana_yap(kaynak: String, metin: String) -> bool:
 
 # metni hedefe güvenle yaz: önce hedef.tmp, geri oku ve doğrula; eski hedef .eski olur, .tmp yerine konur, .eski silinir.
 # Hangi adımda kesilirse kesilsin elde ya eski ya yeni tam bir kopya kalır. Başarısızsa hedef olduğu gibi kalır.
-static func _guvenli_yaz(hedef: String, metin: String) -> bool:
+# yedek_kalsin: önceki tam kopya .eski olarak durur (oynanan kayıtlar; ana dosya sonradan bozulursa ona dönülür).
+static func _guvenli_yaz(hedef: String, metin: String, yedek_kalsin := false) -> bool:
 	var gecici := hedef + ".tmp"; var eski := hedef + ".eski"
 	var f := FileAccess.open(gecici, FileAccess.WRITE)
 	if f == null: return false
@@ -80,8 +81,72 @@ static func _guvenli_yaz(hedef: String, metin: String) -> bool:
 	if DirAccess.rename_absolute(gg, gh) != OK:
 		if vardi: DirAccess.rename_absolute(ge, gh)
 		return false
-	if vardi: DirAccess.remove_absolute(ge)
+	if vardi and not yedek_kalsin: DirAccess.remove_absolute(ge)
 	return FileAccess.get_file_as_string(hedef) == metin
+
+# ---------- oynanan kayıtlar (lig, kupa, milli görev, 1923 Yolu, düzenlemeler; CBM 4.35.1'in karşılığı, 1 Ocak 2027) ----------
+# Eskiden dosya doğrudan açılıp üstüne yazılıyordu: yazma o an kesilirse ya da disk doluysa kariyer sessizce kayboluyordu.
+# Şimdi her yazma _guvenli_yaz ile; okurken ana dosya bozuksa ya da yoksa yarım kalan yazmanın tam kopyası (.tmp), o da
+# yoksa önceki tam kayıt (.eski) açılır. Hiçbiri okunamazsa bozuk dosya .bozuk adıyla saklanır. Oyuncuya uyari() ile söylenir.
+const EKLER := [".bozuk", ".tmp", ".eski", ""]   # silme sırası: ana dosya en son, yarıda kalan silme eski kariyeri geri getirmesin
+static var _yazilamayan := {}   # yazılamayan dosyalar (yazılınca silinir)
+static var _okunamayan := {}    # dosya var ama açılamadı (geçici hata): bu oturumda üstüne yazılmaz
+static var _kurtarilan := {}    # dosya → "onceki" / "bozuk"; ilk başarılı yazmaya kadar söylenir
+
+static func kayit_yaz(hedef: String, v: Dictionary) -> bool:
+	var ok := not _okunamayan.has(hedef) and _guvenli_yaz(hedef, JSON.stringify(v), true)
+	if ok: _yazilamayan.erase(hedef); _kurtarilan.erase(hedef)
+	else: _yazilamayan[hedef] = true
+	return ok
+
+static func _sozluk(m: String) -> Variant:   # bozuk metinde hata satırı yazmadan null
+	var j := JSON.new()
+	return JsonOku.tam(j.data) if j.parse(m) == OK and j.data is Dictionary else null
+
+static func kayit_oku(yol: String) -> Variant:   # sözlük ya da null
+	_okunamayan.erase(yol)   # _kurtarilan durur: yeniden okununca (yukle ikinci kez) uyarı kaybolmasın
+	var bozuk := false
+	for ek in ["", ".tmp", ".eski"]:
+		var p: String = yol + ek
+		if not FileAccess.file_exists(p): continue
+		var metin := FileAccess.get_file_as_string(p)
+		if metin.is_empty() and FileAccess.get_open_error() != OK:
+			if ek == "": _okunamayan[yol] = true; return null
+			continue
+		var v = _sozluk(metin)
+		if v == null:
+			if ek == "": bozuk = true
+			continue
+		if ek != "":
+			if bozuk: _bozugu_sakla(yol)
+			# .tmp yeniden adlandırılır (üstüne yazılırsa tek kopya kesilebilir); .eski yerinde kalır, ana dosya ondan yazılır
+			if ek == ".tmp": DirAccess.rename_absolute(ProjectSettings.globalize_path(p), ProjectSettings.globalize_path(yol))
+			else: _guvenli_yaz(yol, metin, true)
+			if ek == ".eski": _kurtarilan[yol] = "onceki"
+		return v
+	if bozuk: _bozugu_sakla(yol); _kurtarilan[yol] = "bozuk"
+	return null
+
+static func _bozugu_sakla(yol: String) -> void:
+	if FileAccess.file_exists(yol + ".bozuk"): DirAccess.remove_absolute(ProjectSettings.globalize_path(yol + ".bozuk"))
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(yol), ProjectSettings.globalize_path(yol + ".bozuk"))
+
+static func kayit_sil(yol: String) -> bool:   # yan kopyalarıyla; biri bile kalırsa false
+	var tamam := true
+	for ek in EKLER:
+		if FileAccess.file_exists(yol + ek): DirAccess.remove_absolute(ProjectSettings.globalize_path(yol + ek))
+		if FileAccess.file_exists(yol + ek): tamam = false; break
+	if tamam: _yazilamayan.erase(yol); _okunamayan.erase(yol); _kurtarilan.erase(yol)
+	return tamam
+
+static func kariyer_okunamayan() -> bool: return DOSYALAR.any(func(a): return _okunamayan.has("user://" + a))   # 1923 Yolu sayılmaz
+static func okunamayan_var() -> bool: return not _okunamayan.is_empty()
+static func uyari() -> String:   # lig ekranında ve VR'da mesajın önünde; sorun yoksa boş
+	if not _okunamayan.is_empty(): return Lig._hb("Kayıt dosyası şu an açılamıyor. Oyunu kapatıp yeniden aç; o zamana kadar yapılanlar kaydedilmez.", "The save file cannot be opened right now. Close and reopen the game; until then nothing you do is saved.")
+	if not _yazilamayan.is_empty(): return Lig._hb("Kayıt yazılamadı. Cihazda yer aç; son yaptıkların henüz kaydedilmedi.", "Could not save. Free up some space; your latest changes are not saved yet.")
+	if _kurtarilan.values().has("bozuk"): return Lig._hb("Kayıt dosyası bozuk, açılamadı. Dosya silinmedi.", "The save file is damaged and could not be opened. It has not been deleted.")
+	if _kurtarilan.values().has("onceki"): return Lig._hb("Son kayıt yarım kalmış; bir önceki tam kayıt açıldı.", "The last save was incomplete; the previous full save was opened.")
+	return ""
 
 # bellekteki kopya yalnız diske yazım başarılı olunca değişir (bellek ve disk ayrışmaz)
 static func _yaz(b: Dictionary) -> bool:
@@ -121,12 +186,12 @@ static func _yuva(n: int) -> String: return DIZIN + "/" + str(n)
 # yazma yarıda kalırsa hedef bozulmaz, işlem false döner.
 static func _kopya(kaynak: String, hedef: String) -> bool:
 	if not FileAccess.file_exists(kaynak):
-		if FileAccess.file_exists(hedef):
-			return DirAccess.remove_absolute(ProjectSettings.globalize_path(hedef)) == OK
-		return true
+		return kayit_sil(hedef)   # yan kopyalar da: önceki kariyerin .eski'si boş yuvada geri gelmesin
 	var metin := FileAccess.get_file_as_string(kaynak)
 	if metin.is_empty() and FileAccess.get_open_error() != OK: return false
-	return _guvenli_yaz(hedef, metin)
+	if not _guvenli_yaz(hedef, metin): return false
+	_yazilamayan.erase(hedef); _kurtarilan.erase(hedef)
+	return true
 
 static func aktif() -> int: return clampi(int(_bilgi().get("aktif", 1)), 1, SAYI)
 static func ozet(n: int) -> Dictionary: return _bilgi().ozet.get(str(n), {})
@@ -181,9 +246,7 @@ static func _yuva_dosyalarini_sil(n: int) -> bool:
 static func calisani_sil() -> bool:
 	var tamam := true
 	for a in DOSYALAR:
-		for p in ["user://" + a, "user://" + a + ".tmp", "user://" + a + ".eski"]:
-			if FileAccess.file_exists(p): DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
-			if FileAccess.file_exists(p): tamam = false
+		if not kayit_sil("user://" + a): tamam = false
 	return tamam
 
 # Verilerimi sil: önce çalışan dosyalar (ve yarım kalmış .tmp/.eski kopyaları), sonra yuvalar, en son yuvalar.json.

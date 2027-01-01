@@ -644,6 +644,8 @@ func _birak_satiri() -> Control:
 
 func _mesaj_kutu() -> Control:
 	var m := lig.mesaj if lig.mesaj != "" else (lig.kilit_metni() if lig.tam_kilit() else "")
+	var ky := Kariyer.uyari()   # kayıt yazılamadı / önceki kayıt açıldı: her şeyin önünde, sorun geçince kalkar
+	if ky != "": m = ky + ("\n" + m if m != "" else "")
 	if m == "": return null
 	var p := PanelContainer.new(); var st := _kutu(Color("#fff3d6"), 8, 10); st.border_color = Color("#e0b85a"); st.set_border_width_all(1)
 	p.add_theme_stylebox_override("panel", st)

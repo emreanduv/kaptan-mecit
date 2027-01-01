@@ -41,14 +41,14 @@ xargs -P "$P" -L1 bash -c '
   { ( cd km3 && XDG_DATA_HOME="$T/u/$ad" timeout "$s" "$G" --headless --path . -s "dene/$d" ${a[@]+"${a[@]}"} > "$T/$ad.log" 2>&1 ); echo $? > "$T/$ad.rc"; } 2>/dev/null
   echo $(( $(date +%s) - t0 )) > "$T/$ad.sure"; exit 0
 ' "$T" "$G" < "$T/isler"
-# sonuç türü; geçtiyse 0 döner. Godot'nun kendi uyarı satırları (WARNING / ERROR / at:) "son satır" sayılmaz
+# sonuç türü; geçtiyse 0 döner. Godot'nun kendi uyarı satırları (WARNING / ERROR / at:) ve timeout'un "çekirdek döküldü" satırı "son satır" sayılmaz
 tur() { local L="$T/$1.log" rc son; rc=$(cat "$T/$1.rc" 2>/dev/null || echo yok)
   [ "$rc" = yok ] && { echo "KOŞMADI"; return 1; }
   # betik hatası _init'i yarıda keser, quit() hiç gelmez: sınıra kadar bekler; asıl neden de yazılır
   [ "$rc" = 124 ] && { grep -q "SCRIPT ERROR" "$L" && echo "zaman aşımı (önce betik hatası)" || echo "zaman aşımı"; return 1; }
   grep -q "SCRIPT ERROR" "$L" && { echo "betik hatası"; return 1; }
   grep -qE "hata=[1-9]|HATA( |$)|BAŞARISIZ" "$L" && { echo "doğrulama hatası"; return 1; }
-  son=$(grep -vE '^[[:space:]]*$|^(WARNING|ERROR|USER)|^ +at:' "$L" | tail -1)
+  son=$(grep -vE '^[[:space:]]*$|^(WARNING|ERROR|USER)|^timeout: |^ +at:' "$L" | tail -1)
   if [ "$rc" = 0 ]; then
     [ "$son" = "$SON" ] || ! tabanda "$2" || { echo "son sonuç yok"; return 1; }
     echo "geçti"; return 0

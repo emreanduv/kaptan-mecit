@@ -18,8 +18,7 @@ static var _orijinal: Dictionary = {}     # kulüp/lig kimliği → özgün alan
 
 static func yukle() -> void:
 	d = {"t": {}, "l": {}}
-	if not FileAccess.file_exists(KAYIT): return
-	var j = JsonOku.dosya(KAYIT)
+	var j = Kariyer.kayit_oku(KAYIT)
 	if j is Dictionary:
 		d.t = j.get("t", {}) if j.get("t") is Dictionary else {}
 		d.l = j.get("l", {}) if j.get("l") is Dictionary else {}
@@ -50,8 +49,7 @@ static func _goc(veri: Dictionary) -> void:
 		d.t.erase(k)
 
 static func kaydet() -> void:
-	var f := FileAccess.open(KAYIT, FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify(d))
+	Kariyer.kayit_yaz(KAYIT, d)
 
 static func bos_mu() -> bool:
 	return d.t.is_empty() and d.l.is_empty()

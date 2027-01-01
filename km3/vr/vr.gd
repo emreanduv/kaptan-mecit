@@ -410,6 +410,7 @@ func _menu_ciz() -> void:
 	elif yd: _yardim.text = (ana.yardim_metin + "\n\nA / tetik ya da B: kapat") if ana.yardim_metin != "" else (Mola.YARDIM + "\n\nA / tetik ya da B: kapat   ·   sol X: Verilerimi sil")
 	_yardim_alt.visible = yd
 	if not yd: _yardim_alt.text = ""
+	_alt_yazi(_ipucu, 32, -.51, false); _alt_yazi(_mesaj, 40, -.455, false)
 	_ipucu.visible = not yd; _mesaj.visible = not yd; _bas.visible = not yd; _imza.visible = not yd
 	var M = ana.M
 	_bas.text = ("MOLA  ·  %s  ·  %s'" % [ana.skor_yazi("-"), M.min_label()]) if mol else "Kaptan Mecit"
@@ -481,6 +482,10 @@ static func _tarih_vr_satir(x: Array) -> String:
 	return s
 
 const VR_KULUP_ATLA := ["Hazırlık kampı", "xG · atılan - yenilen", "xG · for - against", "Yönetim kurulu", "Kurulun bütçe desteği", "Tesis ve akademi yatırımı", "Derbiler (kazanılan · oynanan)", "Maaş bütçesi (sezon)", "Ödenen primler", "Altyapı", "Sıradaki maç", "Kazanma olasılığı", "Diziliş · ilk 11", "Takımın yıldızı", "SENDEN BEKLENENLER"]   # 0.23.0: sıradaki maç sağ panelde, diziliş Kadro panelinde; mali denetim sığsın
+const YENI_SORU_VR := ["Kayıtlı kariyerin şu an açılamıyor; yeni başlarsan oynadıkların kaydedilmez. Yine de başlamak için bir kez daha bas.", "Your saved career cannot be opened right now; a new one will not be saved. Press again to start anyway."]
+func _alt_yazi(l: Label3D, boy: int, y: float, sar: bool) -> void:   # panelin altındaki iki yazı; uzunsa 1,4 m'de satır kırar
+	l.font_size = boy; l.position.y = y; l.width = 1270.0
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if sar else TextServer.AUTOWRAP_OFF
 func _lig_ciz() -> void:
 	var L: Lig = ana.lig
 	_yardim.visible = false; _yardim_alt.visible = false
@@ -489,7 +494,11 @@ func _lig_ciz() -> void:
 	_bas.font_size = 60
 	_bas.text = "LİG  ·  " + lg.ad + ("  ·  " + L.sezon_adi() + ("  ·  Sezon bitti" if L.bitti() else "  ·  Hafta %d/%d" % [int(L.d.hafta) + 1, L.hafta_sayisi()]) if L.var_mi() else "  ·  Yeni sezon")
 	_ipucu.text = "Çubuk yukarı/aşağı: satır  ·  sola/sağa: değiştir  ·  A ya da tetik: seç  ·  B: ana menü"
-	_mesaj.text = L.mesaj; _mesaj.font_size = 40
+	_alt_yazi(_ipucu, 32, -.51, false); _alt_yazi(_mesaj, 40, -.455, false)
+	if Kariyer.uyari() != "": _ipucu.text = Kariyer.uyari(); _alt_yazi(_ipucu, 28, -.513, true)   # kayıt uyarısı kumanda ipucunun yerinde
+	_mesaj.text = L.mesaj
+	if L.yeni_soruldu():   # uzun soru: VR'da kısası, iki satır, ipucunun yerine
+		_mesaj.text = Lig._hb(YENI_SORU_VR[0], YENI_SORU_VR[1]); _alt_yazi(_mesaj, 30, -.49, true); _ipucu.visible = false
 	if L.mesaj.begins_with("Soru: ") or L.mesaj.begins_with("Question: "): _mesaj.text = Lig.basin_kisa(L.basin()); _mesaj.font_size = 34   # 0.15.0: basın; uzun soru panele sığmaz
 	if L.var_mi() and L.bitti() and L.kip != "kupa" and L.mesaj.begins_with("Sezon bitti"): _mesaj.text = ""   # şampiyon, gol kralı ve yönetim sağdaki yazıda; alt satıra sığmıyordu
 	if L.mesaj == "" and L.tam_kilit():   # Tam Sürüm kilidi (hafta sonunda): kısa satır, panele sığsın
