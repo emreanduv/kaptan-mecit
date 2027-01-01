@@ -163,6 +163,9 @@ func _yuva_listesi_kur() -> void:
 		Kariyer.liste_goster(oz); kariyer_kilit = true; return
 	# on yuva dolu ve çalışan kariyer yok, ya da geçiş yarıda kalmış (dosyalar iki kariyerin karışımı; ikisi de park edilmişti)
 	var ac := oz.has(str(a)) and (co.is_empty() and bos == 0 or dm.any(func(x): return x != a))
+	# geçiş ilk dosyada (lig) kesilmiş: kalanlar yuvadakiyle aynı ama yuvanın ligi çalışanda yok; yuvadan tamamlanır
+	if not ac and FileAccess.file_exists(Kariyer.yuva_yolu(a, Kariyer.DOSYALAR[0])) and not FileAccess.file_exists(KAYIT):
+		ac = Kariyer.DOSYALAR.all(func(x): return not FileAccess.file_exists("user://" + x) or FileAccess.get_file_as_string("user://" + x) == FileAccess.get_file_as_string(Kariyer.yuva_yolu(a, x)))
 	if co.is_empty() and not ac: oz.erase(str(a))
 	Kariyer.liste_yaz(a, oz)
 	if ac: kariyer_kilit = not Kariyer.ac(a)

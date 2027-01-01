@@ -116,7 +116,7 @@ static func _guvenli_yaz(hedef: String, metin: String, yedek_kalsin := false) ->
 # Şimdi her yazma _guvenli_yaz ile; okurken ana dosya bozuksa ya da yoksa yarım kalan yazmanın tam kopyası (.tmp), o da
 # yoksa önceki tam kayıt (.eski) açılır. Hiçbiri okunamazsa bozuk dosya .bozuk adıyla saklanır. Oyuncuya uyari() ile söylenir.
 const EKLER := [".bozuk", ".tmp", ".eski", ""]   # silme sırası: ana dosya en son, yarıda kalan silme eski kariyeri geri getirmesin
-static var web_yazilamadi := false   # web: dosya bellekte yazıldı ama tarayıcı deposuna geçmedi (ana.gd _web_kayit_kur)
+static var web_durum := 0   # web (ana.gd _web_kayit_kur): 0 depoya yazıldı, 1 yazılamadı, 2 depo bağlantısı yok
 static var _yazilamayan := {}   # yazılamayan dosyalar (yazılınca silinir)
 static var _okunamayan := {}    # dosya var ama açılamadı (geçici hata): bu oturumda üstüne yazılmaz
 static var _kurtarilan := {}    # dosya → "onceki" / "bozuk"; ilk başarılı yazmaya kadar söylenir
@@ -173,7 +173,8 @@ static func kariyer_okunamayan() -> bool: return DOSYALAR.any(func(a): return _o
 static func okunamayan_var() -> bool: return not _okunamayan.is_empty()
 static func uyari() -> String:   # lig ekranında ve VR'da mesajın önünde; sorun yoksa boş
 	if not _okunamayan.is_empty(): return Lig._hb("Kayıt dosyası şu an açılamıyor. Oyunu kapatıp yeniden aç; o zamana kadar yapılanlar kaydedilmez.", "The save file cannot be opened right now. Close and reopen the game; until then nothing you do is saved.")
-	if web_yazilamadi or not _yazilamayan.is_empty(): return Lig._hb("Kayıt yazılamadı. Cihazda yer aç; son yaptıkların henüz kaydedilmedi.", "Could not save. Free up some space; your latest changes are not saved yet.")
+	if web_durum == 2: return Lig._hb("Kayıt deposunun bağlantısı koptu. Oyunu kapatıp aç; son yaptıkların kaydedilmedi.", "The connection to the save storage was lost. Close and reopen the game; your latest changes are not saved.")
+	if web_durum == 1 or not _yazilamayan.is_empty(): return Lig._hb("Kayıt yazılamadı. Cihazda yer aç; son yaptıkların henüz kaydedilmedi.", "Could not save. Free up some space; your latest changes are not saved yet.")
 	if _kurtarilan.values().has("bozuk"): return Lig._hb("Kayıt dosyası bozuk, açılamadı. Dosya silinmedi.", "The save file is damaged and could not be opened. It has not been deleted.")
 	if _kurtarilan.values().has("onceki"): return Lig._hb("Son kayıt yarım kalmış; bir önceki tam kayıt açıldı.", "The last save was incomplete; the previous full save was opened.")
 	if _kurtarilan.has("liste"): return Lig._hb("Kariyer listesi açılamadı; kayıtlı kariyerlerinden yeniden kuruldu.", "The career list could not be read; it was rebuilt from your saved careers.")

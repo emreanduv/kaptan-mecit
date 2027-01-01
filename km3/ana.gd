@@ -2433,12 +2433,12 @@ func _geri_tusu_kur() -> void:
 var _kayit_cb = null
 func _web_kayit_kur() -> void:
 	if not OS.has_feature("web"): return
-	_kayit_cb = JavaScriptBridge.create_callback(func(a): web_kayit.call_deferred(int(a[0]) == 1))
+	_kayit_cb = JavaScriptBridge.create_callback(func(a): web_kayit.call_deferred(int(a[0])))
 	JavaScriptBridge.get_interface("window").mrKayitOldu = _kayit_cb
-	web_kayit(not OS.is_userfs_persistent() or int(JavaScriptBridge.eval("window.mrKayit||0", true)) == 1)
-func web_kayit(yazilamadi: bool) -> void:
-	if yazilamadi == Kariyer.web_yazilamadi: return
-	Kariyer.web_yazilamadi = yazilamadi
+	web_kayit(int(JavaScriptBridge.eval("window.mrKayit||0", true)) if OS.is_userfs_persistent() else 2)
+func web_kayit(durum: int) -> void:
+	if durum == Kariyer.web_durum: return
+	Kariyer.web_durum = durum
 	if lig_ekran != null and lig_ekran.visible: lig_ekran.yenile()
 
 func geri_tusu() -> String:   # ne yapıldığını döndürür (deneme için)
