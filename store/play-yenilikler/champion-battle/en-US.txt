@@ -1,6 +1,7 @@
-4.35.1:
-• Save fix: progress sometimes was not written to storage. Your career and world are now saved together, and the game warns you if a save fails.
-• Loans with an option to buy at a price agreed up front.
-• Search for staff by attribute.
-• Turkish football screen: Turks abroad, country ranking, national team.
-• Star players' values inflate less over the years.
+4.36.1:
+• Text size: small, medium, large, extra large. Settings → Game.
+• Auto-advance pauses on a screen you opened yourself and resumes when you press Continue.
+• Balanced budgets: saved-up cash no longer inflates your transfer budget too much.
+• The chairman no longer makes surprise star signings that would put the club in debt.
+• The wage you agree for a loan player is now paid throughout the loan.
+• More save safety fixes.
