@@ -1,4 +1,4 @@
-# REGRESYON: sinir=60   (kare aracı: başsız çalışınca frame_post_draw gelmez, hiç bitmez; ekranlı çalıştırılır)
+# REGRESYON: kare   (ekran ister: xvfb-run; geçti/kaldı demez, karesine gözle bakılır)
 # Deneme: kaleci topu tutar, atışa hazırlanır, üç atış türü; hazır bekleyiş; makas vuruşu. Beş an yan yana.
 # xvfb-run godot --path km3 -s dene/kaleci_atis_dene.gd -- --ekran=x.png
 extends SceneTree
