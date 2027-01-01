@@ -28,6 +28,8 @@ func _metin(L: Lig, ne: String) -> void:   # mektup iki dilde de dolu; yer tutuc
 		_h(x.size() == 4 and str(x[1]) != "", ne + ": boş satır")
 		_h(not (str(x[1]) + str(x[2])).contains("%s") and not (str(x[1]) + str(x[2])).contains("%d"), ne + ": yer tutucu kaldı: " + str(x))
 
+func _oku(L: Lig) -> void: L.uyari_an = -Lig.UYARI_BEKLE * 2; L.bas(0)   # mektup yeterince ekranda kalmış sayılır
+
 func _init() -> void:
 	veri = JSON.parse_string(FileAccess.get_file_as_string("res://veri/takimlar.json"))
 	TamSurum.magaza = ""
@@ -46,8 +48,11 @@ func _init() -> void:
 		var K := Lig.new(veri); K.is_hayati_acik = true
 		_h(K.uyari_bekliyor() and K.satirlar()[0] == "Uyarıyı okudum", "kayıttan dönünce uyarı kayboldu")
 		K.bas(0); _h(K.gorunum == "uyari" and K.uyari_bekliyor(), "ilk dokunuş mektubu açmalı")
+		K.bas(0); _h(K.gorunum == "uyari" and K.uyari_bekliyor(), "hızlı ikinci dokunuş mektubu okunmuş saydı")
+		OS.delay_msec(Lig.UYARI_BEKLE + 20)   # gerçek bekleme: süre dolunca düğme çalışır
 		K.bas(0); _h(not K.uyari_bekliyor() and K.satirlar().has("MAÇA ÇIK"), "ikinci dokunuş okundu saymalı")
-		L.bas(0)
+		L.uyari_acildi(); L.bas(0); _h(L.uyari_bekliyor(), "mektup açılır açılmaz okundu sayıldı")
+		_oku(L)
 		_h(not L.uyari_bekliyor() and L.gorunum == "tablo" and L.satirlar().has("MAÇA ÇIK"), "okununca hafta açılmadı")
 		_h(L.kulup_raporu().any(func(x): return str(x[1]).begins_with("Final warning" if en else "Son uyarı")), "kulüp raporunda uyarı satırı yok")
 		var h0 := int(L.d.su.h); var yedek: Dictionary = L.d.duplicate(true)
@@ -72,7 +77,8 @@ func _init() -> void:
 		_h(Z.bitti() and not Z.issiz(), "uyarısız menajer sezon sonunda kovuldu")
 		_h(str(Z.son_uyari().get("t", "")) == "sezon" and Z.uyari_bekliyor() and not Z.satirlar().has("YENİ SEZON"), "sezon uyarısı gelmedi ya da okunmadan yeni sezona geçiliyor")
 		_metin(Z, "sezon")
-		Z.bas(0); _h(Z.satirlar().has("YENİ SEZON"), "okununca yeni sezon açılmadı")
+		_h(Z.uyari_raporu().any(func(x): return str(x[2]).contains("6")), "sezon mektubu en az süreyi yazmıyor")
+		_oku(Z); _h(Z.satirlar().has("YENİ SEZON"), "okununca yeni sezon açılmadı")
 		Z.sonraki_sezon()
 		_h(str(Z.son_uyari().get("t", "")) == "sezon" and not Z.uyari_bekliyor(), "uyarı yeni sezona taşınmadı")
 		_metin(Z, "sezon, yeni sezonda")
