@@ -102,13 +102,15 @@ func _init() -> void:
 			if L.satirlar().has("İşi kabul et"):
 				var k := L._is_kulup(L.d.ist[0])
 				_h(int(veri.ligler[k[0]].takimlar[k[1]].str) > s1, "büyük kulüp daha güçlü değil")
-				# YENİ SEZON: teklif düşer, kariyer taşınır
-				var L2 := Lig.new(veri); L2.is_hayati_acik = true; L2.d = L.d.duplicate(true)
-				L2.sonraki_sezon()
-				_h(not L2.d.has("ist") and (L2.d.get("kar", []) as Array).size() == 2, "YENİ SEZON kariyeri taşımadı ya da teklif kaldı")
+				var kopya: Dictionary = L.d.duplicate(true)
 				L.bas(L.satirlar().find("İşi kabul et"))
 				_h((L.d.kar as Array).size() == 3 and str(L.d.kar[2][4]) == "ayrildi", "büyük kulübe geçiş kariyere yazılmadı")
 				_h(int(L.takim(L.biz()).str) > s1, "büyük kulübe geçilmedi")
+				# YENİ SEZON: teklif düşer, kariyer taşınır. Kabulden sonra denenir: sonraki_sezon ortak veri.ligler üyeliğini değiştirir,
+				# teklif eden kulüp o kurada küme değiştirirse L'nin teklifi bulunamaz ve deneme boşuna kırılırdı
+				var L2 := Lig.new(veri); L2.is_hayati_acik = true; L2.d = kopya
+				L2.sonraki_sezon()
+				_h(not L2.d.has("ist") and (L2.d.get("kar", []) as Array).size() == 2, "YENİ SEZON kariyeri taşımadı ya da teklif kaldı")
 		L.sil()
 	var K := Lig.new(veri); _h(not K.is_hayati_acik, "denemede iş hayatı varsayılan açık")
 	print("iş hayatı: hata=", hata)
