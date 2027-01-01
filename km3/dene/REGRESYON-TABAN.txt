@@ -42,6 +42,7 @@ rakip_dene.gd
 rapor_dene.gd
 sakatlik_dene.gd
 seyir_dene.gd
+son_uyari_dene.gd
 spiker_dene.gd
 taktik_dene.gd
 tamsurum_dene.gd

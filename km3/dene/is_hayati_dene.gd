@@ -1,5 +1,5 @@
 # Menajerin iş hayatı denemesi (G144, 17 Ara 2026): godot --headless --path km3 -s dene/is_hayati_dene.gd
-# Hep kaybeden menajere önce son uyarı, en az 3 hafta sonra görevden alınma; itibarına göre 3 iş teklifi (daha güçlü
+# Hep kaybeden menajere önce son uyarı, en az 6 hafta sonra görevden alınma; itibarına göre 3 iş teklifi (daha güçlü
 # kulüp yok); teklifi kabul edince yeni kulüpte bir sonraki sezonun kampında; kariyer geçmişi ve arşiv taşınır.
 # İstifa iki dokunuşla; hep kazanan menajere sezon sonunda daha büyük kulüp teklifi; YENİ SEZON kariyeri taşır.
 # Menü satırları TR/EN boş değil; işsizken maça çıkılmaz. Öbür denemelerde (godot -s) görevden alınma kapalıdır.
@@ -28,11 +28,11 @@ func _init() -> void:
 		var uyari := -1
 		while not L.bitti() and not L.issiz():
 			_sonuc_koy(L, 0, 4); L.hafta_bitir()
-			if uyari < 0 and L.d.has("isu"): uyari = int(L.d.isu); _h(L.mesaj != "", "son uyarı mesajı yok")
+			if uyari < 0 and L.d.has("su"): uyari = int(L.d.su.h); _h(L.mesaj != "", "son uyarı mesajı yok")
 		_h(uyari >= 6, "son uyarı gelmedi (%d)" % uyari)
 		_h(L.issiz(), "hep kaybeden görevden alınmadı")
 		if not L.issiz(): continue
-		_h(int(L.d.issiz.h) - uyari >= 3, "uyarıdan hemen sonra kovuldu")
+		_h(int(L.d.issiz.h) - uyari >= 6, "uyarıdan hemen sonra kovuldu")
 		_h(str(L.d.issiz.n) == "kovuldu", "neden yanlış")
 		var O := L.is_teklifler()
 		_h(O.size() == 3, "3 teklif bekleniyor: %d" % O.size())

@@ -197,6 +197,8 @@ func _ready() -> void:
 		lig.gorunum = "tablo"
 		if str(_arg.ligkov) == "istifa": lig._istifa_onay = Time.get_ticks_msec() / 1000.0; lig.istifa_et()
 		else: lig._is_kovul("hafta")
+	if _arg.has("liguyari") and lig.var_mi():   # deneme: son uyarı mektubu, ör. --liguyari=ara / --liguyari=sezon (KM 1.9)
+		lig._uyari_koy("sezon" if str(_arg.liguyari) == "sezon" else "ara", lig.guven()); lig.kaydet()
 	if _arg.has("ligprim") and lig.var_mi():   # deneme: sıradaki maç için galibiyet primi, ör. --ligprim=2 (0.16.0)
 		lig.d.prim = int(_arg.ligprim); lig.prim_degistir(0)
 	# açılışta dil sorusu: her açılışta, güncellemeden sonra da (CBM 4.29.5 karşılığı, Emre'nin TestFlight bildirimi 23 Ara 2026);
