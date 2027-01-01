@@ -1,6 +1,6 @@
 # KM ↔ CBM eşleme raporu
 
-01.01.2027 14:52 (İstanbul) · durum: **SARI**
+01.01.2027 16:37 (İstanbul) · durum: **SARI**
 
 Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak kümenin iki tarafa da yansıyıp yansımadığını denetler. Kaynak: `araclar/esleme-denetimi.py`, iş akışı `esleme-denetimi.yml` (her gün, her main/champion-4 gönderiminde).
 
@@ -8,7 +8,7 @@ Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak k
 
 - ! Kaptan Mecit 3 web derlemesi (2026-12-28) CBM'in son derlemesinden (2026-12-25) yeni; bir sonraki CBM sürümüyle girecek.
 - ! Pano listesi okunamadı (takimlar.json ya da CBM egik.js ADS).
-- ! Gelişim Defteri'nde bir tarafta yapılıp ötekinde bekleyen 14 iş:
+- ! Gelişim Defteri'nde bir tarafta yapılıp ötekinde bekleyen 15 iş:
     - G85 menüler kutuya sığar (KM ⏳ · CBM ✓)
     - G82 açılış serbest modda (KM ⏳ · CBM ✓)
     - G94 yayın kontrolünde betik söz dizimi (node --check) (KM ⏳ · CBM ✓)
@@ -22,6 +22,7 @@ Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak k
     - G161 10 kayıt yuvası (KM ⏳ · CBM ✓)
     - G162 Ayarlar standardı + Değişiklikleri kaydet (KM ⏳ · CBM ✓)
     - G163 seçenekli satırlarda Otomatik (varsayılan) (KM ⏳ · CBM ✓)
+    - G169 yazı boyutu dört kademe (KM ⏳ · CBM ✓)
     - G155 akıcılık (gözcü döngüsü, uçan yazı, ağır sahne ölçümü; gözcü düzeltmesi 21 Ara'da hepsinde) (KM ⏳ · CBM ✓)
 - ! Ortak özellik "Tablette yana kayma yok · Android sistem yazı boyutu sayfayı büyütmez" henüz Kaptan Mecit'te yok · son tarih 2027-01-12 · CBM 4.29.11 (overflow-x ve textZoom 100). Android'de Klasik de KM3 de WebView içinde açılır; textZoom ayarı kodda yok. Klasik'in yazıları sistem ayarıyla büyüyebilir, KM3 kendi çizdiği için yazısı etkilenmez (koddan okundu, telefonda denenmedi). Yazı boyutu işiyle birlikte.
 - ! Ortak özellik "Tema: Sistem / Aydınlık / Koyu (G125)" henüz Kaptan Mecit'te yok · son tarih 2027-01-15 · Geç kaldı (eski tarih 2026-12-31): 27 Aralık'tan beri iş CBM 4.31-4.36.1'e gitti, KM3'e özellik girmedi. Yeni tarih KM 1.9 sırasına göre. CBM 4.29.11 (legend-heads 3c3f40b). KM3 menü/mola panelleri sabit açık; Tema satırı (Sistem cihazın açık/koyu ayarını izler, maç sahnesi kendi ışığında) kaptan-mecit Issue'su.
@@ -61,6 +62,9 @@ Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak k
 - ! Ortak özellik "Tribün koreografisi ve taraftar pankartı" henüz CBM'te yok · son tarih 2027-01-31 · Kaynak: legend-heads PR 118'deki KM3 → CBM listesi (kaynak okunarak çıktı, yan yana izlenmedi). CBM 4.39 adayı. Meşale CBM'ye alınmadı (1 Ocak 2027 kararı).
 - ! Ortak özellik "Hakem kart gösterir, dördüncü hakem" henüz CBM'te yok · son tarih 2027-01-31 · Kaynak: legend-heads PR 118'deki KM3 → CBM listesi (kaynak okunarak çıktı, yan yana izlenmedi). CBM 4.39 adayı. 
 - ! Ortak özellik "Gol anonsu ve maç spikeri" henüz CBM'te yok · son tarih 2027-02-28 · Kaynak: legend-heads PR 118'deki KM3 → CBM listesi (kaynak okunarak çıktı, yan yana izlenmedi). CBM 4.39 adayı. İkisi 6,9 MB; önce boyutu düşürülecek, spiker isteğe bağlı.
+- ! Ortak özellik "Kovulma kararı son üç sezonun başarısına bakar (kredi, uyarı, yeni hedef)" henüz Kaptan Mecit'te yok · son tarih 2027-01-08 · CBM 4.37 (legend-heads PR 118). KM'de _is_isle yalnız yönetim güvenine ve o sezonun hedef sonucuna bakıyor; geçmiş kupa ve şampiyonluk sayılmıyor.
+- ! Ortak özellik "Başkanın yıldız hediyesi: bonservis başkanın cebinden" henüz Kaptan Mecit'te yok · son tarih 2027-01-08 · CBM 4.37 (legend-heads PR 118). KM'de sürpriz transfer var (_surpriz_isle), ama _sp_alim bedeli kulüp kasasından düşüyor ve kasa yetmezse gelmiyor.
+- ! Ortak özellik "Son uyarı: kulüp yönetimi önceden son uyarı vermeden menajeri kovmaz; uyarı okunmadan gün ilerlemez" henüz Kaptan Mecit'te yok · son tarih 2027-01-08 · CBM 4.37 (legend-heads PR 118). CBM'de sezon ortasında en az 6 lig maçı süre var, beklenti tutunca uyarı kalkar. KM'de sezon içinde uyarı var (_is_isle, en az 3 hafta), ama sezon sonunda uyarısız kovulabiliyor (IS_SEZON_KOV) ve uyarı yalnız mesaj satırında, okunması beklenmiyor. Milli takım görevi CBM 4.38'de ayrı kural.
 
 ## Tamam
 
@@ -75,4 +79,4 @@ Kaptan Mecit ile Champion Battle Manager tek oyunun iki yüzü; bu rapor ortak k
 - ✓ Klasik reklam panoları (25) kaynakla aynı.
 - ✓ KM: Türkçe yazı ve iOS işaretleri doğru.
 - ✓ CBM: Türkçe yazı ve iOS işaretleri doğru.
-- ✓ Ortak özelliklerden 38/76 tanesi iki tarafta da var.
+- ✓ Ortak özelliklerden 39/80 tanesi iki tarafta da var.
