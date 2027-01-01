@@ -1,0 +1,15 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Dosya denemesi</title><p>Dosya denemesi</p>
+<script>
+addEventListener('load', async () => {
+  const P = window.Capacitor.registerPlugin ? window.Capacitor.registerPlugin('Dosya') : window.Capacitor.Plugins.Dosya;
+  const n = 6 * 1024 * 1024, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = i % 251;
+  const veri = await new Promise(t => { const r = new FileReader(); r.onload = () => t(r.result.split(',')[1]); r.readAsDataURL(new Blob([u])); });
+  console.log('DENEME hazir');
+  for (const i of [1, 2]) {
+    console.log('DENEME ' + i + ' acildi');
+    try { const r = await P.ver({ ad: 'CBM-deneme-' + i + '.cbm', tur: 'application/octet-stream', yol: 'kaydet', veri }); console.log('DENEME ' + i + ' ' + r.durum); }
+    catch (e) { console.log('DENEME ' + i + ' HATA ' + e.message); }
+    await new Promise(t => setTimeout(t, 3000));
+  }
+});
+</script>

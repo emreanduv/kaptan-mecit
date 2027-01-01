@@ -62,7 +62,10 @@ public class BulutPlugin: CAPPlugin, CAPBridgedPlugin {
             var koord: NSError?
             var veri: Data?
             NSFileCoordinator(filePresenter: nil).coordinate(readingItemAt: url, options: [], error: &koord) { u in veri = try? Data(contentsOf: u) }
-            if let v = veri { call.resolve(["veri": v.base64EncodedString()]) } else { call.resolve([:]) }
+            if let v = veri { call.resolve(["veri": v.base64EncodedString()]) }
+            /* "yok" yalnız dosya gerçekten yokken: henüz inmemiş kaydın üstüne yazılmasın */
+            else if !FileManager.default.fileExists(atPath: url.path) && !self.yerTutucu(url) { call.resolve(["yok": true]) }
+            else { call.resolve([:]) }
         }
     }
 
