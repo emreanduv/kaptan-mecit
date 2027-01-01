@@ -98,8 +98,9 @@ func yukle() -> void:
 	if not kariyer_kilit and Kariyer.liste_kayip(): _yuva_listesi_kur()
 	if kariyer_kilit:
 		kupa = {}; mk = {}; d = {}; son_hafta = []; yol = {}
-		secim = true; mesaj = _hb(KILIT_MESAJ[0], KILIT_MESAJ[1])
+		secim = true; mesaj = _kilit_mesaj()
 		return
+	_yuva_sor = false; _sor_bekleyen = -1; _yuva_sec = 0
 	yol_yukle()
 	_kariyer_yukle(KAYIT, KUPA_KAYIT, MILLI_KAYIT)
 
@@ -125,33 +126,49 @@ func _kariyer_yukle(lig_yol: String, kupa_yol: String, mk_yol: String) -> void: 
 	if int(d.hafta) > 0: son_hafta = d.fikstur[int(d.hafta) - 1]
 	_gel_bagla()   # 0.31.0
 
-# yuvalar.json kayıp: on yuvanın kartı kendi dosyalarından, çalışan kariyerin yuvası da eski kopyasından bulunur. Kopyası yoksa
-# boş bir yuvaya yerleşir (hiçbir kariyerin üstüne yazılmaz); boş yuva da yoksa aynı kulübün yuvası, üstüne yazılmadan kopyalanarak.
+# yuvalar.json kayıp: on yuvanın kartı kendi dosyalarından kurulur. Çalışan kariyerin yuvası kaydındaki damgadan bulunur.
+# Damgasız eski kayıtta: önceki kopyası kesin belliyse o yuva, değilse boş yuva; boş yuva da yoksa oyuncuya sorulur.
+# Hiçbir durumda sorulmadan bir kariyerin yerine yazılmaz.
+var _yuva_sor := false      # hangi yuvanın yerine geçeceği oyuncuya soruluyor (kariyer_kilit açık)
+var _sor_bekleyen := -1
+var _yuva_sec := 0          # oyuncunun seçtiği yuva
 func _yuva_listesi_kur() -> void:
 	_kariyer_yukle(KAYIT, KUPA_KAYIT, MILLI_KAYIT)
 	var cd: Dictionary = d; var co := kariyer_ozet(); _bellek_bosalt()
-	var oz := {}; var ayni := 0; var bos := 0; var kulup := 0
+	var dm := [KAYIT, KUPA_KAYIT, MILLI_KAYIT].map(Kariyer.damga).filter(func(x): return x > 0)
+	var oz := {}; var ayni: Array = []; var bos := 0
 	for n in range(1, Kariyer.SAYI + 1):
-		if not Kariyer.yuva_dolu(n):
+		var Y: Array = Kariyer.DOSYALAR.map(func(a): return Kariyer.yuva_yolu(n, a))
+		var dolu := Kariyer.yuva_dolu(n); var o := {}; var sd := {}; var zaman := 0
+		if dolu:
+			_kariyer_yukle(Y[0], Y[1], Y[2]); o = kariyer_ozet(); sd = d; _bellek_bosalt()
+			for p in Y:
+				if FileAccess.file_exists(p): zaman = maxi(zaman, FileAccess.get_modified_time(p))
+			# dosyaların hepsi boş kayıtsa ({}: bırakılmış kupa) yuva boştur; açılamayan kayıt boş görünüp üstüne yazılmasın
+			if o.is_empty() and Y.all(func(p): return not Kariyer._kurtarilan.has(p) and not Kariyer._okunamayan.has(p) and (not FileAccess.file_exists(p) or Kariyer.kayit_oku(p) == {})): dolu = false
+			elif o.is_empty(): o = {"tur": "kupa", "kulup": _hb("Açılamayan kayıt", "Unreadable save"), "lig": "", "sezon": ""}
+		if not dolu:
 			if bos == 0: bos = n
 			continue
-		var Y: Array = Kariyer.DOSYALAR.map(func(a): return Kariyer.yuva_yolu(n, a))
-		_kariyer_yukle(Y[0], Y[1], Y[2])
-		var o := kariyer_ozet(); var sd: Dictionary = d; _bellek_bosalt()
-		if o.is_empty(): o = {"tur": "kupa", "kulup": _hb("Açılamayan kayıt", "Unreadable save"), "lig": "", "sezon": ""}   # boş görünüp üstüne yazılmasın
-		var zaman := 0
-		for p in Y:
-			if FileAccess.file_exists(p): zaman = maxi(zaman, FileAccess.get_modified_time(p))
 		o.t = zaman; oz[str(n)] = o
-		if _eski_hali(sd, cd): ayni = n
-		if not co.is_empty() and str(o.kulup) == str(co.kulup) and str(o.tur) == str(co.tur): kulup = n
-	var a := ayni if ayni > 0 else bos
-	if a == 0:
-		a = kulup if kulup > 0 else 1
-		Kariyer.yuvayi_sakla(a)
-		if co.is_empty(): Kariyer.liste_yaz(a, oz); Kariyer.ac(a); return   # çalışan kariyer yok, on yuva dolu: 1. yuva açılır
-	if co.is_empty(): oz.erase(str(a))
+		if int(sd.get("yuva", 0)) == 0 and _eski_hali(sd, cd): ayni.append(n)
+	var a := bos
+	if Kariyer.kariyer_okunamayan(): a = -1   # çalışan dosya var ama şu an açılamıyor: yok sayılıp üstüne yazılmaz
+	elif not dm.is_empty(): a = dm[0]
+	elif _yuva_sec > 0: a = _yuva_sec
+	elif co.is_empty(): a = bos if bos > 0 else 1
+	elif ayni.size() == 1 and (bos == 0 or not cd.has("ch")): a = ayni[0]   # aynı challenge iki yuvada aynı başlar: kopya sayılmaz
+	_yuva_sor = a == 0
+	if a < 1:
+		Kariyer.liste_goster(oz); kariyer_kilit = true; return
+	# on yuva dolu ve çalışan kariyer yok, ya da geçiş yarıda kalmış (dosyalar iki kariyerin karışımı; ikisi de park edilmişti)
+	var ac := oz.has(str(a)) and (co.is_empty() and bos == 0 or dm.any(func(x): return x != a))
+	if co.is_empty() and not ac: oz.erase(str(a))
 	Kariyer.liste_yaz(a, oz)
+	if ac: kariyer_kilit = not Kariyer.ac(a)
+func _kilit_mesaj() -> String:
+	if _yuva_sor: return _hb("Kariyer listesi kayboldu ve on yuva da dolu. Son oynadığın kariyer hangi yuvadaydı? O yuvaya dokun.", "The career list was lost and all ten slots are full. Which slot was your latest career in? Tap that slot.")
+	return _hb(KILIT_MESAJ[0], KILIT_MESAJ[1])
 func _eski_hali(e: Dictionary, y: Dictionary) -> bool:   # e, y kariyerinin önceki bir kaydı mı (oynanmış sonuçları aynı mı)
 	if e.is_empty() or y.is_empty() or int(e.lig) != int(y.lig) and int(e.sezon) == int(y.sezon): return false
 	if int(e.sezon) == int(y.sezon):
@@ -198,7 +215,7 @@ var secim := false
 var _sil_bekleyen := -1; var _sil_zaman := -10.0   # tek bekleyen silme onayı (Sil 1 → Sil 2 → Sil 1 silmez)
 var _aktif_oz := {}   # KARİYERLER ekranı açıkken çalışan kariyerin özeti (açılışta bir kez)
 func secim_ac() -> void:
-	secim = true; mesaj = _hb(KILIT_MESAJ[0], KILIT_MESAJ[1]) if kariyer_kilit else ""; _aktif_oz = kariyer_ozet()
+	secim = true; _sor_bekleyen = -1; mesaj = _kilit_mesaj() if kariyer_kilit else ""; _aktif_oz = kariyer_ozet()
 	_sil_bekleyen = -1   # ekran yeniden açılınca eski silme onayı geçmez
 func kariyer_ozet() -> Dictionary:   # yuva kartının özeti; kariyer yoksa boş
 	var o := {}
@@ -219,7 +236,7 @@ func kariyer_ozet() -> Dictionary:   # yuva kartının özeti; kariyer yoksa bo�
 	if not o.is_empty(): o.t = int(Time.get_unix_time_from_system())
 	return o
 func yuva_ozet(n: int) -> Dictionary:
-	if n != Kariyer.aktif(): return Kariyer.ozet(n)
+	if kariyer_kilit or n != Kariyer.aktif(): return Kariyer.ozet(n)
 	return _aktif_oz if secim else kariyer_ozet()
 func yuva_var() -> bool:   # en az bir kayıtlı kariyer var mı (yoksa doğrudan yeni kariyer kurulumu)
 	for n in range(1, Kariyer.SAYI + 1):
@@ -247,6 +264,13 @@ func yuva_eylem_adi(n: int) -> String:
 func yuva_ac(n: int) -> void:
 	_sil_bekleyen = -1
 	if kariyer_kilit or Kariyer.gecis_var():
+		if _yuva_sor:   # iki basışlı: o yuvadaki önceki kopya .bozuk adıyla saklanır
+			if _sor_bekleyen != n:
+				_sor_bekleyen = n; mesaj = _hb("Son oynadığın kariyer %d. yuvadaki kariyerin (%s) yerine geçer. Onaylamak için bir kez daha bas.", "Your latest career will replace the one in slot %d (%s). Press again to confirm.") % [n, str(yuva_ozet(n).get("kulup", ""))]
+				return
+			_sor_bekleyen = -1
+			if not Kariyer.yuvayi_sakla(n): mesaj = _hb(KILIT_MESAJ[0], KILIT_MESAJ[1]); return
+			_yuva_sec = n; yukle(); _yuva_sec = 0; _aktif_oz = kariyer_ozet(); return
 		# yarıda kalmış geçiş: önce onu tamamla (çalışan dosyalar karışık olabilir, park edilmez)
 		yukle()
 		if kariyer_kilit: return
@@ -285,7 +309,7 @@ func yuva_sil(n: int) -> void:
 		return
 	_sil_bekleyen = -1
 	if kariyer_kilit:
-		mesaj = _hb(KILIT_MESAJ[0], KILIT_MESAJ[1]); return
+		mesaj = _kilit_mesaj(); return
 	# önce yuvanın kopyaları ve özeti (başarısız olabilir); ancak o tamamsa çalışan kariyer silinir: aksi halde kart ve Sil
 	# düğmesi kalır, yeniden denenebilir (ChatGPT incelemesi #72, ikinci tur)
 	if not Kariyer.sil(n):
@@ -901,7 +925,7 @@ func bas(i: int) -> String:
 		elif s.begins_with("Kariyer "): yuva_ac(_yuva_no(s))
 		return ""
 	if s == "Kariyerler": secim_ac(); return ""
-	if s in YENI_BASLA and Kariyer.okunamayan_var() and not yeni_soruldu():   # oynanan hiçbir şey kaydedilmez: önce sorulur
+	if s in YENI_BASLA and (Kariyer.okunamayan_var() or kariyer_kilit) and not yeni_soruldu():   # oynanan hiçbir şey kaydedilmez: önce sorulur
 		mesaj = _hb(YENI_SORU[0], YENI_SORU[1])
 		return ""
 	if kip == "kupa": return mk_bas(s, i) if mk_var() else kupa_bas(s, i)
