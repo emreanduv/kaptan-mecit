@@ -135,6 +135,12 @@ func _kaydirma_geri(sc: ScrollContainer, y: int) -> void:
 	await get_tree().process_frame
 	if is_instance_valid(sc): sc.scroll_vertical = y
 
+# satır kaydırılarak görünür yapılır; yerleşim oturmadan ölçülürse üstteki uyarı kutusu ekrandan kayıyordu
+func _gorunur_yap(sc: ScrollContainer, b: Control) -> void:
+	if not is_inside_tree(): return
+	await get_tree().process_frame
+	if is_instance_valid(sc) and is_instance_valid(b) and sc.is_ancestor_of(b): sc.ensure_control_visible(b)
+
 # görünüme göre sol / ana içerik
 func _icerik() -> Control:
 	if lig.kip == "kupa": return _kupa_panel()
@@ -743,7 +749,7 @@ func ciz() -> void:
 		var s2 := st.duplicate() as StyleBoxFlat
 		if odak: s2.border_color = Color("#f0b400"); s2.set_border_width_all(3)
 		b.add_theme_stylebox_override("normal", s2)
-		if odak and _sc and is_instance_valid(_sc) and _sc.is_ancestor_of(b): _sc.ensure_control_visible.call_deferred(b)   # klavyeyle aşağıdaki düğmeye gelince kaydır
+		if odak and _sc and is_instance_valid(_sc) and _sc.is_ancestor_of(b): _gorunur_yap.call_deferred(_sc, b)   # klavyeyle aşağıdaki düğmeye gelince kaydır
 
 var _klavye := false   # odak çerçevesi yalnız klavye / kol kullanılınca görünür (dokunuşta gereksiz)
 func klavye_kullan() -> void:
