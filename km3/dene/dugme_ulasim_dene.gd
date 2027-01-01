@@ -1,5 +1,5 @@
 # Ulaşılamayan düğme taraması (B2): her ekrandaki her düğmeye gerçekten basılabiliyor mu?
-#   XDG_DATA_HOME=$(mktemp -d) godot --headless --path km3 -s dene/dugme_dene.gd   (kısa tur: -- --boy=844x390 --dil=en)
+#   XDG_DATA_HOME=$(mktemp -d) godot --headless --path km3 -s dene/dugme_ulasim_dene.gd   (kısa tur: -- --boy=844x390 --dil=en)
 # Ekran gezisi okunurluk_dene.gd'ninkidir (dil sorusu, menü, Ayarlar, lig / kupa / yol bölümleri, mola, devre arası, maç sonu).
 # Düğme kaydırılabilen bir bölümdeyse önce görünür yere kaydırılır; sonra ortası ekranın içinde olmalı, en az %60'ı kırpılmadan
 # görünmeli ve ortasına gelen işaretçi başka bir denetime değil o düğmeye denk gelmeli. Değilse hata, çıkış 1.
