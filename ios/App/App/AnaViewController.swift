@@ -6,6 +6,7 @@ class AnaViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(BulutPlugin())
         bridge?.registerPluginInstance(VitrinPlugin())
+        bridge?.registerPluginInstance(DosyaPlugin())
     }
 }
 
