@@ -1,6 +1,7 @@
-4.35.1:
-• Kayıt düzeltmesi: ilerlemen bazen cihaza yazılmıyordu. Artık kariyer ve dünya birlikte kaydedilir; yazılamazsa oyun seni uyarır.
-• Satın alma opsiyonlu kiralık: bedel baştan belli.
-• Teknik ekibi özelliğine göre ara.
-• Türk futbolu ekranı: yurt dışındaki Türkler, ülke puanı, milli takım.
-• Yıldızların değeri yıllar geçtikçe eskisi kadar şişmez.
+4.36.1:
+• Yazı boyutu: küçük, orta, büyük, çok büyük. Ayarlar → Oyun.
+• Otomatik ilerleme, kendin açtığın ekranda durur; Devam'a basınca sürer.
+• Bütçeler dengelendi: kasada biriken para transfer bütçesini artık aşırı büyütmez.
+• Başkan, kulübü borca sokacak sürpriz yıldız transferi yapmaz.
+• Kiralık oyuncuya görüşmede verdiğin maaş, kiralık süresince ödenir.
+• Kayıt güvenliği için ek düzeltmeler.
