@@ -376,16 +376,17 @@
     },
     {
       "ad": "Tablette yana kayma yok · Android sistem yazı boyutu sayfayı büyütmez",
-      "durum": "uymaz",
+      "durum": "bekliyor",
+      "son": "2027-01-12",
       "km": [
-        "km3/project.godot",
-        "stretch"
+        "android/app/src/main/java/com/anduv/kaptanmecit/MainActivity.java",
+        "setTextZoom"
       ],
       "cbm": [
         "src/ui/cbm4.css",
         "overflow-x"
       ],
-      "not": "CBM 4.29.11 (WebView/DOM sorunu: overflow-x ve textZoom 100). KM Godot ile çizilir; WebView ve sistem yazı boyutu etkisi yok, ölçeği Godot'nun stretch ayarı verir."
+      "not": "CBM 4.29.11 (overflow-x ve textZoom 100). Android'de Klasik de KM3 de WebView içinde açılır; textZoom ayarı kodda yok. Klasik'in yazıları sistem ayarıyla büyüyebilir, KM3 kendi çizdiği için yazısı etkilenmez (koddan okundu, telefonda denenmedi). Yazı boyutu işiyle birlikte."
     },
     {
       "ad": "Android geri tuşu oyunu sorusuz kapatmaz (G158)",
@@ -471,16 +472,17 @@
     },
     {
       "ad": "Oyuncu kartında Kulübe geliş (bonservis, taksit, satış payı)",
-      "durum": "uymaz",
+      "durum": "bekliyor",
+      "son": "2027-01-31",
       "km": [
-        "",
-        ""
+        "km3/arayuz/lig_ekran.gd",
+        "Kulübe geliş"
       ],
       "cbm": [
         "src/ui/ekranlar.js",
         "Kulübe geliş"
       ],
-      "not": "CBM 4.29.12. KM'de transfer piyasası ve bonservis defteri yok; lig modu transfer alırsa karşılığı eklenir."
+      "not": "CBM 4.29.12. KM3'te transfer var: bedel, satan kulüp, hafta ve sezon d.tr'de kayıtlı (km3/motor/lig.gd), ama oyuncu kartında gösterilmiyor. Taksit ve satış payı KM'de yok, o kısım uymaz."
     },
     {
       "ad": "Kara kutu: beklenmedik kapanmadan sonra hata raporu",
@@ -537,16 +539,17 @@
     },
     {
       "ad": "Yeni oyuncuda Tema Aydınlık ve Maç görünümü Modern",
-      "durum": "uymaz",
+      "durum": "bekliyor",
+      "son": "2027-01-15",
       "km": [
-        "www/index.html",
-        ""
+        "km3/ana.gd",
+        "\"Tema\""
       ],
       "cbm": [
         "src/main.js",
         "temaYaz\\('acik'\\)"
       ],
-      "not": "Uymaz: KM'de tema ayarı yok, açılış ekranı her seferinde Klasik / Modern / Efsane Kafalar'ı sorar (son oynanan öne çıkar)."
+      "not": "KM3'te tema ayarı gelince yeni oyuncuda Aydınlık seçili olur; 15 Ocak'taki Tema satırına bağlı. Maç görünümü kısmı uymaz: açılış ekranı her seferinde Klasik / Modern / Efsane Kafalar'ı sorar."
     },
     {
       "ad": "Maçta saha kenarı: köşe bayrakları, yedek kulübeleri, teknik alan, tünel",
@@ -563,16 +566,17 @@
     },
     {
       "ad": "Kayıt deposu bellekte şişmez; listede olmayan kayıtlar geri gelir; hata raporunda kayıt dağılımı",
-      "durum": "uymaz",
+      "durum": "bekliyor",
+      "son": "2027-01-08",
       "km": [
-        "www/klasik/index.html",
-        ""
+        "km3/motor/kariyer.gd",
+        "func yuvalari_tara"
       ],
       "cbm": [
         "src/core/kayitlar.js",
         "artikTopla"
       ],
-      "not": "Uymaz (25 Ara 2026, legend-heads #71): KM Klasik IndexedDB ve kayıt yuvası kullanmıyor, tek küçük localStorage kaydı var; kara kutu hata raporu da yok."
+      "not": "legend-heads #71. KM3'te 10 yuvanın listesi user://kariyer/yuvalar.json'da; yarım kalan yazımda .tmp/.eski kopyasından döner. Ama bütün kopyaları okunamazsa liste boş açılır: kariyer dosyaları diskte durur, yuva boş görünür ve üstüne yazılabilir (koddan okundu). Yuva klasörleri taranıp liste yeniden kurulacak. Klasik tek küçük tarayıcı kaydı; bellekte şişme ve kara kutu dağılımı uymaz."
     },
     {
       "ad": "Kayıt yarıda kesilince kariyer kaybolmaz",
@@ -1095,7 +1099,7 @@
       "not": "Kaynak: legend-heads PR 118'deki KM3 → CBM listesi (kaynak okunarak çıktı, yan yana izlenmedi). CBM 4.39 adayı. Yalnız Yayın görünümünde belli olur."
     },
     {
-      "ad": "Tribün koreografisi, meşale, taraftar pankartı",
+      "ad": "Tribün koreografisi ve taraftar pankartı",
       "durum": "bekliyor",
       "son": "2027-01-31",
       "km": [
@@ -1106,7 +1110,7 @@
         "src/mac/stadyum.js",
         "koreografi"
       ],
-      "not": "Kaynak: legend-heads PR 118'deki KM3 → CBM listesi (kaynak okunarak çıktı, yan yana izlenmedi). CBM 4.39 adayı. Meşale zayıf telefonda kapalı."
+      "not": "Kaynak: legend-heads PR 118'deki KM3 → CBM listesi (kaynak okunarak çıktı, yan yana izlenmedi). CBM 4.39 adayı. Meşale CBM'ye alınmadı (1 Ocak 2027 kararı)."
     },
     {
       "ad": "Hakem kart gösterir, dördüncü hakem",
