@@ -50,7 +50,7 @@ func _init() -> void:
 		_h(not L.issiz() and str(L.son_uyari().get("t", "")) == "sezon", "kredili menajer sezon sonunda uyarılmadı ya da kovuldu")
 		_h(n > 6, "sezon kısa")
 		# ertesi sezon: geçen sezon uyarıldı, kredi bitti
-		L.bas(0); L.sonraki_sezon()
+		L.uyari_an = -Lig.UYARI_BEKLE * 2; L.bas(0); L.sonraki_sezon()
 		_h(L.basari_kredisi() >= 3 and not L.kredi_var(), "uyarıdan sonraki sezonda kredi sürüyor")
 		while not L.issiz() and not L.bitti(): _sonuc(L, 0, 4)
 		_h(L.issiz(), "uyarılı ikinci kötü sezonda kovulmadı")
