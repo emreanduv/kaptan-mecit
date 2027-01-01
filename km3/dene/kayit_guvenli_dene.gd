@@ -43,8 +43,8 @@ func _init() -> void:
 	_h("yazılamadı" in Kariyer.uyari() or "Could not save" in Kariyer.uyari(), "yazılamadığı söyleniyor")
 	DirAccess.remove_absolute(_g(Lig.KAYIT + ".tmp")); L.kaydet(); _h(Kariyer.uyari() == "" and int(_ac().d.hafta) == h + 2, "yer açılınca kaydedildi, uyarı kalktı")
 	# 3b) web: dosya bellekte yazıldı ama tarayıcı deposuna geçmedi
-	Kariyer.web_yazilamadi = true; _h("yazılamadı" in Kariyer.uyari() or "Could not save" in Kariyer.uyari(), "web'de dolu depo söyleniyor")
-	Kariyer.web_yazilamadi = false; _h(Kariyer.uyari() == "", "depoya yazılınca uyarı kalkıyor")
+	Kariyer.web_durum = 2; _h("kapatıp aç" in Kariyer.uyari() or "reopen" in Kariyer.uyari(), "web'de kopan depo söyleniyor"); Kariyer.web_durum = 1; _h("yazılamadı" in Kariyer.uyari() or "Could not save" in Kariyer.uyari(), "web'de dolu depo söyleniyor")
+	Kariyer.web_durum = 0; _h(Kariyer.uyari() == "", "depoya yazılınca uyarı kalkıyor")
 	# 4b) yazılamazken oynandı, yer açıldı, oyuncu hemen yuva değiştirdi: son haftalar gitmez (denetçi, #238)
 	DirAccess.make_dir_absolute(Lig.KAYIT + ".tmp"); L = _ac(); L.haftayi_simule(); L.haftayi_simule()
 	L.secim_ac(); L.yuva_ac(2); _h(Kariyer.aktif() == 1 and L.secim and L.mesaj != "", "yazılamıyorken yuva değişmiyor, söyleniyor: " + L.mesaj)

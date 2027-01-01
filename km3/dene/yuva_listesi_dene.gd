@@ -109,4 +109,12 @@ func _init() -> void:
 	L.secim_ac(); L.yuva_ac(1); var k1 := _kimlik(L); L.secim_ac(); L.yuva_ac(2); var k2 := _kimlik(L); L.secim_ac(); L.yuva_ac(1); L.secim_ac(); L.yuva_ac(2); ys = _yuvalar()
 	_yaz(Lig.KAYIT, ys[0]); _boz(""); L = _ac(); _h(Kariyer.aktif() == 1 and _kimlik(L) == k1 and L.kupa.is_empty() and _yuvalar() == ys, "yarım geçiş: 1. kariyer kendi dosyalarıyla " + _kimlik(L))
 	L.secim_ac(); L.yuva_ac(2); _h(_kimlik(L) == k2 and not L.kupa.is_empty(), "yarım geçiş: 2. kariyer ve kupası duruyor"); _temiz(L)
+	# 6) geçiş ligi silip kupaya gelmeden kesilmiş (hedef yuvada yalnız kupa var) ve liste kaybolmuş: lig yuvadan döner
+	L = _ac(); _kur(L, 1, 0, 0, 2); L.kupa_basla(str(Lig.KUPALAR[0].id), L.kupa_katilim(str(Lig.KUPALAR[0].id))[0]); L.kupa_kaydet(); k1 = _kimlik(L)
+	L.secim_ac(); L.yuva_ac(4); L.kupa_basla(str(Lig.KUPALAR[1].id), L.kupa_katilim(str(Lig.KUPALAR[1].id))[0]); L.kupa_kaydet(); L.secim_ac(); L.yuva_ac(1)
+	L.secim_ac(); L.yuva_ac(4); L.secim_ac(); L.yuva_ac(1); Kariyer.kayit_sil(Lig.KAYIT); _boz(""); L = _ac()
+	_h(Kariyer.aktif() == 1 and _kimlik(L) == k1 and not L.kupa.is_empty(), "lig dosyası silinmişken kesilen geçiş: 1. kariyer ligiyle döndü " + _kimlik(L))
+	# ligi bırakıp kupaya devam eden: eski lig geri gelmez, kupa ilerlemesi durur
+	L.secim_ac(); L.yuva_ac(4); L.secim_ac(); L.yuva_ac(1); L.d = {}; Kariyer.kayit_sil(Lig.KAYIT); L.kupa.deneme = 7; L.kupa_kaydet(); _boz(""); L = _ac()
+	_h(Kariyer.aktif() == 1 and not L.var_mi() and int(L.kupa.get("deneme", 0)) == 7, "ligi bırakıp kupada ilerleyen kariyerde kupa aynı"); _temiz(L)
 	print("SON-SONUC hata=%d" % hata); quit(1 if hata else 0)
