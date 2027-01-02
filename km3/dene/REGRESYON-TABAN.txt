@@ -6,6 +6,7 @@ altyapi_dene.gd
 antrenman_dene.gd
 arama_dene.gd
 arsiv_dene.gd
+basari_kredisi_dene.gd
 basin_dene.gd
 calim_dene.gd
 camia_dene.gd

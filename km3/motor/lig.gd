@@ -2401,9 +2401,13 @@ func uyari_kalan() -> int:       # ara uyarısında kalan hafta; sezon uyarısı
 	var u := son_uyari()
 	return 0 if u.is_empty() or str(u.t) != "ara" else maxi(0, IS_SURE - (int(d.hafta) - int(u.h)))
 func _uyari_sil() -> void: d.erase("su"); d.erase("isu")
-func _uyari_koy(t: String, g: int) -> void:
+func _uyari_koy(t: String, g: int, kredi := false) -> void:
 	_uyari_sil()
 	d.su = {"t": t, "h": int(d.hafta), "sr": sira_biz(), "hs": hedef_sira(), "g": g, "o": false}
+	if t == "sezon":
+		if kredi: d.su.kr = true
+		for x in d.get("tarih", []):
+			if int(x.s) == int(d.sezon): x.uy = true   # gelecek sezon kredi sayılmaz
 	gorunum = "uyari"; uyari_acildi()
 	var ad: String = baskan()[0]
 	var uy := _hb("Yönetimden son uyarı. Mektubu okumadan hafta ilerlemez.", "Final warning from the board. The week will not move on until you read the letter.")
@@ -2434,6 +2438,7 @@ func uyari_raporu() -> Array:   # içerik paneli: [tür, sol, sağ, vurgu]
 	if u.has("sr"):
 		r.append(["n", (_hb("Ligde %s sıradayız; hedef %s sıraydı. Yönetimin güveni tükenmek üzere.", "We are %s in the league; the target was %s. The board has almost run out of faith.") if ara
 			else _hb("Biten sezonu %s sırada bitirdik; hedef %s sıraydı. Yönetimin güveni tükendi.", "We finished the season %s; the target was %s. The board has lost faith.")) % [_sira_yazi(int(u.sr)), _sira_yazi(int(u.hs))], "", false])
+		if bool(u.get("kr", false)): r.append(["n", _hb("Son yıllarda kazandıkların sana bir sezon daha kazandırdı.", "What you have won in recent years has earned you one more season."), "", false])
 		r.append(["s", _hb("Uyarı geldiğinde güven", "Trust when the warning came"), yuzde(int(u.g)), false])
 	r.append(["s", _hb("Koltuğun için en az", "Minimum to keep your job"), _hb("yeni sezonun hedefi", "the new season's target") if bitti() and not ara else _hb("%s sıra", "%s place") % _sira_yazi(hedef_sira()), true])
 	r.append(["s", _hb("Süren", "Time you have"), _sezon_suresi() if not ara else (_hb("en az %d hafta", "at least %d more weeks") % uyari_kalan() if uyari_kalan() > 0 else _hb("doldu", "up")), false])
@@ -2441,12 +2446,33 @@ func uyari_raporu() -> Array:   # içerik paneli: [tür, sol, sağ, vurgu]
 		else _hb("Hedefin gerisinde kalır ve güveni toparlayamazsak, sezon bitmeden de yollarımızı ayırabiliriz (en erken 6. haftadan sonra). Sezon sonunda hedef tutarsa uyarı kalkar.", "If we fall short of the target and trust does not recover, we may part ways even before the season ends (after week 6 at the earliest). Meet the target at the end of the season and the warning is lifted."), "", false])
 	return r
 
+# Başarı kredisi (CBM 4.37 kariyer.js basariKredisi): bu kulüpteki son üç biten sezon. Üst lig şampiyonluğu 2, alt lig şampiyonluğu 1,
+# hedefin en az 4 sıra üstü 1 puan. 3 puan ve geçen sezon uyarı yoksa yönetim kovmaz: sezon ortasında karışmaz, sezon sonunda bir sezon
+# daha verir. Kupa puanı yok: KM'de kupalar kariyerden ayrı oynanır. Küme düşen menajeri korumaz.
+const KREDI := 3
+func basari_kredisi() -> int:
+	var k := 0
+	for x in d.get("tarih", []):
+		var s := int(x.s)
+		if s >= int(d.sezon) or s < int(d.sezon) - 3 or s < int(d.get("kbas", 1)): continue
+		if int(x.sira) == 1: k += 1 if _alt_lig_mi(str(x.get("lg", ""))) else 2
+		if int(x.get("hs", 0)) - int(x.sira) >= 4: k += 1
+	return k
+func _alt_lig_mi(ad: String) -> bool: return veri.ligler.any(func(l): return str(l.ad) == ad and l.has("ust"))
+func _gecen_uyarili() -> bool:
+	return (d.get("tarih", []) as Array).any(func(x): return int(x.s) == int(d.sezon) - 1 and int(x.s) >= int(d.get("kbas", 1)) and bool(x.get("uy", false)))
+func kredi_var() -> bool: return basari_kredisi() >= KREDI and not _gecen_uyarili()
+func _dusuyor() -> bool: return not lig_veri().has("ust") and es_lig(int(d.lig)) >= 0 and sira_biz() > (d.takimlar as Array).size() - KUME_N
+
 func _is_isle() -> void:   # hafta_bitir'in sonunda
 	if issiz() or not is_hayati_acik: return
 	var g := guven(); var w := int(d.hafta); var u := son_uyari()
 	var geride := sira_biz() > hedef_sira()   # mektup "en az hedef sıra" der: hedefteki menajer hiçbir yoldan kovulmaz
 	if not bitti():
 		if w < 6: return
+		if kredi_var():   # son yılların başarısı: sezon ortasında karışmaz, kararı sezon sonuna bırakır
+			if not u.is_empty() and str(u.t) == "ara": _uyari_kaldir()
+			return
 		if u.is_empty():
 			if g < IS_UYARI and geride: _uyari_koy("ara", g)
 		elif str(u.t) == "ara" and (g >= IS_SEZON_KOV or (g >= IS_UYARI and not geride)): _uyari_kaldir()
@@ -2454,8 +2480,9 @@ func _is_isle() -> void:   # hafta_bitir'in sonunda
 		return
 	var hs := hedef_sonuc(sira_biz(), hedef_sira())
 	if hs == "Hedefin altında" and g < IS_SEZON_KOV:
-		if not u.is_empty() and uyari_kalan() == 0: _is_kovul("sezon")
-		else: _uyari_koy("sezon", g)
+		var kr := kredi_var() and not _dusuyor()
+		if not u.is_empty() and uyari_kalan() == 0 and not kr: _is_kovul("sezon")
+		else: _uyari_koy("sezon", g, kr)
 		return
 	_uyari_kaldir()
 	if hs != "Hedefin altında" and g >= IS_BUYUK and int(takim(biz()).str) < 9:
