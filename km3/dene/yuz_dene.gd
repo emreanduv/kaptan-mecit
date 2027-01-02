@@ -1,3 +1,4 @@
+# REGRESYON: kare   (ekran ister: xvfb-run; geçti/kaldı demez, karesine gözle bakılır)
 # Saç modelleri ve yüz: beş oyuncu yan yana, önden yakın çekim (ekran görüntüsü)
 extends Node3D
 class SahteOy:

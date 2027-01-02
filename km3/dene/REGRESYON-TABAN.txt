@@ -6,6 +6,7 @@ altyapi_dene.gd
 antrenman_dene.gd
 arama_dene.gd
 arsiv_dene.gd
+basari_kredisi_dene.gd
 basin_dene.gd
 calim_dene.gd
 camia_dene.gd
@@ -43,6 +44,7 @@ rakip_dene.gd
 rapor_dene.gd
 sakatlik_dene.gd
 seyir_dene.gd
+son_uyari_dene.gd
 spiker_dene.gd
 taktik_dene.gd
 tamsurum_dene.gd
@@ -66,6 +68,7 @@ kadro_dinamik_dene.gd
 # 19 Ara 2026 (KM 1.7.30, G149): FM2010 maç ekranı paketi (canlı puan durumu, anlatım, dakikalı kartlar).
 fm_mac_dene.gd
 # 19 Ara 2026 (KM 1.8.0): 1923 Yolu (motor/yol.gd).
+yildiz_hediyesi_dene.gd
 yol_dene.gd
 # 23 Ara 2026: dil sorusu her açılışta (CBM 4.29.5 karşılığı).
 dil_her_acilis_dene.gd
@@ -84,3 +87,4 @@ kayit_guvenli_dene.gd
 yuva_listesi_dene.gd
 # 1 Oca 2027: kaleci atlarken atlama kaydı oynar (hazır bekleyiş değil).
 kaleci_atlayis_dene.gd
+uyari_hizli_dokunus_dene.gd

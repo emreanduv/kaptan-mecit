@@ -14,6 +14,7 @@
 # Süre sınırı 900 sn; uzun deneme kendi dosyasının başında söyler:
 #   "# REGRESYON: parca=4"    deneme "-- --parca=1/4" … "4/4" ile dört kez, yan yana koşar (işi kendisi böler); hepsi geçmeli
 #   "# REGRESYON: sinir=1500" kendi süre sınırı (sn)
+#   "# REGRESYON: kare"       kare aracı: kendi denetimi yok, ekran ister; bütün takımda koşulmaz, raporda adıyla yazılır (tabana giremez)
 # Kullanım: bash araclar/km3-regresyon.sh <rapor.md> [paralel] [deneme.gd …]   (GODOT=<godot ikilisi> gerekir; deneme verilirse
 # yalnız onlar; SINIR=<sn> bütün sınırların yerine geçer). Taban kırılırsa günlükte adı, türü, çıkışı, süresi ve son 30 satırı.
 set -uo pipefail
@@ -29,6 +30,12 @@ if [ $# -gt 0 ]; then printf '%s\n' "$@"; else ls km3/dene/*.gd | xargs -n1 base
 done
 [ $# -gt 0 ] || grep -qvE '^[[:space:]]*(#|$)' "$TABAN" || printf 'taban\t%s\tboş ya da yok\t-\t0\t-\n' "$TABAN" >> "$T/kirik"
 while read -r d; do [ -f "km3/dene/$d" ] && echo "$d"; done < "$T/liste" > "$T/var"
+# kare araçları: ekransız çalışamaz ve geçti/kaldı demez. Adı açıkça verilirse ya da tabandaysa yine koşar (taban delinmesin)
+KARE=""
+if [ $# = 0 ]; then
+  while read -r d; do if grep -qE '^# REGRESYON: kare\b' "km3/dene/$d" && ! tabanda "$d"; then echo "$d" >> "$T/kare"; else echo "$d"; fi; done < "$T/var" > "$T/var2"
+  mv "$T/var2" "$T/var"; [ -f "$T/kare" ] && KARE=$(paste -sd' ' "$T/kare")
+fi
 # iş listesi: deneme, parça ("-" ya da 2/4), süre sınırı, günlük adı
 ayar() { sed -nE "s/^# REGRESYON:.*\b$2=([0-9]+).*/\1/p" "km3/dene/$1" | head -1; }
 while read -r d; do
@@ -67,7 +74,8 @@ KIRIK=$(wc -l < "$T/kirik"); COKEN=""; : > "$T/sureler"
     if tr=$(tur "$ad" "$d"); then i="✓"; [ "$tr" = "geçti" ] || { i="✓ ($tr)"; COKEN="$COKEN $ac,"; }
     else i="✗ $tr"; [ "$tb" = evet ] && { KIRIK=$((KIRIK+1)); i="✗ REGRESYON: $tr"; printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$ad" "$ac" "$tr" "$rc" "$sn" "$s" >> "$T/kirik"; }; fi
     echo "| $ac | $tb | $i | $rc | $sn sn |"; echo "$sn sn / $s  $ac  $tr" >> "$T/sureler"
-  done < "$T/isler"; } > "$R"
+  done < "$T/isler"; for d in $KARE; do echo "| $d | - | kare aracı: koşulmadı, ekran ister | - | - |"; done; } > "$R"
+echo "Kare aracı, koşulmadı (ekran ister, gözle bakılır): ${KARE:-yok}"
 echo "Çıkışta çöken ama denetimi geçen (134, bilinen Godot davranışı):${COKEN:- yok}"
 echo "En yavaş on deneme (süre / sınır):"; sort -rn "$T/sureler" | head -10 | sed 's/^/  /'
 grep -E '^\| [^|]+ \| - \| ✗' "$R" | sed 's/^/Tabanda olmayan, geçmeyen: /'
