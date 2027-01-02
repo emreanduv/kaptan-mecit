@@ -623,7 +623,7 @@
     {
       "ad": "Yazı boyutu: Küçük / Orta / Büyük / Çok büyük (G169)",
       "durum": "bekliyor",
-      "son": "2027-01-12",
+      "son": "2027-01-15",
       "km": [
         "km3/ana.gd",
         "yazi_boyutu"
@@ -632,7 +632,7 @@
         "public/yazi-boyutu.js",
         "."
       ],
-      "not": "CBM 4.36.1. Ayarlar'da ve ilk açılışta. KM3 ile Klasik aynı ayarı okumalı."
+      "not": "CBM 4.36.1. Ayarlar'da ve ilk açılışta. KM3 ile Klasik aynı ayarı okumalı. Tarih 12 Ocak'tan 15 Ocak'a alındı, sürüm 1.9'dan 1.10'a (CEO kararı, 2 Ocak 2027): 1.9'un kayıt, son uyarı ve kaleci düzeltmeleri bunu beklemeden çıkıyor. KM 1.10'un ilk işi."
     },
     {
       "ad": "Satın alma opsiyonlu kiralık",
