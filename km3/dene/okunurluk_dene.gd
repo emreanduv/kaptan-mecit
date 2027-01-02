@@ -1,3 +1,4 @@
+# REGRESYON: sinir=2400
 # Okunurluk denetimi (G154), KM3: ekrandaki her yazı, gerçekte üstünde durduğu zemine göre ölçülür.
 #   XDG_DATA_HOME=$(mktemp -d) godot --headless --path km3 -s dene/okunurluk_dene.gd
 # Bütün ekranlar (dil, ana menü, Ayarlar, Yardım, çıkış sorusu, Düzenleme modu, lig / kupa / yol / milli görev bölümleri) ve MAÇ
@@ -486,4 +487,5 @@ func _initialize() -> void:
 		print("  en az: ", en_dusuk)
 		for s in ortuk: print("  örtülü ", s, "  ", ortuk[s].replace("\n", " "))
 	print("okunurluk_dene ölçülen=%d örtülü=%d tekil=%d hata=%d" % [toplam, ortulu, gorulen.size(), hata])
+	print("SON-SONUC hata=%d" % hata)
 	quit(1 if hata > 0 else 0)

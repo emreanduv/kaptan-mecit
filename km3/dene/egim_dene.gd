@@ -1,3 +1,4 @@
+# REGRESYON: kare   (ekran ister: xvfb-run; geçti/kaldı demez, karesine gözle bakılır)
 # Virajda gövde eğimi denemesi: oyuncu saat yönünün tersine çember çiziyor (merkez sahnenin ortası),
 # kamera çemberin dışından, oyuncu kameraya doğru gelirken bakar; gövde merkeze (görüntüde sola) yatmalı.
 extends Node3D

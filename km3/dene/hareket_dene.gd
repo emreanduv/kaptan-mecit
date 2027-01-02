@@ -1,3 +1,4 @@
+# REGRESYON: kare   (ekran ister: xvfb-run; geçti/kaldı demez, karesine gözle bakılır)
 # Hareket denemesi: dört oyuncu yan yana (yürü, koş, depar, vuruş), yandan kamera; kareleri tek görüntüde birleştirir.
 extends Node3D
 
