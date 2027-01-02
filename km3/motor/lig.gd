@@ -4445,7 +4445,7 @@ func transfer_adaylar() -> Array:
 		if int(mv.get(x.m, 0)) >= 2: continue
 		mv[x.m] = int(mv.get(x.m, 0)) + 1; r.append(x)
 		if r.size() >= TR_LISTE: break
-	_tr_on = {"a": a, "r": r}
+	_tr_on = {"a": a, "r": r, "h": A}   # h: bütün adaylar (başkanın yıldız hediyesi listeden değil bundan seçer)
 	return r
 
 func _forma_no(no: int) -> int:   # kadromuzda aynı numara varsa boş bir numara
@@ -4518,7 +4518,7 @@ func transfer_ozet() -> String:   # kulüp raporu
 	if T.is_empty(): return "—"
 	var b := 0.0
 	for x in T:
-		if int(x.s) == int(d.sezon): b += float(x.b)
+		if int(x.s) == int(d.sezon) and not bool(x.get("hed", false)): b += float(x.b)
 	return _hb("%d oyuncu · bu sezon %s", "%d players · %s this season") % [T.size(), para(b)]
 
 func transfer_raporu() -> Array:   # sol panel: ["b"/"s"/"n", sol, sağ, vurgulu]
@@ -4550,7 +4550,7 @@ func transfer_raporu() -> Array:   # sol panel: ["b"/"s"/"n", sol, sağ, vurgulu
 	if T.is_empty(): r.append(["n", _hb("Henüz transfer yok.", "No signings yet."), "", false])
 	for x in T:
 		var dur := altyapi_durum(str(x.n))
-		r.append(["s", "%s · %s · %s" % [mevki_adi(str(x.m)), str(x.n), _kul(x, "kisa")], "%d  ·  %s  ·  %s" % [yetenek(float(x.ca)), para(float(x.b)), Dil.cevir(dur) if Dil.en else dur], int(x.s) == int(d.sezon)])
+		r.append(["s", "%s · %s · %s" % [mevki_adi(str(x.m)), str(x.n), _kul(x, "kisa")], "%d  ·  %s  ·  %s" % [yetenek(float(x.ca)), _hb("başkanın hediyesi", "president's gift") if bool(x.get("hed", false)) else para(float(x.b)), Dil.cevir(dur) if Dil.en else dur], int(x.s) == int(d.sezon)])
 	r.append_array(teklif_raporu())   # 0.19.0: gelen teklifler ve satışlarımız
 	r.append(["b", "SPORTİF DİREKTÖRÜN NOTU", "", false])
 	r.append(["n", _hb("Sayı yetenek, parantezdeki ilk 11'e katkısı. Her kulübün en iyi %d oyuncusu satılık değil. Bonservis kasadan ödenir; daha güçlü kadro maaş bütçesini de büyütür. Dönem başına %d transfer.", "The number is ability, the one in brackets what he adds to the starting XI. Each club's best %d players are not for sale. Fees come out of the bank; a stronger squad also raises the wage bill. %d signings per window.") % [TR_KORUNAN, TR_HAK], "", false])
@@ -4561,6 +4561,7 @@ func transfer_haberleri(w: int) -> Array:   # w: oynanan haftanın sırası (0'd
 	for x in transferler():
 		if int(x.s) != int(d.sezon) or maxi(0, int(x.h) - 1) != w: continue
 		if bool(x.get("bs", false)): r.append(_hb("Yaz: kadro eksikti; sportif direktör %s'i (%s, yetenek %d) %s kulübünden bedelsiz getirdi.", "Summer: the squad was short, so the director of football brought in %s (%s, ability %d) on a free from %s.") % [str(x.n), mevki_adi(str(x.m)), yetenek(float(x.ca)), _kul(x, "ad")]); continue   # 0.31.0
+		if bool(x.get("hed", false)): r.append(_hb("Transfer: %s (%s, yetenek %d) %s kulübünden geldi; bonservisi başkan ödedi.", "Transfer: %s (%s, ability %d) joins from %s; the president paid the fee.") % [str(x.n), mevki_adi(str(x.m)), yetenek(float(x.ca)), _kul(x, "ad")]); continue
 		r.append(_hb("Transfer: %s (%s, yetenek %d) %s kulübünden %s bedelle geldi.", "Transfer: %s (%s, ability %d) joins from %s for %s.") % [str(x.n), mevki_adi(str(x.m)), yetenek(float(x.ca)), _kul(x, "ad"), para(float(x.b))])
 	return r
 
@@ -4975,6 +4976,30 @@ func _sp_alim(x: Dictionary, kim: String, tur: String) -> void:
 	mesaj = m
 	if not d.has("tlg"): d.tlg = []
 	d.tlg.append([int(d.hafta), str(x.n), "s", int(d.sezon), m])
+# Başkanın yıldız hediyesi (CBM 4.37 surpriz.js): bonservisi başkan cebinden öder; kasadan para çıkmaz, sezon giderine ve mali denetime yazılmaz.
+# Yıldız: ilk 11 ortalamasından en az 6 yüksek ve ilk 11'e girecek oyuncu. Sezonda en çok bir kez; popülist ve sabırsız başkan daha istekli,
+# mali disiplinci asla. Paylar CBM'in ağırlıklarından; kese KM'nin para ölçeğine göre (tahmin): kulübün maaş bütçesiyle büyür.
+const HEDIYE := {"populist": [.36, .5], "sabirsiz": [.33, .4], "vizyoner": [.13, .4], "altyapici": [.07, .4]}   # [sürprizin yıldız olma payı, kese / maaş bütçesi]
+func _hediye_adayi(tz: String) -> Dictionary:
+	if not HEDIYE.has(tz) or (d.get("sp", {}) as Dictionary).has("%d-yildiz" % int(d.sezon)): return {}
+	transfer_adaylar()
+	var kese := maas_butcesi() * float(HEDIYE[tz][1]); var en := float(d.guc[biz()]) + 6.0; var x: Dictionary = {}
+	for y in _tr_on.get("h", []):
+		if float(y.ca) >= en and int(y.kaz) >= 4 and float(y.b) <= kese and (x.is_empty() or float(y.ca) > float(x.ca)): x = y
+	return x
+func _hediye_ver(x: Dictionary) -> void:
+	d.kasa = kasa()   # kasa henüz yazılmadıysa güçlenen kadronun maaş bütçesiyle büyümesin
+	if not d.has("tr"): d.tr = []
+	var ad: String = baskan()[0]
+	var kim := _hb("Başkan", "The president") + (" " + ad if ad != "" else "")
+	d.tr.append({"n": x.n, "m": x.m, "y": x.y, "ca": x.ca, "no": _forma_no(int(x.no)), "k": int(x.k), "kid": str(takim(int(x.k)).id), "b": x.b, "h": int(d.hafta), "s": int(d.sezon), "sp": kim, "hed": true})
+	_transfer_guc(int(x.k))
+	if not d.has("sp"): d.sp = {}
+	d.sp[_donem_anahtar() + "s"] = true; d.sp["%d-yildiz" % int(d.sezon)] = true
+	var m := _hb("%s sana bir yıldız hediye etti: %s (%s). %s bonservis başkanın cebinden çıktı, kulübün kasasına dokunulmadı.", "%s has given you a star: %s (%s). The %s fee came out of the president's own pocket; the club's bank was not touched.") % [kim, str(x.n), _kul(x, "ad"), para(float(x.b))]
+	mesaj = m
+	if not d.has("tlg"): d.tlg = []
+	d.tlg.append([int(d.hafta), str(x.n), "s", int(d.sezon), m])
 func _surpriz_isle() -> void:
 	if not var_mi() or not dinamik_acik or transfer_donemi() == 0 or _sp_yapildi("s") or transfer_hak() <= 0: return
 	if absi(hash("sp|%d|%d|%d" % [int(d.sezon), int(d.hafta), biz()])) % 100 >= 14: return   # dönemde aşağı yukarı bir kez
@@ -4982,6 +5007,9 @@ func _surpriz_isle() -> void:
 	if A.is_empty(): return
 	var tz := str(camia_veri().get(_ck(biz()), ["", "vizyoner"])[1])
 	var x: Dictionary = {}
+	if absi(hash("yl|%d|%d|%d" % [int(d.sezon), int(d.hafta), biz()])) % 1000 < roundi(1000.0 * float(HEDIYE.get(tz, [0.0])[0])):
+		x = _hediye_adayi(tz)
+		if not x.is_empty(): _hediye_ver(x); return
 	if tz in ["populist", "sabirsiz"]:
 		var S := A.duplicate(); S.sort_custom(func(p, q): return float(p.ca) > float(q.ca)); x = S[0]
 	elif tz == "mali":
