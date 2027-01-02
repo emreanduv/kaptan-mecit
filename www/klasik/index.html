@@ -819,19 +819,15 @@ addEventListener('resize',()=>{if(M)resize()});
 
 /* ---------- Saha görüntüsü (bir kez çizilir) ---------- */
 const MRG=30;
-const ADS=[['MR. ANDUV!','#141414','#f3d35a'],['INSTAGRAM / MR. ANDUV!','#c13584','#ffffff'],['TIKTOK / MR. ANDUV!','#010101','#25f4ee'],['YOUTUBE / MR. ANDUV!','#c4302b','#ffffff'],
- ['X / MR. ANDUV!','#0f1419','#ffffff'],['TWITCH / MR. ANDUV!','#6441a5','#ffffff'],['KICK / MR. ANDUV!','#0b0e0f','#53fc18'],
- ['LINKEDIN / MR. ANDUV!','#0a66c2','#ffffff'],['SPOTIFY / MR. ANDUV!','#1db954','#0b0b0b'],['APPLE MUSIC / MR. ANDUV!','#fa2d48','#ffffff'],['AMAZON MUSIC / MR. ANDUV!','#0b2a35','#25d1da'],
- ['YOUTUBE MUSIC / MR. ANDUV!','#ff0000','#ffffff'],['KAPTAN MECİT', '#c8102e', '#ffffff'],['CHAMPION BATTLE MANAGER', '#2e9e44', '#ffffff'],['KERVAN YOLU', '#1a2b20', '#f2b632'],['MALAZGİRT AKINCILARI', '#7a1f3d', '#f2c230'],['KURT YOLU', '#1d2b38', '#ffffff'],['TAMGA YOLU', '#3a2412', '#e8b04a'],['KARAGÖZ İLE HACİVAT', '#1c130d', '#e0b048'],['YOKUŞ YOLU', '#1d3157', '#f3c04d'],['YEL KANADI', '#0b1620', '#2fe3cf'],['DÖNEN SOFRA', '#a83e20', '#fff0d6'],['NUTUK SALONU', '#132545', '#ffffff'],['YAŞAM REHBERİ', '#14171a', '#e9d8a6'],['EMREANDUV.GITHUB.IO', '#1d2b38', '#f3d35a']];
-/* panolar: yalnız Mr. Anduv! markası, oyunları, uygulamaları ve sosyal medya hesapları (başka marka ya da kurum adı yok); Mr. Anduv! ve sosyal medya/müzik hesapları her maçta bolca döner */
-const ADS_MUST=['MR. ANDUV!','INSTAGRAM / MR. ANDUV!','TIKTOK / MR. ANDUV!','YOUTUBE / MR. ANDUV!','X / MR. ANDUV!','TWITCH / MR. ANDUV!','KICK / MR. ANDUV!','LINKEDIN / MR. ANDUV!','SPOTIFY / MR. ANDUV!','APPLE MUSIC / MR. ANDUV!','AMAZON MUSIC / MR. ANDUV!','YOUTUBE MUSIC / MR. ANDUV!'];
-function adPool(){const sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-  const must=sh(ADS.filter(a=>ADS_MUST.includes(a[0]))),rest=sh(ADS.filter(a=>!ADS_MUST.includes(a[0])));
-  const out=[];let r=0;must.forEach(m=>{out.push(m);if(rest[r])out.push(rest[r++])});while(r<rest.length)out.push(rest[r++]);return out}
+const ADS=[['MR. ANDUV!','#141414','#f3d35a'],['KAPTAN MECİT','#c8102e','#ffffff'],['CHAMPION BATTLE MANAGER','#2e9e44','#ffffff'],['KERVAN YOLU','#1a2b20','#f2b632'],['MALAZGİRT AKINCILARI','#7a1f3d','#f2c230'],
+ ['KURT YOLU','#1d2b38','#ffffff'],['TAMGA YOLU','#3a2412','#e8b04a'],['KARAGÖZ İLE HACİVAT','#1c130d','#e0b048'],['YOKUŞ YOLU','#1d3157','#f3c04d'],
+ ['YEL KANADI','#0b1620','#2fe3cf'],['DÖNEN SOFRA','#a83e20','#fff0d6'],['NUTUK SALONU','#132545','#ffffff'],['YAŞAM REHBERİ','#14171a','#e9d8a6']];
+/* panolar: yalnız Mr. Anduv! ve mağazada yayında olan kendi ürünlerimiz (başka marka, kurum ya da platform adı yok); her dört üründe bir Mr. Anduv! döner */
+function adPool(){const a=ADS.slice(1);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.flatMap((x,i)=>i%4?[x]:[ADS[0],x])}
 /* ===================== LED REKLAM PANOLARI =====================
    Futbol Vitrini yayınındaki "stadyum LED panosu" dili: koyu LED zemin, nokta ızgarası, solda renk şeridi,
    marka kutusu, altın sarısı parlayan yazı; panolar 6 sn'de bir saha kenarı boyunca sırayla döner.
-   Panolarda yalnız Mr. Anduv! markası, oyunları, uygulamaları ve sosyal medya hesapları; yarın sponsor eklemek için SPONSORLAR listesine bir satır yeter:
+   Panolarda yalnız Mr. Anduv! ve yayındaki kendi ürünlerimiz; yarın sponsor eklemek için SPONSORLAR listesine bir satır yeter:
      {ad:'MARKA', renk:'#1d8a4a', yazi:'#ffffff', alt:'KAMPANYA METNİ'}   (alt boşsa yalnız ad gösterilir) */
 const SPONSORLAR=[];
 const LED={pool:null,cv:[],key:[],dirty:[],t0:0,T:6};

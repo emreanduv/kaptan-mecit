@@ -78,15 +78,14 @@ for ad in ('ses-kurtarici.js', 'titresim.js', 'bildirim-ortak.js', 'vitrin.js', 
 try: panolar = [tuple(x) for x in json.load(open(os.path.join(A.km, 'km3', 'veri', 'takimlar.json'), encoding='utf-8'))['panolar']]
 except Exception: panolar = []
 egik = oku(os.path.join(A.cbm_src, 'src', 'mac', 'egik.js')) or ''
-m = re.search(r'const ADS = (\[.*?\]);', egik, re.S)
+# CBM 4.31'den beri liste iki parça: PANO_ANA (Mr. Anduv!) ve PANO_URUN (ürünler)
 cbm_pano = []
-if m:
-    try: cbm_pano = [tuple(x) for x in json.loads(m.group(1).replace("'", '"'))]
-    except Exception: pass
-if not panolar or not cbm_pano: uyari.append('Pano listesi okunamadı (takimlar.json ya da CBM egik.js ADS).')
+try: cbm_pano = [tuple(json.loads(re.search(r'const PANO_ANA = (\[.*?\]);', egik).group(1).replace("'", '"')))] + [tuple(x) for x in json.loads(re.search(r'const PANO_URUN = (\[.*?\]\]);', egik, re.S).group(1).replace("'", '"'))]
+except Exception: pass
+if not panolar or not cbm_pano: uyari.append('Pano listesi okunamadı (takimlar.json ya da CBM egik.js PANO_URUN).')
 elif panolar != cbm_pano:
     fazla = [p[0] for p in cbm_pano if p not in panolar]; yok = [p[0] for p in panolar if p not in cbm_pano]
-    kritik.append('Reklam panoları farklı. CBM\'de eksik: ' + (', '.join(yok) or '—') + ' · CBM\'de fazla/farklı: ' + (', '.join(fazla) or '—') + ' → kaynak takimlar.json, CBM egik.js ADS güncellenmeli.')
+    kritik.append('Reklam panoları farklı. CBM\'de eksik: ' + (', '.join(yok) or '—') + ' · CBM\'de fazla/farklı: ' + (', '.join(fazla) or '—') + ' → kaynak takimlar.json, CBM egik.js PANO_URUN güncellenmeli.')
 else: tamam.append(f'Reklam panoları ({len(panolar)}) iki tarafta aynı.')
 # Klasik (www/klasik ADS) da aynı kaynaktan: her panosu takimlar.json'da aynı metin + renkle bulunur
 m = re.search(r'const ADS=(\[.*?\]);', oku(os.path.join(A.km, 'www', 'klasik', 'index.html')) or '', re.S)
