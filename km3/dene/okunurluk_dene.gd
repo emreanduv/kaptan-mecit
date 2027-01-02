@@ -424,7 +424,11 @@ func _tur(dil: String) -> void:
 	_h(a.M != null and not a.M.demo and not a.menu_acik, "maç başlamadı")
 	await ekran("maç tabelası", a._tp); await ekran("maç puan durumu", a._canli); await ekran("maç skor şeridi", a.canli_serit)
 	_h(a._tp.is_visible_in_tree() and a._canli.is_visible_in_tree() and a.canli_serit.is_visible_in_tree(), "maçta tabela / puan durumu / skor şeridi görünmüyor")
-	a.afis_goster("GOL", "Test 4", 30.0); await _bekle(6); await ekran("maç duyurusu", a.afis)
+	# maç arkada sürer: ölçüm sırasında çıkan tek satırlık "KORNER / TAÇ / AUT" iki satırlı duyurunun yerine geçebilir (yüklü makinede 8 koşuda 1).
+	# Ölçerken maç durur; duyurunun altında kalan skor şeridini çeken adım elle çağrılır
+	a.set_process(false); a.afis_goster("GOL", "Test 4", 30.0); await _bekle(6); a._ctab_guncelle(0.0)
+	_h(a.afis.visible and a.afis_ust.text == "GOL" and a.afis_alt.text == "Test 4", "ölçülen duyuru denemenin koyduğu değil: " + a.afis_ust.text)
+	await ekran("maç duyurusu", a.afis); a.set_process(true)
 	a._tekrar_kutu.visible = true; await ekran("maç tekrar", a._tekrar_kutu); a._tekrar_kutu.visible = false
 	a.afis.visible = false; a.dok.visible = true; a.bilgi.visible = true; await _bekle(2); await ekran("maç klavye", a.bilgi); a.bilgi.visible = false
 	a.kam_mod = 7; await _bekle(6); await ekran("maç 2B saha", a._tp); a.kam_mod = 0

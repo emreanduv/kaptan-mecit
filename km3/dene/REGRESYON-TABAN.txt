@@ -85,4 +85,6 @@ veri_sil_dene.gd
 # 1 Oca 2027: oynanan kayıt yarım yazmadan, bozuk dosyadan ve dolu diskten sonra kaybolmaz.
 kayit_guvenli_dene.gd
 yuva_listesi_dene.gd
+# 1 Oca 2027: kaleci atlarken atlama kaydı oynar (hazır bekleyiş değil).
+kaleci_atlayis_dene.gd
 uyari_hizli_dokunus_dene.gd
