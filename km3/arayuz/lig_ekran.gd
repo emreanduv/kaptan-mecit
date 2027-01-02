@@ -49,8 +49,8 @@ const ALT := {
 const BAGLAM := {"kadro": ["Kaptan"], "altyapi": ["A takıma al"], "transfer": ["Transfer yap", "Teklifi kabul et", "Pazarlık yap", "Teklifi reddet"], "sozlesme": ["Sözleşme", "Teklif", "Sözleşme öner"], "kurul": ["İstek", "Kurula sun"], "arsiv": ["Arşiv sezonu"], "milli": ["Ülke"], "kamp": ["Kamp yeri", "Kampa git"], "gelisim": ["Özel çalışma"], "scout": ["Scout odağı", "SD'ye bırak"]}
 const HAFTALIK := ["Antrenman", "Basın", "Prim"]
 const KARAR := ["İşi kabul et", "Talep: ikna et", "Talep: kabul et", "Söylentiyi yalanla", "VAR'ı şikâyet et", "Cezaya itiraz et", "Genel kurul: evet", "Genel kurul: hayır"]
-const ANA := ["TAM SÜRÜM", "Satın alımı geri yükle", "YENİ SEZON", "Maçı simüle et", "MAÇA ÇIK", "KUPAYA BAŞLA", "YOLA ÇIK", "MİLLİ GÖREVE BAŞLA", "SEZONA BAŞLA", "KADROYU AÇIKLA", "YENİ DÖNEM"]
-const ANA_VURGU := ["TAM SÜRÜM", "YENİ SEZON", "MAÇA ÇIK", "KUPAYA BAŞLA", "YOLA ÇIK", "MİLLİ GÖREVE BAŞLA", "SEZONA BAŞLA", "KADROYU AÇIKLA", "YENİ DÖNEM"]
+const ANA := ["TAM SÜRÜM", "Satın alımı geri yükle", "Uyarıyı okudum", "YENİ SEZON", "Maçı simüle et", "MAÇA ÇIK", "KUPAYA BAŞLA", "YOLA ÇIK", "MİLLİ GÖREVE BAŞLA", "SEZONA BAŞLA", "KADROYU AÇIKLA", "YENİ DÖNEM"]
+const ANA_VURGU := ["TAM SÜRÜM", "Uyarıyı okudum", "YENİ SEZON", "MAÇA ÇIK", "KUPAYA BAŞLA", "YOLA ÇIK", "MİLLİ GÖREVE BAŞLA", "SEZONA BAŞLA", "KADROYU AÇIKLA", "YENİ DÖNEM"]
 # ‹ değer › seçiciler (ortaya basınca ileri ya da kendi işi)
 const KAYAN := ["Lig", "Takımın", "Kupa", "Aday", "Kaptan", "Antrenman", "Basın", "Prim", "A takıma al", "Transfer yap", "İstek", "Sözleşme", "Teklif", "Ülke", "Arşiv sezonu", "Kamp yeri", "Özel çalışma", "İş teklifi", "Scout odağı", "Challenge"]
 
@@ -164,7 +164,7 @@ func _icerik() -> Control:
 		"arsiv": return _ist_panel(false, false, false, false, false, false, false, true)   # 0.21.0
 		"kamp": return _ist_panel(false, false, false, false, false, false, false, false, true)   # 0.24.0
 		"gelisim": return _ist_panel(false, false, false, false, false, false, false, false, false, "gelisim")   # 0.31.0
-		"soyunma", "scout": return _ist_panel(false, false, false, false, false, false, false, false, false, lig.gorunum)   # G36, G35/G66
+		"soyunma", "scout", "uyari": return _ist_panel(false, false, false, false, false, false, false, false, false, lig.gorunum)   # G36, G35/G66
 		"sozlesme", "ara", "milli": return _ist_panel(false, false, false, false, false, false, false, false, false, lig.gorunum)   # 0.30.0, G65
 	return _tablo_panel()
 
@@ -1010,9 +1010,10 @@ func _ist_panel(rakip := false, seyir := false, kulup := false, haber := false, 
 	elif g65 == "soyunma": v.add_child(_serit(Lig._hb("SOYUNMA ODASI  ·  %s  ·  %s sezonu", "DRESSING ROOM  ·  %s  ·  %s season") % [lig.lig_veri().ad, lig.sezon_adi()]))
 	elif g65 == "scout": v.add_child(_serit(Lig._hb("SCOUT MERKEZİ  ·  %s  ·  %s sezonu", "SCOUTING  ·  %s  ·  %s season") % [lig.lig_veri().ad, lig.sezon_adi()]))
 	elif g65 == "is": v.add_child(_serit(Lig._hb("İŞ HAYATI  ·  %s", "CAREER  ·  %s") % lig.sezon_adi()))
+	elif g65 == "uyari": v.add_child(_serit(Lig._hb("SON UYARI  ·  %s", "FINAL WARNING  ·  %s") % lig.sezon_adi()))
 	elif g65 == "milli": v.add_child(_serit(Lig._hb("MİLLİ TAKIM  ·  %s", "NATIONAL TEAM  ·  %s") % (Dil.cevir(lig.milli_adi()) if Dil.en else lig.milli_adi())))
 	else: v.add_child(_serit(bas % [lig.lig_veri().ad, lig.sezon_adi()]))
-	var R := lig.soyunma_raporu() if g65 == "soyunma" else lig.scout_raporu() if g65 == "scout" else lig.is_raporu() if g65 == "is" else lig.gelisim_raporu() if g65 == "gelisim" else lig.sozlesme_raporu() if g65 == "sozlesme" else lig.arama_raporu() if g65 == "ara" else lig.milli_raporu() if g65 == "milli" else lig.kamp_raporu() if kamp else lig.arsiv_raporu() if arsiv else lig.kurul_raporu() if kurul else lig.transfer_raporu() if transfer else lig.altyapi_raporu() if altyapi else lig.haberler() if haber else lig.kulup_raporu() if kulup else lig.sezon_seyri() if seyir else (lig.rakip_raporu() if rakip else lig.istatistik())
+	var R := lig.soyunma_raporu() if g65 == "soyunma" else lig.scout_raporu() if g65 == "scout" else lig.is_raporu() if g65 == "is" else lig.uyari_raporu() if g65 == "uyari" else lig.gelisim_raporu() if g65 == "gelisim" else lig.sozlesme_raporu() if g65 == "sozlesme" else lig.arama_raporu() if g65 == "ara" else lig.milli_raporu() if g65 == "milli" else lig.kamp_raporu() if kamp else lig.arsiv_raporu() if arsiv else lig.kurul_raporu() if kurul else lig.transfer_raporu() if transfer else lig.altyapi_raporu() if altyapi else lig.haberler() if haber else lig.kulup_raporu() if kulup else lig.sezon_seyri() if seyir else (lig.rakip_raporu() if rakip else lig.istatistik())
 	if R.is_empty():
 		v.add_child(_ic(_etiket("Haberler ilk hafta oynanınca gelir." if haber else "Sezon seyri ilk hafta oynanınca başlar." if seyir else ("Sezon bitti; rakip raporu yeni sezonda." if rakip else "İstatistikler ilk hafta oynanınca dolar."), 15, SOLUK)))
 		return p

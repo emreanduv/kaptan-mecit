@@ -197,6 +197,8 @@ func _ready() -> void:
 		lig.gorunum = "tablo"
 		if str(_arg.ligkov) == "istifa": lig._istifa_onay = Time.get_ticks_msec() / 1000.0; lig.istifa_et()
 		else: lig._is_kovul("hafta")
+	if _arg.has("liguyari") and lig.var_mi():   # deneme: son uyarı mektubu, ör. --liguyari=ara / --liguyari=sezon (KM 1.9)
+		lig._uyari_koy("sezon" if str(_arg.liguyari) == "sezon" else "ara", lig.guven()); lig.kaydet()
 	if _arg.has("ligprim") and lig.var_mi():   # deneme: sıradaki maç için galibiyet primi, ör. --ligprim=2 (0.16.0)
 		lig.d.prim = int(_arg.ligprim); lig.prim_degistir(0)
 	# açılışta dil sorusu: her açılışta, güncellemeden sonra da (CBM 4.29.5 karşılığı, Emre'nin TestFlight bildirimi 23 Ara 2026);
@@ -2632,6 +2634,7 @@ func lig_goster(v: bool, kariyerler := false) -> void:
 	elif not v: lig.secim = false
 	if v:
 		lig_ekran.satir = 0
+		if lig.gorunum == "uyari": lig.uyari_acildi()   # maçtan dönüş: bekleme mektup görününce başlar
 		if lig.gorunum == "tablo": lig_ekran.sekme = "ana"   # lig ekranı menüyle açılır (PES gibi)
 		lig_ekran.yenile()
 	else: lig.mesaj = ""
@@ -2643,7 +2646,9 @@ func lig_kay(i: int, yon: int) -> void:
 	lig.kay(i, yon); lig_ekran.yenile()
 
 func lig_bas(i: int) -> void:
+	var once := lig.gorunum
 	var r := lig.bas(i)
+	if lig.gorunum == "uyari" and once != "uyari": lig_ekran.satir = 0   # mektup açıldı: odak "Okudum, anladım"da
 	if r == "mac": lig_mac_basla()
 	elif r == "menu": lig_goster(false)
 	elif r == "rapor": rapor_goster()

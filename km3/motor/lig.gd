@@ -733,6 +733,9 @@ func satirlar() -> Array:
 	if tam_kilit():   # Tam Sürüm: hafta sonunda kilit ekranı; maça çıkma / simülasyon / yeni sezon yerine satın alma satırları
 		for x in ["MAÇA ÇIK", "Maçı simüle et", "YENİ SEZON", "Rakip raporu", "Prim"]: r.erase(x)
 		r.insert(0, "TAM SÜRÜM"); r.insert(1, "Satın alımı geri yükle")
+	elif uyari_bekliyor():   # son uyarı mektubu okunmadan hafta da sezon da ilerlemez
+		for x in ["MAÇA ÇIK", "Maçı simüle et", "YENİ SEZON"]: r.erase(x)
+		r.insert(0, "Uyarıyı okudum")
 	return r
 
 # ---------- Tam Sürüm (motor/tam_surum.gd): 38 kuralı (G146, 19 Aralık 2026) ----------
@@ -876,6 +879,7 @@ func satir_metni(i: int, sec := false) -> String:
 		"İşi kabul et":
 			var T := is_teklifler()
 			return ok + (_hb("İşi kabul et  ·  %s", "Accept the job  ·  %s") % _is_takim_adi(T[clampi(is_sec, 0, T.size() - 1)]) if not T.is_empty() else "")
+		"Uyarıyı okudum": return ok + (_hb("Okudum, anladım", "I have read this") if gorunum == "uyari" else _hb("Yönetimden son uyarı: oku", "Final warning from the board: read"))
 		"İstifa et": return ok + _hb("İstifa et (iş teklifleri gelir)", "Resign (job offers follow)")
 		"Söylentiyi yalanla": return ok + _hb("Söylentiyi yalanla  ·  %s satılık değil", "Deny the rumour  ·  %s not for sale") % str(soylenti_simdi().get("n", ""))
 		"Kamp yeri": return ("‹  " if sec else "") + _hb("Kamp yeri:  ", "Camp:  ") + kamp_adi(kamp_secilen()) + ("  ›" if sec else "")
@@ -949,6 +953,7 @@ func bas(i: int) -> String:
 		"İş teklifi": kay(i, 1)   # G144
 		"İşi kabul et": is_kabul()
 		"İstifa et": istifa_et()
+		"Uyarıyı okudum": uyari_okudum()
 		"Söylentiyi yalanla": soylenti_yalanla()   # G31
 		"Talep: ikna et": talep_ikna()   # G27
 		"Challenge": kay(i, 1)   # G145
@@ -1844,6 +1849,7 @@ func sonraki_sezon() -> void:
 	for k in ["gel", "geo", "gely", "gelss"]:   # 0.31.0: gelişim yeni sezona taşınır
 		if d.has(k): sz[k] = d[k]
 	var kar: Array = d.get("kar", []); var kbas := int(d.get("kbas", 1))   # G144: kariyer geçmişi
+	var su: Dictionary = d.get("su", {}) if bitti() and str(d.get("su", {}).get("t", "")) == "sezon" else {}   # son uyarı yeni sezonun tamamını kapsar
 	var kap: Array = d.get("kap", [])
 	var sak: Dictionary = d.get("sak", {})
 	var ant := antrenman()
@@ -1866,6 +1872,7 @@ func sonraki_sezon() -> void:
 	d.kasa = ks; d.tes = tes; d.aka = aka; d.kur = kur; d.kural = kural_; d.kural_oy = kural_oy; kaydet()   # 0.20.0: tesis ve akademi kalıcı, kararlar arşivde   # 0.16.0: kasa yeni sezona taşınır
 	for k in sz: d[k] = sz[k]
 	if not kar.is_empty(): d.kar = kar
+	if not su.is_empty(): d.su = su
 	if kbas > 1: d.kbas = kbas
 	var imz := 0.0
 	for y in d.szy: imz += float(y[3]) if str(y[1]) == "oto" and y.size() > 3 else 0.0
@@ -2313,11 +2320,12 @@ func guven() -> int:
 
 # ---------- G144: menajerin iş hayatı (CBM core/is.js'in KM karşılığı; 17 Ara 2026) ----------
 # Yönetimin güveni dibe vurunca önce son uyarı gelir; düzelmezse görev biter. Sezon sonunda hedefin altında kalıp güveni
-# de yitirmişsen yine. Görevden alınan ya da istifa eden menajere itibarına göre iş teklifleri gelir; birini kabul edince
+# de yitirmişsen yine; ama önceden son uyarı almamış menajer hiçbir yoldan kovulmaz (CBM 4.37 sonUyari.js), uyarı yeni sezona taşınır. Görevden alınan ya da istifa eden menajere itibarına göre iş teklifleri gelir; birini kabul edince
 # yeni kulübünde bir sonraki sezonun hazırlık kampında başlarsın. Çok başarılı bir sezondan sonra daha büyük bir kulüp
 # kapıyı çalar (YENİ SEZON derse teklif düşer). Kariyer geçmişi (d.kar) ve arşiv (d.tarih) kulüp değişince de sürer.
-const IS_UYARI := 22      # güven bunun altına inince yönetim son uyarıyı verir (6. haftadan sonra, sezonda bir kez)
-const IS_KOV := 14        # uyarıdan en az 3 hafta sonra güven hâlâ bunun altındaysa görev biter
+const IS_UYARI := 22      # güven bunun altına inince, hedefin de gerisindeysek yönetim son uyarıyı verir (6. haftadan sonra)
+const IS_KOV := 14        # uyarının süresi dolduktan sonra güven hâlâ bunun altında ve hedefin gerisindeysek görev biter
+const IS_SURE := 6        # sezon ortasındaki uyarının verdiği en az süre (hafta); CBM'de de 6 lig maçı
 const IS_SEZON_KOV := 30  # sezon sonunda hedefin altında kalıp güven bunun da altındaysa görev biter
 const IS_BUYUK := 82      # sezon sonunda hedef tuttu ve güven bunun üstündeyse daha büyük bir kulüp teklif yapar
 var is_sec := 0
@@ -2377,23 +2385,80 @@ func _kar_yaz(neden: String) -> void:   # kariyer geçmişi: [kulüp, lig, ilk s
 	if not d.has("kar"): d.kar = []
 	(d.kar as Array).append([str(takim(biz()).ad), str(lig_veri().ad), int(d.get("kbas", 1)), int(d.sezon), neden, int(d.hafta)])
 
+# Son uyarı: d.su = {t: "ara" | "sezon", h: geldiği hafta, sr: o günkü sıra, hs: o günkü hedef, g: güven, o: okundu}. "sezon" uyarısı
+# kötü biten sezondan sonra gelir, yeni sezonun tamamını kapsar. 1.8 ve öncesinin kaydında yalnız d.isu (hafta) vardır: okunmuş ara uyarısı sayılır.
+func son_uyari() -> Dictionary:
+	if not var_mi() or issiz(): return {}
+	if d.has("su"): return d.su
+	return {"t": "ara", "h": int(d.isu), "o": true} if d.has("isu") else {}
+func uyari_bekliyor() -> bool:   # okunmadan hafta ilerlemez
+	var u := son_uyari()
+	return not u.is_empty() and not bool(u.get("o", false))
+const UYARI_BEKLE := 1000        # ms: mektup açılınca düğmesi "Maçı simüle et"in yerine gelir; hızlı basan okumadan geçmesin
+var uyari_an := -UYARI_BEKLE     # mektubun ekrana geldiği an
+func uyari_acildi() -> void: uyari_an = Time.get_ticks_msec()
+func uyari_kalan() -> int:       # ara uyarısında kalan hafta; sezon uyarısında 0 (süreyi _is_isle 6. haftaya kadar tutar)
+	var u := son_uyari()
+	return 0 if u.is_empty() or str(u.t) != "ara" else maxi(0, IS_SURE - (int(d.hafta) - int(u.h)))
+func _uyari_sil() -> void: d.erase("su"); d.erase("isu")
+func _uyari_koy(t: String, g: int) -> void:
+	_uyari_sil()
+	d.su = {"t": t, "h": int(d.hafta), "sr": sira_biz(), "hs": hedef_sira(), "g": g, "o": false}
+	gorunum = "uyari"; uyari_acildi()
+	var ad: String = baskan()[0]
+	var uy := _hb("Yönetimden son uyarı. Mektubu okumadan hafta ilerlemez.", "Final warning from the board. The week will not move on until you read the letter.")
+	if ad != "": uy = "%s: " % ad + uy
+	mesaj = (mesaj + "  " if mesaj != "" else "") + uy
+func _uyari_kaldir() -> void:
+	if son_uyari().is_empty(): return
+	_uyari_sil()
+	mesaj = (mesaj + "  " if mesaj != "" else "") + _hb("Yönetim son uyarıyı kaldırdı; görevine devam ediyorsun.", "The board has lifted the final warning; you carry on in the job.")
+func uyari_okudum() -> void:   # mektup açık değilse önce açılır, ikinci dokunuş okundu sayar
+	if gorunum != "uyari": gorunum = "uyari"; uyari_acildi(); return
+	if Time.get_ticks_msec() - uyari_an < UYARI_BEKLE: return
+	if d.has("su"): d.su.o = true
+	gorunum = "tablo"; mesaj = ""
+	kaydet()
+func _sira_yazi(n: int) -> String:
+	if not Dil.en: return "%d." % n
+	return "%d%s" % [n, "th" if n % 100 in [11, 12, 13] else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")]
+func _sezon_suresi() -> String:   # sezon uyarısı: yeni sezonun ilk 6 haftasında görevden alınma yok
+	if bitti(): return _hb("yeni sezonda en az %d hafta", "at least %d weeks next season") % IS_SURE
+	var k := IS_SURE - int(d.hafta)
+	return _hb("en az %d hafta", "at least %d more weeks") % k if k > 0 else _hb("doldu", "up")
+func uyari_raporu() -> Array:   # içerik paneli: [tür, sol, sağ, vurgu]
+	var u := son_uyari(); var r: Array = []
+	if u.is_empty(): return r
+	var ara := str(u.t) == "ara"
+	r.append(["b", _hb("YÖNETİMDEN SON UYARI", "FINAL WARNING FROM THE BOARD"), "", false])
+	if u.has("sr"):
+		r.append(["n", (_hb("Ligde %s sıradayız; hedef %s sıraydı. Yönetimin güveni tükenmek üzere.", "We are %s in the league; the target was %s. The board has almost run out of faith.") if ara
+			else _hb("Biten sezonu %s sırada bitirdik; hedef %s sıraydı. Yönetimin güveni tükendi.", "We finished the season %s; the target was %s. The board has lost faith.")) % [_sira_yazi(int(u.sr)), _sira_yazi(int(u.hs))], "", false])
+		r.append(["s", _hb("Uyarı geldiğinde güven", "Trust when the warning came"), yuzde(int(u.g)), false])
+	r.append(["s", _hb("Koltuğun için en az", "Minimum to keep your job"), _hb("yeni sezonun hedefi", "the new season's target") if bitti() and not ara else _hb("%s sıra", "%s place") % _sira_yazi(hedef_sira()), true])
+	r.append(["s", _hb("Süren", "Time you have"), _sezon_suresi() if not ara else (_hb("en az %d hafta", "at least %d more weeks") % uyari_kalan() if uyari_kalan() > 0 else _hb("doldu", "up")), false])
+	r.append(["n", _hb("Bu süre içinde görevine son verilmez. Süre dolduğunda hedefin gerisindeysek ve güven toparlanmadıysa yollarımızı ayırabiliriz. Tablo düzelirse uyarı kalkar.", "You will not be dismissed during that time. Once it is up, we may part ways if we are still short of the target and trust has not recovered. If things improve, the warning is lifted.") if ara
+		else _hb("Hedefin gerisinde kalır ve güveni toparlayamazsak, sezon bitmeden de yollarımızı ayırabiliriz (en erken 6. haftadan sonra). Sezon sonunda hedef tutarsa uyarı kalkar.", "If we fall short of the target and trust does not recover, we may part ways even before the season ends (after week 6 at the earliest). Meet the target at the end of the season and the warning is lifted."), "", false])
+	return r
+
 func _is_isle() -> void:   # hafta_bitir'in sonunda
 	if issiz() or not is_hayati_acik: return
-	var g := guven(); var w := int(d.hafta)
+	var g := guven(); var w := int(d.hafta); var u := son_uyari()
+	var geride := sira_biz() > hedef_sira()   # mektup "en az hedef sıra" der: hedefteki menajer hiçbir yoldan kovulmaz
 	if not bitti():
-		if not d.has("isu") and w >= 6 and g < IS_UYARI:
-			d.isu = w
-			var ad: String = baskan()[0]
-			var uy := _hb("Yönetimden son uyarı: sonuçlar düzelmezse görevine son verilecek. Güven %s.", "Final warning from the board: results must improve or you will be dismissed. Trust %s.") % yuzde(g)
-			if ad != "": uy = (_hb("%s: ", "%s: ") % ad) + uy
-			mesaj = (mesaj + "  " if mesaj != "" else "") + uy
-		elif d.has("isu") and w - int(d.isu) >= 3 and g < IS_KOV:
-			_is_kovul("hafta")
+		if w < 6: return
+		if u.is_empty():
+			if g < IS_UYARI and geride: _uyari_koy("ara", g)
+		elif str(u.t) == "ara" and (g >= IS_SEZON_KOV or (g >= IS_UYARI and not geride)): _uyari_kaldir()
+		elif uyari_kalan() == 0 and geride and g < IS_KOV: _is_kovul("hafta")
 		return
 	var hs := hedef_sonuc(sira_biz(), hedef_sira())
 	if hs == "Hedefin altında" and g < IS_SEZON_KOV:
-		_is_kovul("sezon")
-	elif hs != "Hedefin altında" and g >= IS_BUYUK and int(takim(biz()).str) < 9:
+		if not u.is_empty() and uyari_kalan() == 0: _is_kovul("sezon")
+		else: _uyari_koy("sezon", g)
+		return
+	_uyari_kaldir()
+	if hs != "Hedefin altında" and g >= IS_BUYUK and int(takim(biz()).str) < 9:
 		var T := _is_teklif_uret(1, 1)
 		if not T.is_empty():
 			d.ist = T
@@ -2406,7 +2471,7 @@ func _is_takim_adi(t: Array) -> String:
 func _is_kovul(neden: String) -> void:
 	_kar_yaz("kovuldu")
 	d.issiz = {"n": "kovuldu", "s": neden, "h": int(d.hafta), "t": _is_teklif_uret(-1, 3)}
-	d.erase("ist"); is_sec = 0; gorunum = "tablo"
+	d.erase("ist"); _uyari_sil(); is_sec = 0; gorunum = "tablo"
 	var km := _hb("Yönetim görevine son verdi (%s, %d. sıra). İş teklifleri masanda; birini seç, yeni kulübün seni hazırlık kampında bekler.", "The board has dismissed you (%s, %d%s). Job offers are on your desk; pick one and your new club expects you at pre-season camp.") % ([sezon_adi(), sira_biz()] if not Dil.en else [sezon_adi(), sira_biz(), ""])
 	mesaj = (mesaj + " · " + km) if neden == "sezon" and mesaj != "" else km   # sezon sonunda sezonun özeti kalır
 	kaydet()
@@ -2419,7 +2484,7 @@ func istifa_et() -> void:   # iki dokunuşla
 	_istifa_onay = 0.0
 	_kar_yaz("istifa")
 	d.issiz = {"n": "istifa", "h": int(d.hafta), "t": _is_teklif_uret(0, 3)}
-	d.erase("ist"); is_sec = 0; gorunum = "tablo"
+	d.erase("ist"); _uyari_sil(); is_sec = 0; gorunum = "tablo"
 	mesaj = _hb("İstifanı verdin. Kulüpler haberi aldı; iş teklifleri masanda.", "You have resigned. Clubs have heard the news; job offers are on your desk.")
 	kaydet()
 
@@ -2724,6 +2789,9 @@ func kulup_raporu() -> Array:
 	r.append(["b", "YÖNETİM", "", false])
 	if bk[0] != "": r.append(["s", "Başkan", "%s  ·  %s" % [bk[0], bk[1]], false])
 	r.append(["s", "Güven", "%s  ·  %s" % [guven_adi(g), yuzde(g)], false])
+	if not son_uyari().is_empty():
+		r.append(["s", _hb("Son uyarı · en az", "Final warning · minimum"), _hb("yeni sezonun hedefi", "the new season's target") if bitti() and str(son_uyari().t) == "sezon" else _hb("%s sıra", "%s place") % _sira_yazi(hedef_sira()), true])
+		if str(son_uyari().t) == "ara" and not bitti(): r.append(["s", _hb("Son uyarı · süre", "Final warning · time"), _hb("%d hafta", "%d weeks") % uyari_kalan() if uyari_kalan() > 0 else _hb("doldu", "up"), false])
 	r.append(["s", "Hedef · şu an", "%s  ·  %d." % [hedef_adi(), sira], false])
 	r.append(["s", "Yönetim kurulu", kurul_ozet(), false])   # 0.20.0
 	r.append(["b", "TARAFTAR VE MEDYA", "", false])
